@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) [AÑO] [TITULARES]
+Copyright (c) 2026 Miguel Plata López, Marcos Torres Ferreira
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
