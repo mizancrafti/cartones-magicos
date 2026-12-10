@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="es" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b110e">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mis mazos">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Cuaderno de mazos de Commander: listas, guía de juego y registro de partidas.">
+<title>Mis mazos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style id="css">
+/* VOICE everyday hobby notebook: calm, few things per screen
+   IDEA a shelf of deck boxes; open one and you get its list and a playing guide
+   PICTURE deck boxes drawn as coloured boxes on the shelf; the guide as a four-stop route
+   COLOUR night ember #140d0b, dragon red #e2462b, treasure gold #f2b84b; light mode white with the same red
+   TYPE Cinzel (Middle-earth lettering) + Source Sans 3
+   LAYOUT top bar; library grid of boxes; deck page with two tabs (Lista, Partida); phone stacks everything */
+:root{--bg:#140d0b;--band:#1b110e;--panel:#21150f;--soft:#2a1b14;--line:#3d2820;--ink:#f5ebe4;--mute:#bba79c;--ember:#ff5a3c;--red:#e2462b;--gold:#f2b84b;--blue:#93b4ff;--field:#120b09;color-scheme:dark}
+:root[data-mode=light]{--bg:#fbf8f6;--band:#ffffff;--panel:#ffffff;--soft:#f6eee9;--line:#e8dcd4;--ink:#1d1210;--mute:#6e5d55;--ember:#c4321a;--red:#d63d22;--gold:#946400;--blue:#2f5fd0;--field:#ffffff;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:44px;padding:0 16px}
+button:hover{border-color:var(--ember)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.main{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.ghost{background:transparent}
+input,select,textarea{background:var(--field);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px;font-size:16px;width:100%}
+textarea{padding:10px 12px;min-height:90px;resize:vertical;line-height:1.45}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px)}
+.top{position:sticky;top:0;z-index:10;background:var(--band);border-bottom:1px solid var(--line)}
+.top{padding-top:env(safe-area-inset-top,0px)}
+.wrap{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+section.view{padding-bottom:calc(60px + env(safe-area-inset-bottom,0px))}
+#toast{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+.top .wrap{display:flex;align-items:center;gap:10px;min-height:60px;flex-wrap:wrap}
+.brand{font:700 22px/1 Cinzel,Georgia,serif;text-decoration:none;margin-right:auto}
+.topback{display:inline-flex;align-items:center;gap:8px;margin-right:auto;font-weight:700;font-size:17px;padding:0 16px 0 10px}
+.topback b{font-size:24px;line-height:1}
+.save{font-size:13px;color:var(--mute);white-space:nowrap}
+h1{font:700 clamp(30px,4.4vw,44px)/1.05 Cinzel,Georgia,serif;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h2{font:700 24px/1.15 Cinzel,Georgia,serif;margin:0 0 14px}
+h3{font:700 18px/1.2 Cinzel,Georgia,serif;margin:0}
+.sub{color:var(--mute);margin:6px 0 0}
+section.view{padding:28px 0 60px}
+/* biblioteca */
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:20px;margin-top:24px}
+.box{display:flex;flex-direction:column;text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:transform .15s}
+.box:hover{transform:translateY(-3px);border-color:var(--ember)}
+.lid{height:120px;position:relative;display:flex;align-items:flex-end;padding:12px 14px}
+.lid svg{position:absolute;inset:0;width:100%;height:100%}
+.pips{position:relative;display:flex;gap:5px}
+.pip{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.8);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.box .in{padding:12px 14px 14px;display:grid;gap:4px}
+.box .nm{font:700 19px/1.2 Cinzel,Georgia,serif}
+.box .cm{color:var(--mute);font-size:14px}
+.box .st{display:flex;gap:12px;font-size:14px;margin-top:6px;flex-wrap:wrap}
+.box .st b{font-variant-numeric:tabular-nums}
+.new{border-style:dashed;justify-content:center;align-items:center;min-height:230px;color:var(--mute);font-weight:700;cursor:pointer;background:transparent}
+.new span{font-size:40px;line-height:1;color:var(--ember)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.nform{display:grid;gap:12px;margin-top:20px;max-width:560px}
+.colors{display:flex;gap:8px;flex-wrap:wrap}
+.colors button{width:48px;padding:0;border-width:2px;font-weight:700}
+.colors button[aria-pressed=true]{outline:3px solid var(--gold);outline-offset:1px}
+label,.fld{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.ac{position:relative}
+.aclist{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;margin:0;padding:4px;list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.4);max-height:330px;overflow:auto}
+.aclist li{padding:7px 10px;border-radius:8px;cursor:pointer;color:var(--ink);font-size:15px;min-height:44px;display:flex;flex-direction:column;justify-content:center}
+.aclist li small{color:var(--mute);font-size:13px}
+.aclist li[aria-selected=true],.aclist li:hover{background:var(--soft)}
+.aclist li.msg{cursor:default;color:var(--mute)}
+.ainfo{grid-column:1/-1;margin:0;font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center}
+.ainfo b{color:var(--ink)}
+.ainfo .w{color:var(--ember);font-weight:700}
+.ainfo .okk{color:var(--gold);font-weight:700}
+.row2{display:flex;gap:10px;flex-wrap:wrap}
+/* mazo */
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--mute);text-decoration:none;font-weight:600;min-height:44px}
+.dhead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px}
+.tabs{display:flex;gap:6px;margin:22px 0 22px;border-bottom:1px solid var(--line)}
+.tabs a{padding:10px 18px;text-decoration:none;font-weight:700;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs a[aria-current=page]{color:var(--ink);border-color:var(--red)}
+.sum{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:end}
+.count{font:700 clamp(52px,8vw,76px)/1 Cinzel,Georgia,serif;font-variant-numeric:tabular-nums}
+.count small{font-size:.36em;color:var(--mute)}
+.ok{color:var(--gold)}.bad{color:var(--ember)}
+.curve{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end;height:96px}
+.col{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:3px;font-size:13px}
+.col i{display:block;width:100%;background:var(--red);border-radius:4px 4px 0 0;min-height:2px}
+.axis{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;text-align:center;font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:3px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 12px}
+.tools input{flex:1 1 220px;width:auto}
+.addf{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,2fr) minmax(0,1.5fr) 5em 5em 6em auto;gap:8px;align-items:end;margin-bottom:18px}
+.groups{columns:340px;column-gap:18px}
+.grp{break-inside:avoid;background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:0 0 18px;overflow:hidden}
+.grp h3{display:flex;justify-content:space-between;align-items:baseline;padding:11px 14px;border-bottom:1px solid var(--line)}
+.grp h3 small{font:600 14px "Source Sans 3",sans-serif;color:var(--mute)}
+.ln{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:4px 10px;align-items:center;padding:5px 8px 5px 10px;border-bottom:1px solid var(--line)}
+.ln:last-child{border-bottom:0}
+.qty{display:flex;align-items:center}
+.qty button,.x{min-height:36px;min-width:36px;padding:0;border-radius:8px;font-weight:700;background:transparent;border-color:transparent}
+.qty button:hover,.x:hover{border-color:var(--line)}
+.qty output{min-width:1.7em;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.cn a{font-weight:600;text-decoration:none}
+.cn a:hover{text-decoration:underline}
+.cn div{font-size:13px;color:var(--mute)}
+.mv{font-size:13px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.x:hover{color:var(--ember)}
+/* partida */
+.route{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;position:relative;padding-top:30px}
+.route::before{content:"";position:absolute;left:12%;right:12%;top:13px;height:4px;background:var(--red);border-radius:2px}
+.stop{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.stop::before{content:"";position:absolute;top:-25px;left:50%;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--gold);border:4px solid var(--bg)}
+.stop:last-child::before{background:var(--red);width:26px;height:26px;margin-left:-13px;top:-28px}
+.stop h3{margin-bottom:8px}
+.stop ul{margin:0;padding-left:18px;display:grid;gap:6px}
+.warn{margin-top:16px;background:var(--soft);border-left:4px solid var(--ember);border-radius:10px;padding:12px 16px}
+.warn ul{margin:6px 0 0;padding-left:18px}
+.edit{display:grid;gap:10px}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;margin-top:34px;align-items:start}
+.q{margin-bottom:14px}
+.q p{margin:0 0 6px;font-weight:600}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{min-height:40px;padding:0 13px;border-radius:999px;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.stat{margin-bottom:14px}
+.stat p{margin:0 0 5px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.stack{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line)}
+.stack i{display:block;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute);margin-top:4px}
+.leg span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:5px}
+.tip{background:var(--soft);border-left:4px solid var(--gold);border-radius:8px;padding:8px 12px;font-size:15px;margin:6px 0 0}
+.big{display:flex;gap:22px;margin-bottom:16px;flex-wrap:wrap}
+.big div{font:700 34px/1 Cinzel,Georgia,serif;font-variant-numeric:tabular-nums}
+.big small{display:block;font:600 13px "Source Sans 3",sans-serif;color:var(--mute);margin-top:4px}
+.games{display:grid;gap:10px;margin-top:16px}
+.game{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:start;background:var(--soft);border-radius:10px;padding:10px 6px 10px 12px}
+.res{font-weight:700;white-space:nowrap}
+.game .d{font-size:13px;color:var(--mute)}
+.game .t{font-size:14px;color:var(--mute)}
+.game .note{font-size:15px;margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere}
+.empty{color:var(--mute);margin:0}
+.foot{color:var(--mute);font-size:14px;margin-top:40px;border-top:1px solid var(--line);padding-top:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 8px 8px 16px;display:none;gap:12px;align-items:center;z-index:30;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.35)}
+#toast.on{display:flex}
+#toast button{background:transparent;color:inherit;border-color:currentColor;min-height:36px}
+[hidden]{display:none!important}
+@media(max-width:900px){.route{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.route::before{display:none}.stop::before{display:none}.route{padding-top:0}.two{grid-template-columns:minmax(0,1fr)}.addf{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:600px){.new{min-height:90px;flex-direction:row;gap:10px}.route{grid-template-columns:minmax(0,1fr)}.sum{grid-template-columns:minmax(0,1fr)}.addf{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.addf .wide{grid-column:1/-1}.save{order:3;width:100%;padding-bottom:6px}.top{position:static}}
+@media(prefers-reduced-motion:reduce){.box{transition:none}.box:hover{transform:none}}
+</style>
+</head>
+<body>
+<div id="app">
+<header class="top">
+ <div class="wrap">
+  <a class="brand" id="brand" href="#biblioteca">Mis mazos</a>
+  <button type="button" class="topback" id="topback" hidden aria-label="Volver a la Biblioteca"><b>←</b> Biblioteca</button>
+  <span class="save" id="save">Sin cambios</span>
+  <button type="button" class="main" id="install" hidden>Instalar app</button>
+  <button type="button" class="ghost" id="mode" aria-label="Cambiar a modo claro">☀ Claro</button>
+ </div>
+</header>
+<main class="wrap">
+ <section class="view" id="v-lib" hidden>
+  <h1>Biblioteca</h1>
+  <p class="sub">Tus mazos. Entra en uno para ver su lista o apuntar una partida.</p>
+  <p class="tip" id="ioshint" hidden>En iPhone: pulsa el botón Compartir de Safari y elige «Añadir a pantalla de inicio».</p>
+  <div class="shelf" id="shelf"></div>
+  <form class="card nform" id="newf" hidden autocomplete="off">
+   <h2>Nuevo mazo</h2>
+   <label>Nombre del mazo<input id="n-name" required placeholder="p. ej. Elfos de Galadriel"></label>
+   <div class="fld"><label for="n-cmd">Comandante</label><div class="ac"><input id="n-cmd" required autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="n-list" placeholder="escribe y elige de la lista"><ul class="aclist" id="n-list" role="listbox" hidden></ul></div><p class="ainfo" id="n-info" hidden></p></div>
+   <div><label>Colores</label><div class="colors" id="n-col"></div></div>
+   <div class="row2"><button type="submit" class="main">Crear mazo</button><button type="button" class="ghost" id="n-cancel">Cancelar</button></div>
+  </form>
+  <div class="foot"><span>Tus datos se guardan solo en este dispositivo. Haz copia de vez en cuando.<br>App de fans, sin relación con Wizards of the Coast. Magic: The Gathering es marca de Wizards of the Coast. Datos de cartas: <a href="https://scryfall.com">Scryfall</a>.</span><span class="row2"><button type="button" class="ghost" id="exp">Exportar copia</button><button type="button" class="ghost" id="imp">Importar copia</button><input type="file" id="impf" accept="application/json,.json" hidden></span></div>
+ </section>
+ <section class="view" id="v-deck" hidden>
+  <div class="dhead">
+   <div><h1 id="d-name"></h1><p class="sub" id="d-sub"></p></div>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+  <div id="t-list" hidden>
+   <div class="sum">
+    <div><div class="count" id="cnt"></div><div id="cst"></div></div>
+    <div><div class="curve" id="curve"></div><div class="axis"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7+</span></div><p class="sub" id="cinfo"></p></div>
+   </div>
+   <div class="tools">
+    <input id="q" type="search" placeholder="Buscar carta" aria-label="Buscar carta">
+    <button type="button" class="main" id="addbtn">＋ Añadir carta</button>
+    <button type="button" id="copy">Copiar lista</button>
+   </div>
+   <form class="addf" id="addf" hidden autocomplete="off">
+    <div class="wide fld"><label for="a-en">Carta (escribe en inglés o español)</label><div class="ac"><input id="a-en" required autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="a-list" placeholder="p. ej. Sol Ring o Relámpago"><ul class="aclist" id="a-list" role="listbox" hidden></ul></div></div>
+    <label class="wide">Nombre en español<input id="a-es" placeholder="opcional"></label>
+    <label>Categoría<select id="a-cat"></select></label>
+    <label>Cantidad<input id="a-q" type="number" min="1" max="99" value="1"></label>
+    <label>Maná<input id="a-c" type="number" min="0" max="20" value="3"></label>
+    <label>Precio €<input id="a-p" type="number" min="0" step="0.01"></label>
+    <button type="submit" class="main">Añadir</button>
+    <p class="ainfo" id="a-info" hidden></p>
+   </form>
+   <div class="groups" id="groups"></div>
+  </div>
+  <div id="t-play" hidden>
+   <div class="dhead"><h2>Cómo se juega</h2><button type="button" class="ghost" id="gedit">Editar guía</button></div>
+   <div id="guide"></div>
+   <div class="two">
+    <form class="card" id="gamef" autocomplete="off">
+     <h2>Apuntar partida</h2>
+     <div id="checks"></div>
+     <label>Nota (opcional)<textarea id="g-note" placeholder="Qué pasó, qué echaste en falta…"></textarea></label>
+     <div class="row2" style="margin-top:12px"><button type="submit" class="main">Guardar partida</button></div>
+    </form>
+    <div class="card">
+     <h2>Qué revisar</h2>
+     <div id="stats"></div>
+     <div class="games" id="games"></div>
+    </div>
+   </div>
+  </div>
+  <div class="foot"><span id="d-foot"></span><button type="button" class="ghost" id="ddel">Borrar mazo</button></div>
+ </section>
+</main>
+<div id="toast" role="status"><span id="tmsg"></span><button type="button" id="tundo">Deshacer</button></div>
+</div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const ss = {get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const CATS = [['cmd','Comandante'],['land','Tierras'],['ramp','Rampa y rocas'],['tre','Motor de tesoros'],['draw','Robo de cartas'],['rem','Removal y barridos'],['prot','Protección'],['drg','Criaturas y amenazas']];
+const COLORS = {W:['#f4ecd0','Blanco'],U:['#2f7fd6','Azul'],B:['#4a3f4f','Negro'],R:['#e2462b','Rojo'],G:['#2e9a55','Verde'],C:['#9a948f','Incoloro']};
+const SEG = ['var(--gold)','var(--ember)','var(--blue)','#8f7a6e','#c98bd6'];
+const ORIG = [
+['Smaug the Magnificent','Smaug el Magnífico','cmd',1,21.58,4,'v'],
+['Mountain','Montaña','land',1,0.1,0,'v'],['Mountain','Montaña','land',24,0.1,0,'s'],
+['Fomori Vault','Cámara de los fomori','land',1,9.87,0,'v'],['Spinerock Knoll','Loma espina rocosa','land',1,0.51,0,'v'],
+['War Room','Sala de guerra','land',1,2.01,0,'s'],["Rogue's Passage",'Pasaje del bribón','land',1,0.26,0,'s'],
+['Dragon-Cursed Halls','','land',1,5.19,0,'s'],['Castle Embereth','Castillo de Monteascua','land',1,0.29,0,'s'],
+['Temple of the Dragon Queen','Templo de la Reina de los Dragones','land',1,0.21,0,'s'],['Myriad Landscape','Paisaje infinito','land',1,0.14,0,'s'],
+['Sokenzan, Crucible of Defiance','Sokenzan, origen de la resistencia','land',1,2.8,0,'s'],
+['Ruby Medallion','Medallón de rubíes','ramp',1,11.47,2,'v'],['Inspiring Statuary','Estatuas inspiradoras','ramp',1,0.29,3,'v'],
+['Sol Ring','Anillo solar','ramp',1,0.71,1,'s'],['Arcane Signet','Sello arcano','ramp',1,0.36,2,'s'],['Mind Stone','Piedra mental','ramp',1,0.19,2,'s'],
+['Idol of Oblivion','Ídolo del olvido','draw',1,3.38,2,'s'],["Wayfarer's Bauble",'Baratija del caminante','ramp',1,0.17,1,'s'],
+["Dragon's Hoard",'Botín del dragón','ramp',1,0.39,3,'s'],["Thrór's Map",'Mapa de Thrór','ramp',1,0.07,2,'s'],
+['Crime Novelist','Escritora de novela negra','tre',1,0.9,3,'v'],['Gadrak, the Crown-Scourge','Gadrak, Azote a las Coronas','tre',1,0.36,3,'v'],
+['The Misty Mountains Cold','Las gélidas montañas nubladas','tre',1,0.32,3,'v'],['Ingenious Artillerist','Artillero perspicaz','tre',1,2.1,3,'v'],
+['Xorn','Xorn','tre',1,13.9,3,'s'],['Storm-Kiln Artist','Artesano hornotormenta','tre',1,1.49,4,'s'],
+['Professional Face-Breaker','Rompecaras profesional','tre',1,2.86,3,'s'],['Captain Lannery Storm','Capitana Lannery Tempestad','tre',1,0.14,3,'s'],
+['Academy Manufactor','Fabricante de la Academia','tre',1,7.56,3,'s'],['Big Score','Hacerse de oro','tre',1,0.68,4,'s'],
+["Pirate's Pillage",'Saqueo pirata','tre',1,0.3,4,'s'],["Brass's Bounty",'Botín de la Coalición Azófar','tre',1,0.33,7,'s'],
+['Treasure Map','Mapa del tesoro','tre',1,0.49,2,'s'],['Orcrist, Goblin-cleaver','Orcrist, Hendedora de Trasgos','tre',1,8.44,3,'s'],
+['Shiny Impetus','Ímpetu brillante','tre',1,0.12,3,'s'],['Darksteel Plate','Placa de acero oscuro','prot',1,2.07,3,'s'],
+['Unexpected Windfall','Propina inesperada','draw',1,3.01,4,'v'],['Seize the Spoils','Adueñarse de los botines','draw',1,0.05,3,'v'],
+['Outpost Siege','Asedio al destacamento','draw',1,0.16,4,'s'],['Light Up the Stage','Iluminar el escenario','draw',1,0.16,3,'s'],
+['Reckless Impulse','Impulso temerario','draw',1,0.18,2,'s'],['Thrill of Possibility','Entusiasmo ante la posibilidad','draw',1,0.04,2,'s'],
+['There and Back Again','Historia de una ida y de una vuelta','drg',1,5.18,5,'s'],
+['Burn, Burn, Tree and Fern','Que ardan árboles y helechos','rem',1,0.06,4,'v'],['Desolation of Smaug','Desolación de Smaug','rem',1,0.4,4,'s'],
+['Blasphemous Act','Acto blasfemo','rem',1,1.15,9,'s'],['Chaos Warp','Distorsión caótica','rem',1,0.41,3,'s'],['Vandalblast','Ráfaga vandálica','rem',1,2.68,1,'s'],
+['Abrade','Erosionar','rem',1,0.1,2,'s'],['Lightning Bolt','Relámpago','rem',1,1.24,1,'s'],['Hell to Pay','Me las pagarás','rem',1,0.33,1,'s'],
+['Improvised Club','Maza improvisada','rem',1,0.11,2,'s'],['Goblin Cratermaker','Trasgo dinamitero','rem',1,0.13,2,'s'],
+['Starstorm','Tormenta de estrellas','rem',1,0.19,2,'s'],['Bonecrusher Giant','Gigante aplastahuesos','rem',1,0.2,3,'s'],
+['Swiftfoot Boots','Botas de pies ligeros','prot',1,0.96,2,'s'],['Lightning Greaves','Grebas relámpago','prot',1,2.88,2,'s'],
+['Dragonmaster Outcast','Paria maestro de dragones','drg',1,0.29,1,'v'],['Sarkhan, Dragon Ascendant','Sarkhan, exaltador de dragones','drg',1,0.25,2,'v'],
+['Rapacious Dragon','Dragón avaro','drg',1,0.07,5,'v'],['Goldlust Triad','Tríada sedienta de oro','drg',1,3.97,5,'v'],
+['Goldspan Dragon','Dragón del puente dorado','drg',1,9.55,5,'s'],['Thundermaw Hellkite','Engendro fauces de trueno','drg',1,1.54,5,'s'],
+['Scourge of Valkas','Azote de Valkas','drg',1,1.96,5,'s'],['Hellkite Tyrant','Engendro tirano','drg',1,2.18,6,'s'],
+['Lathliss, Dragon Queen','Lathliss, reina dragón','drg',1,0.4,6,'s'],['Glorybringer','Glorificador','drg',1,0.28,5,'s'],
+['Steel Hellkite','Engendro de acero','drg',1,0.16,6,'s'],['Hellkite Charger','Engendro cargador','drg',1,0.92,6,'s'],
+['Ganax, Astral Hunter','Ganax, cazador astral','drg',1,3.74,5,'s'],['Smaug, the Great Calamity','Smaug, la Gran Calamidad','drg',1,0.05,7,'s'],
+['Desert Were-Worm','Devorador de la tierra desértico','drg',1,0.33,6,'s'],['Dragon Tempest','Tempestad de dragones','drg',1,1.96,2,'s'],
+['Dragonspeaker Shaman','Chamán dragonhablante','drg',1,1.24,3,'s'],['Inferno Titan','Titán infernal','drg',1,0.12,6,'s'],
+["Last Light of Durin's Day",'Última luz del Día de Durin','drg',1,0.23,2,'s']
+];
+const SMAUG = () => ({
+  id:'smaug', name:'Smaug el Magnífico', cmd:'Smaug the Magnificent', colors:'R', note:'Dragones y tesoros · basado en la partida de Infrecuentes ep.54, optimizado',
+  cards: ORIG.map((r,i)=>({id:i+1,en:r[0],es:r[1],cat:r[2],q:r[3],eur:r[4],cmc:r[5],src:r[6]})),
+  guide:[
+    {t:'Turnos 1-3 · el maná', b:'Quédate manos con 3 tierras, o 2 tierras y una roca.\nBaja rocas y Ruby Medallion.\nUn motor de 3: Xorn, Academy Manufactor, Crime Novelist, Face-Breaker o Ingenious Artillerist.'},
+    {t:'Turno 4 · Smaug', b:'Bájalo con Swiftfoot Boots o Darksteel Plate si puedes.\nEn mesa política, no ataques pronto con él.\nUsa su daño de tesoros para quitar criaturas clave.'},
+    {t:'Desarrollo · tesoros y dragones', b:'Acumula tesoros y roba: Windfall, Pillage, Big Score, Idol, Outpost Siege.\nCon Dragon Tempest o Scourge, cada dragón es removal.\nDeja siempre un bloqueador contra imbloqueables.'},
+    {t:'Cierre · cómo ganar', b:'Ataque aéreo + daño de Smaug igual a tus tesoros.\nTurno enorme: Brass\'s Bounty o la ficha de There and Back Again.\nXorn + Manufactor + Artillerist: 6 daños a cada rival por mantenimiento.\nHellkite Tyrant: con 20 artefactos ganas.'}
+  ],
+  warn:'Desolation of Smaug también mata tus criaturas que no sean Dragón (Xorn, Manufactor, Novelist…).\nBlasphemous Act lo mata todo; con Darksteel Plate solo se salva Smaug.\nDarksteel Plate no salva de exilio, sacrificio ni -X/-X: para eso, Boots y Greaves.',
+  checks:[
+    {k:'res', l:'Resultado', o:['Gané','Perdí']},
+    {k:'mana', l:'Maná', o:['Bien','Faltaron tierras','Sobraron tierras'], bad:1, tip:'Faltan tierras a menudo: mete Valakut Awakening o una Montaña por Last Light of Durin\'s Day.'},
+    {k:'motor', l:'Xorn + Manufactor + Artillerist', o:['No salió','Lo monté']},
+    {k:'smaug', l:'Smaug murió por', o:['No murió','Destrucción','Exilio','Sacrificio','Barrido'], bad:2, tip:'Muere mucho por exilio: Darksteel Plate no sirve ahí; prioriza tener Boots o Greaves.'},
+    {k:'robo', l:'¿Mano vacía antes del turno 7?', o:['No','Sí'], bad:1, tip:'Te quedas sin cartas: cambia Thrill of Possibility por Valakut Awakening u otro robo.'},
+    {k:'barr', l:'Mis barridos', o:['No los usé','Salieron bien','Me costaron caro'], bad:2, tip:'Los barridos te cuestan caro: guárdalos para cuando vayas perdiendo en mesa.'}
+  ],
+  games:[]
+});
+const GENERIC = () => ([
+  {k:'res', l:'Resultado', o:['Gané','Perdí']},
+  {k:'mana', l:'Maná', o:['Bien','Faltaron tierras','Sobraron tierras'], bad:1, tip:'Faltan tierras a menudo: añade una tierra o más rampa barata.'},
+  {k:'cmd', l:'El comandante', o:['Hizo su trabajo','Murió pronto','No llegué a bajarlo'], bad:1, tip:'El comandante muere pronto: añade protección (Boots, Greaves…).'},
+  {k:'robo', l:'¿Mano vacía antes del turno 7?', o:['No','Sí'], bad:1, tip:'Te quedas sin cartas: añade más robo.'}
+]);
+const fresh = () => ({v:2, rev:0, n:1000, decks:[SMAUG()]});
+
+const STORE = 'mis-mazos-datos';
+let state = fresh();
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE));
+  if (saved && Array.isArray(saved.decks)) state = saved;
+  else {
+    const old = JSON.parse(localStorage.getItem('mis-mazos-draft'));
+    if (old && old.state && Array.isArray(old.state.decks)) state = old.state;
+  }
+} catch(e) {}
+let hist = [], editing = false, pick = {}, newCols = [], delArm = false, aCard = null, nCard = null;
+
+const setMode = m => { document.documentElement.dataset.mode = m; $('mode').textContent = m === 'dark' ? '☀ Claro' : '☾ Oscuro'; $('mode').setAttribute('aria-label', m === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'); };
+setMode(ls.get('mis-mazos-mode') || ls.get('smaug-mode') || 'dark');
+$('mode').addEventListener('click', () => { const m = document.documentElement.dataset.mode === 'dark' ? 'light' : 'dark'; setMode(m); ls.set('mis-mazos-mode', m); });
+
+const fmt = n => n.toLocaleString('es-ES', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' €';
+const cnt = d => d.cards.reduce((a,c)=>a+c.q,0);
+const today = () => { const t = new Date(); return t.getDate() + '/' + (t.getMonth()+1) + '/' + t.getFullYear(); };
+const deckOf = id => state.decks.find(d => d.id === id);
+const route = () => { const h = location.hash.slice(1); const m = h.match(/^(.+)-(lista|partida)$/); return m && deckOf(m[1]) ? {deck:deckOf(m[1]), tab:m[2]} : {deck:null}; };
+
+function lid(d) {
+  const cs = (d.colors || 'C').split('');
+  const g = cs.map((c,i)=>`<stop offset="${cs.length>1 ? i/(cs.length-1) : 0}" stop-color="${COLORS[c][0]}"/>`).join('');
+  return `<svg viewBox="0 0 240 120" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="g${esc(d.id)}" x1="0" x2="1" y1="0" y2="1">${g}${cs.length===1?`<stop offset="1" stop-color="${COLORS[cs[0]][0]}" stop-opacity=".55"/>`:''}</linearGradient></defs><rect width="240" height="120" fill="url(#g${esc(d.id)})"/><path d="M0 92 L60 70 L120 84 L180 62 L240 76 L240 120 L0 120Z" fill="#000" opacity=".18"/><rect x="150" y="18" width="62" height="86" rx="6" fill="#fff" opacity=".14"/><rect x="160" y="26" width="62" height="86" rx="6" fill="#fff" opacity=".22"/></svg>`;
+}
+function renderLib() {
+  $('shelf').innerHTML = state.decks.map(d => {
+    const n = cnt(d), w = d.games.filter(g=>g.ans.res===0).length;
+    return `<a class="box" href="#${esc(d.id)}-partida"><div class="lid">${lid(d)}<div class="pips">${(d.colors||'C').split('').map(c=>`<i class="pip" style="background:${COLORS[c][0]}" title="${COLORS[c][1]}"></i>`).join('')}</div></div>
+      <div class="in"><div class="nm">${esc(d.name)}</div><div class="cm">${esc(d.cmd)}</div>
+      <div class="st"><span><b class="${n===100?'ok':'bad'}">${n}</b>/100 cartas</span><span><b>${d.games.length}</b> partidas${d.games.length?` · <b>${w}</b> ganadas`:''}</span></div></div></a>`;
+  }).join('') + `<button type="button" class="box new" id="newbtn"><span>＋</span>Nuevo mazo</button>`;
+  $('newbtn').addEventListener('click', () => { $('newf').hidden = false; $('n-name').focus(); });
+}
+
+function renderList(d) {
+  const cs = d.cards, n = cnt(d);
+  $('cnt').innerHTML = n + '<small>/100</small>';
+  $('cst').className = n === 100 ? 'ok' : 'bad';
+  $('cst').textContent = n === 100 ? 'Mazo completo' : n === 99 ? 'Falta 1 carta' : n === 101 ? 'Sobra 1 carta' : n < 100 ? 'Faltan ' + (100-n) + ' cartas' : 'Sobran ' + (n-100) + ' cartas';
+  const b = [0,0,0,0,0,0,0,0]; let s = 0, k = 0;
+  cs.filter(c=>c.cat!=='land').forEach(c=>{ b[Math.min(7,Math.max(0,c.cmc|0))] += c.q; s += (c.cmc||0)*c.q; k += c.q; });
+  const mx = Math.max(1, ...b);
+  $('curve').innerHTML = b.map(v=>`<div class="col">${v}<i style="height:${Math.round(v/mx*100)}%"></i></div>`).join('');
+  const lands = cs.filter(c=>c.cat==='land').reduce((a,c)=>a+c.q,0);
+  $('cinfo').textContent = lands + ' tierras · maná medio ' + (k ? (s/k).toLocaleString('es-ES',{maximumFractionDigits:2}) : '0') + ' · ' + fmt(cs.reduce((a,c)=>a+(Number(c.eur)||0)*c.q,0));
+  const q = $('q').value.trim().toLowerCase();
+  const vis = cs.filter(c => !q || (c.en+' '+c.es).toLowerCase().includes(q));
+  const html = CATS.map(([id,name]) => {
+    const rows = vis.filter(c=>c.cat===id).sort((a,z)=>(a.cmc-z.cmc)||a.en.localeCompare(z.en));
+    if (!rows.length) return '';
+    const t = cs.filter(c=>c.cat===id).reduce((a,c)=>a+c.q,0);
+    return `<div class="grp"><h3>${name}<small>${t}</small></h3>` + rows.map(c => `<div class="ln" data-id="${c.id}">
+      <div class="qty"><button type="button" data-a="dec" aria-label="Una copia menos de ${esc(c.en)}">−</button><output>${c.q}</output><button type="button" data-a="inc" aria-label="Una copia más de ${esc(c.en)}">+</button></div>
+      <div class="cn"><a href="${esc('https://scryfall.com/search?q=' + encodeURIComponent('!"' + c.en + '"'))}">${esc(c.en)}</a>${c.es ? `<div>${esc(c.es)}</div>` : ''}</div>
+      <div class="mv">${c.cat==='land' ? '' : 'MV ' + (c.cmc|0)}</div>
+      <button type="button" class="x" data-a="del" aria-label="Quitar ${esc(c.en)}">✕</button></div>`).join('') + '</div>';
+  }).join('');
+  $('groups').innerHTML = html || '<p class="empty">No hay cartas que coincidan.</p>';
+}
+
+function renderPlay(d) {
+  const lines = s => String(s||'').split('\n').map(x=>x.trim()).filter(Boolean);
+  if (editing) {
+    $('guide').innerHTML = `<div class="edit">${d.guide.map((g,i)=>`<div class="card edit"><label>Título del paso ${i+1}<input data-g="t" data-i="${i}" value="${esc(g.t)}"></label><label>Puntos (uno por línea)<textarea data-g="b" data-i="${i}">${esc(g.b)}</textarea></label></div>`).join('')}
+      <div class="card"><label>Cuidado con… (uno por línea)<textarea data-g="w">${esc(d.warn)}</textarea></label></div></div>`;
+    $('gedit').textContent = 'Listo';
+  } else {
+    $('gedit').textContent = 'Editar guía';
+    const has = d.guide.some(g => lines(g.b).length);
+    $('guide').innerHTML = has ? `<div class="route">${d.guide.map(g=>`<div class="stop"><h3>${esc(g.t)}</h3><ul>${lines(g.b).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}</div>` +
+      (lines(d.warn).length ? `<div class="warn"><b>Cuidado</b><ul>${lines(d.warn).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>` : '')
+      : '<p class="empty">Aún no hay guía. Pulsa «Editar guía» y escribe cómo se juega este mazo.</p>';
+  }
+  $('checks').innerHTML = d.checks.map(c => `<div class="q"><p>${esc(c.l)}</p><div class="chips" data-k="${esc(c.k)}">${c.o.map((o,i)=>`<button type="button" data-i="${i}" aria-pressed="${pick[c.k]===i}">${esc(o)}</button>`).join('')}</div></div>`).join('');
+  const gs = d.games, N = gs.length;
+  if (!N) { $('stats').innerHTML = '<p class="empty">Cuando apuntes partidas, aquí verás el resumen y qué conviene cambiar. Con unas 5 partidas ya hay datos.</p>'; $('games').innerHTML = ''; return; }
+  const won = gs.filter(g=>g.ans.res===0).length;
+  let h = `<div class="big"><div>${N}<small>${N===1?'partida':'partidas'}</small></div><div class="ok">${won}<small>${won===1?'ganada':'ganadas'}</small></div><div>${Math.round(won/N*100)}%<small>victorias</small></div></div>`;
+  d.checks.filter(c=>c.k!=='res').forEach(c => {
+    const ct = c.o.map((_,i)=>gs.filter(g=>g.ans[c.k]===i).length), tot = ct.reduce((a,v)=>a+v,0);
+    if (!tot) return;
+    h += `<div class="stat"><p>${esc(c.l)}<span class="sub" style="margin:0">${tot} resp.</span></p><div class="stack">${ct.map((v,i)=>v?`<i style="width:${v/tot*100}%;background:${SEG[i%SEG.length]}"></i>`:'').join('')}</div>
+      <div class="leg">${ct.map((v,i)=>v?`<span style="--c:${SEG[i%SEG.length]}">${esc(c.o[i])}: ${v}</span>`:'').join('')}</div>
+      ${c.bad!=null && ct[c.bad] >= 2 ? `<p class="tip">${esc(c.tip)}</p>` : ''}</div>`;
+  });
+  $('stats').innerHTML = h;
+  $('games').innerHTML = gs.slice().reverse().map(g => {
+    const r = g.ans.res, tags = d.checks.filter(c=>c.k!=='res' && g.ans[c.k]!=null).map(c=>c.o[g.ans[c.k]]).join(' · ');
+    return `<div class="game" data-g="${g.id}"><span class="res ${r===0?'ok':r===1?'bad':''}">${r===0?'Ganada':r===1?'Perdida':'—'}</span><div><div class="d">${esc(g.date)}</div>${tags?`<div class="t">${esc(tags)}</div>`:''}${g.note?`<div class="note">${esc(g.note)}</div>`:''}</div><button type="button" class="x" data-a="gdel" aria-label="Borrar partida del ${esc(g.date)}">✕</button></div>`;
+  }).join('');
+}
+
+function render() {
+  const r = route();
+  $('v-lib').hidden = !!r.deck; $('v-deck').hidden = !r.deck;
+  $('brand').hidden = !!r.deck; $('topback').hidden = !r.deck;
+  if (!r.deck) { renderLib(); document.title = 'Mis mazos'; return; }
+  const d = r.deck;
+  $('d-name').textContent = d.name;
+  $('d-sub').textContent = d.cmd + (d.note ? ' · ' + d.note : '');
+  $('tabs').innerHTML = `<a href="#${esc(d.id)}-partida"${r.tab==='partida'?' aria-current="page"':''}>Partida</a><a href="#${esc(d.id)}-lista"${r.tab==='lista'?' aria-current="page"':''}>Lista</a>`;
+  $('t-list').hidden = r.tab !== 'lista'; $('t-play').hidden = r.tab !== 'partida';
+  $('d-foot').textContent = cnt(d) + ' cartas · ' + d.games.length + ' partidas apuntadas';
+  if (r.tab === 'lista') renderList(d); else renderPlay(d);
+  document.title = d.name + ' · Mis mazos';
+}
+
+// guardado en el dispositivo
+const setSave = t => { $('save').textContent = t; };
+function persist() {
+  try { localStorage.setItem(STORE, JSON.stringify(state)); setSave('Guardado en este dispositivo'); }
+  catch(e) { setSave('No se pudo guardar: haz una copia de seguridad'); }
+}
+function change(fn, msg) {
+  hist.push(JSON.stringify(state.decks)); if (hist.length > 40) hist.shift();
+  fn(); persist(); render();
+  if (msg) toast(msg);
+}
+function undo() {
+  if (!hist.length) return;
+  state.decks = JSON.parse(hist.pop()); persist(); hideToast();
+  if (location.hash.length > 1 && !route().deck && location.hash !== '#biblioteca') location.hash = '#biblioteca'; else render();
+}
+// copia de seguridad
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+$('exp').addEventListener('click', async () => {
+  const t = new Date(), p = n => String(n).padStart(2,'0');
+  const name = 'mis-mazos-' + t.getFullYear() + '-' + p(t.getMonth()+1) + '-' + p(t.getDate()) + '.json';
+  const json = JSON.stringify(state, null, 1);
+  if (NATIVE) {
+    // En el APK: se guarda el archivo y se abre el menú de compartir de Android (Drive, correo, WhatsApp…)
+    try {
+      const {Filesystem, Share} = window.Capacitor.Plugins;
+      await Filesystem.writeFile({path:name, data:json, directory:'CACHE', encoding:'utf8'});
+      const {uri} = await Filesystem.getUri({path:name, directory:'CACHE'});
+      await Share.share({title:'Copia de Mis mazos', files:[uri], dialogTitle:'Guardar o enviar la copia'});
+    } catch(e) { if (!/cancel/i.test(String(e && e.message))) toast('No se pudo exportar la copia'); }
+    return;
+  }
+  const blob = new Blob([json], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('Copia descargada');
+});
+$('imp').addEventListener('click', () => $('impf').click());
+$('impf').addEventListener('change', async () => {
+  const f = $('impf').files[0]; $('impf').value = ''; if (!f) return;
+  try {
+    const s = JSON.parse(await f.text());
+    if (!s || !Array.isArray(s.decks) || !s.decks.every(d => d && d.id && Array.isArray(d.cards) && Array.isArray(d.games))) throw new Error('formato');
+    change(() => { state.decks = s.decks; state.n = Math.max(state.n, s.n || 0); }, 'Copia cargada: ' + s.decks.length + (s.decks.length === 1 ? ' mazo' : ' mazos'));
+    location.hash = '#biblioteca';
+  } catch(e) { toast('Ese archivo no es una copia de Mis mazos'); }
+});
+let tt;
+function toast(m) { $('tmsg').textContent = m; $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(hideToast, 5000); }
+function hideToast() { $('toast').classList.remove('on'); }
+
+// biblioteca: nuevo mazo
+$('n-col').innerHTML = Object.entries(COLORS).map(([c,[hex,nm]])=>`<button type="button" data-c="${c}" aria-pressed="false" aria-label="${nm}" title="${nm}" style="background:${hex};color:${c==='W'?'#222':'#fff'}">${c}</button>`).join('');
+$('n-col').addEventListener('click', e => {
+  const b = e.target.closest('button[data-c]'); if (!b) return;
+  const c = b.dataset.c, on = b.getAttribute('aria-pressed') !== 'true';
+  if (c === 'C') newCols = on ? ['C'] : []; else { newCols = newCols.filter(x=>x!=='C'); newCols = on ? [...newCols, c] : newCols.filter(x=>x!==c); }
+  for (const x of $('n-col').querySelectorAll('button')) x.setAttribute('aria-pressed', String(newCols.includes(x.dataset.c)));
+});
+$('n-cancel').addEventListener('click', () => { $('newf').hidden = true; });
+$('newf').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('n-name').value.trim(), cmd = $('n-cmd').value.trim(); if (!name || !cmd) return;
+  const order = 'WUBRG'; const colors = newCols.includes('C') || !newCols.length ? 'C' : order.split('').filter(c=>newCols.includes(c)).join('');
+  const id = 'm' + (state.n++);
+  const ci = nCard && nCard.en === cmd ? nCard : null;
+  change(() => { state.decks.push({id, name, cmd, colors, note:'', cards:[{id:1,en:cmd,es:ci?ci.es:'',cat:'cmd',q:1,eur:ci?ci.eur:0,cmc:ci?ci.cmc:0,type:ci?ci.type:'',src:'u'}], guide:[{t:'Primeros turnos',b:''},{t:'Comandante',b:''},{t:'Desarrollo',b:''},{t:'Cierre',b:''}], warn:'', checks:GENERIC(), games:[]}); }, 'Mazo creado: ' + name);
+  $('newf').reset(); newCols = []; nCard = null; $('n-info').hidden = true; $('newf').hidden = true;
+  location.hash = '#' + id + '-lista';
+});
+
+// lista
+$('a-cat').innerHTML = CATS.filter(c=>c[0]!=='cmd').map(([id,n])=>`<option value="${id}">${n}</option>`).join('');
+$('addbtn').addEventListener('click', () => { $('addf').hidden = !$('addf').hidden; if (!$('addf').hidden) $('a-en').focus(); });
+$('q').addEventListener('input', () => { const r = route(); if (r.deck) renderList(r.deck); });
+$('groups').addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const d = route().deck, id = Number(b.closest('.ln').dataset.id), c = d.cards.find(x=>x.id===id); if (!c) return;
+  if (b.dataset.a === 'inc') change(() => { c.q = Math.min(99, c.q+1); });
+  else if (b.dataset.a === 'dec' && c.q > 1) change(() => { c.q -= 1; });
+  else change(() => { d.cards = d.cards.filter(x=>x.id!==id); }, 'Quitada: ' + c.en);
+});
+$('addf').addEventListener('submit', e => {
+  e.preventDefault();
+  const d = route().deck, en = $('a-en').value.trim(); if (!d || !en) return;
+  const cat = $('a-cat').value, q = Math.max(1, Math.min(99, parseInt($('a-q').value,10) || 1));
+  const cmc = cat === 'land' ? 0 : Math.max(0, parseInt($('a-c').value,10) || 0);
+  const eur = Math.max(0, parseFloat(String($('a-p').value).replace(',','.')) || 0);
+  change(() => { const nid = d.cards.reduce((m,c)=>Math.max(m,c.id),0) + 1; d.cards.push({id:nid, en, es:$('a-es').value.trim(), cat, q, eur, cmc, type:aCard && aCard.en === en ? aCard.type : '', src:'u'}); }, 'Añadida: ' + en);
+  ['a-en','a-es','a-p'].forEach(i => $(i).value = ''); $('a-q').value = 1; aCard = null; $('a-info').hidden = true; $('a-en').focus();
+});
+// ── Scryfall: autocompletar cartas y rellenar sus datos ──
+const SF = 'https://api.scryfall.com', sfCache = new Map(); let sfNext = 0;
+const norm = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+async function sf(path, signal) {
+  if (sfCache.has(path)) return sfCache.get(path);
+  const wait = Math.max(0, sfNext - Date.now()); sfNext = Math.max(Date.now(), sfNext) + 110;
+  if (wait) await new Promise(r => setTimeout(r, wait));
+  const r = await fetch(SF + path, {headers:{Accept:'application/json'}, signal});
+  const j = await r.json();
+  if (!r.ok && r.status !== 404) throw new Error(j.details || ('HTTP ' + r.status));
+  sfCache.set(path, j); return j;
+}
+async function suggest(q, signal) {
+  const enc = encodeURIComponent, ql = norm(q);
+  const [en, es] = await Promise.all([
+    sf('/cards/autocomplete?include_extras=false&q=' + enc(q), signal).then(j => j.data || []),
+    q.length < 3 ? Promise.resolve([]) : sf('/cards/search?include_multilingual=true&unique=cards&q=' + enc(q + ' lang:es'), signal).then(j => (j.data || []).map(c => ({en:c.name, es:c.printed_name || (c.card_faces||[]).map(f=>f.printed_name).filter(Boolean).join(' // ')}))).catch(() => [])
+  ]);
+  const out = [], seen = new Set();
+  const rank = x => { const n = norm(x.es); return n === ql ? 0 : n.startsWith(ql + ' ') || n.startsWith(ql + ',') ? 1 : n.startsWith(ql) ? 2 : 3; };
+  es.sort((a,b) => rank(a) - rank(b) || a.es.length - b.es.length);
+  const esFirst = es.length && norm(es[0].es).startsWith(ql) && !en.some(n => norm(n).startsWith(ql));
+  const push = x => { if (!seen.has(x.en) && out.length < 8) { seen.add(x.en); out.push(x); } };
+  if (esFirst) { es.forEach(push); en.forEach(n => push({en:n, es:''})); }
+  else { en.slice(0,6).forEach(n => push({en:n, es:''})); es.forEach(push); }
+  return out;
+}
+async function cardInfo(name, esKnown) {
+  const enc = encodeURIComponent;
+  const c = await sf('/cards/named?exact=' + enc(name));
+  if (!c || c.object === 'error') throw new Error('No encontrada');
+  let es = esKnown || '', eur = Number(c.prices && c.prices.eur) || 0;
+  const [p, s] = await Promise.all([
+    sf('/cards/search?unique=prints&order=eur&dir=asc&q=' + enc('!"' + c.name + '"')).catch(() => null),
+    es ? null : sf('/cards/search?include_multilingual=true&unique=prints&q=' + enc('!"' + c.name + '" lang:es')).catch(() => null)
+  ]);
+  const prices = ((p && p.data) || []).map(x => Number(x.prices && x.prices.eur)).filter(Boolean);
+  if (prices.length) eur = Math.min(...prices);
+  const x = s && (s.data || [])[0];
+  if (x) es = x.printed_name || (x.card_faces||[]).map(f=>f.printed_name).filter(Boolean).join(' // ');
+  const face = (c.card_faces && c.card_faces[0]) || c;
+  const text = c.oracle_text || (c.card_faces||[]).map(f=>f.oracle_text||'').join('\n');
+  return {en:c.name, es, cmc:Math.round(c.cmc||0), eur:Math.round(eur*100)/100, type:c.type_line||'', front:face.type_line||c.type_line||'', text, ci:(c.color_identity||[]).join(''), legal:(c.legalities||{}).commander, cost:c.mana_cost || face.mana_cost || ''};
+}
+function guessCat(i) {
+  const t = i.front, x = i.text;
+  if (/\bLand\b/.test(t)) return 'land';
+  if (/\bCreature\b/.test(t)) return 'drg';
+  if (/Artifact/.test(t) && /\{T\}[^.\n]*: Add /.test(x)) return 'ramp';
+  if (/Treasure/.test(x)) return 'tre';
+  if (/hexproof|indestructible|shroud|protection from/i.test(x) && !/\bdestroy\b|deals? \d+ damage/i.test(x)) return 'prot';
+  if (/\bdestroy\b|exile target|deals? (\d+|X) damage|counter target|damage to each/i.test(x)) return 'rem';
+  if (/\bdraw\b|exile the top/i.test(x)) return 'draw';
+  if (/search your library for [^.]*land/i.test(x)) return 'ramp';
+  return /Instant|Sorcery/.test(t) ? 'rem' : 'ramp';
+}
+const colorNames = s => s.split('').map(c => COLORS[c] ? COLORS[c][1].toLowerCase() : c).join(', ');
+function infoHTML(i, w) {
+  return `<span><b>${esc(i.cost || 'sin coste')}</b> · ${esc(i.type)}</span><span>${i.ci ? esc(colorNames(i.ci)) : 'incolora'}</span>${i.eur ? `<span>desde ${esc(fmt(i.eur))}</span>` : ''}` +
+    (w.length ? w.map(x => `<span class="w">⚠ ${esc(x)}</span>`).join('') : '<span class="okk">✓ Encaja en el mazo</span>');
+}
+function deckWarnings(i, d) {
+  const w = [], dc = d.colors === 'C' ? [] : d.colors.split('');
+  const out = i.ci.split('').filter(c => c && !dc.includes(c));
+  if (out.length) w.push('Fuera de los colores del mazo (' + colorNames(out.join('')) + ')');
+  if (i.legal && i.legal !== 'legal') w.push(i.legal === 'banned' ? 'Prohibida en Commander' : 'No legal en Commander');
+  const many = /Basic Land/.test(i.front) || /A deck can have any number/i.test(i.text);
+  if (!many && d.cards.some(c => c.en === i.en)) w.push('Ya está en el mazo');
+  return w;
+}
+function attachAC(input, list, onPick) {
+  let timer = null, ctrl = null, items = [], act = -1;
+  const close = () => { list.hidden = true; input.setAttribute('aria-expanded','false'); act = -1; };
+  const show = html => { list.innerHTML = html; list.hidden = false; input.setAttribute('aria-expanded','true'); };
+  const paint = () => { [...list.querySelectorAll('li[data-i]')].forEach((li,k) => li.setAttribute('aria-selected', String(k === act))); };
+  const pickAt = k => { const it = items[k]; if (!it) return; input.value = it.en; close(); onPick(it); };
+  input.addEventListener('input', () => {
+    clearTimeout(timer); if (ctrl) ctrl.abort();
+    const q = input.value.trim();
+    if (q.length < 2) { close(); return; }
+    timer = setTimeout(async () => {
+      ctrl = new AbortController();
+      show('<li class="msg">Buscando…</li>');
+      try {
+        items = await suggest(q, ctrl.signal); act = -1;
+        if (input.value.trim() !== q) return;
+        show(items.length ? items.map((it,k) => `<li role="option" id="${list.id}-${k}" data-i="${k}" aria-selected="false">${esc(it.es || it.en)}${it.es ? `<small>${esc(it.en)}</small>` : ''}</li>`).join('') : '<li class="msg">No hay cartas con ese nombre</li>');
+      } catch(e) { if (e.name !== 'AbortError') show('<li class="msg">Sin conexión: escribe los datos a mano</li>'); }
+    }, 280);
+  });
+  input.addEventListener('keydown', e => {
+    if (list.hidden || !items.length) return;
+    if (e.key === 'ArrowDown') { act = Math.min(items.length - 1, act + 1); paint(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { act = Math.max(0, act - 1); paint(); e.preventDefault(); }
+    else if (e.key === 'Enter' && act >= 0) { e.preventDefault(); pickAt(act); }
+    else if (e.key === 'Escape') close();
+  });
+  list.addEventListener('pointerdown', e => { const li = e.target.closest('li[data-i]'); if (!li) return; e.preventDefault(); pickAt(Number(li.dataset.i)); });
+  input.addEventListener('blur', () => setTimeout(close, 120));
+}
+attachAC($('a-en'), $('a-list'), async it => {
+  const d = route().deck; if (!d) return;
+  const box = $('a-info'); box.hidden = false; box.innerHTML = '<span>Cargando datos de la carta…</span>';
+  try {
+    const i = await cardInfo(it.en, it.es);
+    if ($('a-en').value.trim() !== it.en) return;
+    aCard = i; $('a-en').value = i.en; $('a-es').value = i.es; $('a-c').value = i.cmc; $('a-p').value = i.eur || '';
+    $('a-cat').value = guessCat(i);
+    box.innerHTML = infoHTML(i, deckWarnings(i, d));
+  } catch(e) { box.innerHTML = '<span class="w">No se pudieron cargar los datos; complétalos a mano</span>'; }
+});
+$('a-en').addEventListener('input', () => { if (aCard && $('a-en').value.trim() !== aCard.en) { aCard = null; $('a-info').hidden = true; } });
+attachAC($('n-cmd'), $('n-list'), async it => {
+  const box = $('n-info'); box.hidden = false; box.innerHTML = '<span>Cargando datos del comandante…</span>';
+  try {
+    const i = await cardInfo(it.en, it.es);
+    if ($('n-cmd').value.trim() !== it.en) return;
+    nCard = i; $('n-cmd').value = i.en;
+    newCols = i.ci ? i.ci.split('') : ['C'];
+    for (const x of $('n-col').querySelectorAll('button')) x.setAttribute('aria-pressed', String(newCols.includes(x.dataset.c)));
+    if (!$('n-name').value.trim()) $('n-name').value = i.es || i.en;
+    const w = [];
+    if (!/Legendary/.test(i.front) || (!/Creature/.test(i.front) && !/can be your commander/i.test(i.text))) w.push('No parece poder ser comandante');
+    if (i.legal && i.legal !== 'legal') w.push(i.legal === 'banned' ? 'Prohibida en Commander' : 'No legal en Commander');
+    box.innerHTML = `<span><b>${esc(i.cost || 'sin coste')}</b> · ${esc(i.type)}</span><span>colores: ${i.ci ? esc(colorNames(i.ci)) : 'incoloro'}</span>` + (w.length ? w.map(x => `<span class="w">⚠ ${esc(x)}</span>`).join('') : '<span class="okk">✓ Comandante válido; colores marcados</span>');
+  } catch(e) { box.innerHTML = '<span class="w">No se pudieron cargar los datos; marca los colores a mano</span>'; }
+});
+$('n-cmd').addEventListener('input', () => { if (nCard && $('n-cmd').value.trim() !== nCard.en) { nCard = null; $('n-info').hidden = true; } });
+$('copy').addEventListener('click', async () => {
+  const d = route().deck; if (!d) return;
+  const m = new Map(); CATS.forEach(([id]) => d.cards.filter(c=>c.cat===id).forEach(c => m.set(c.en, (m.get(c.en)||0) + c.q)));
+  const txt = [...m].map(([n,q]) => q + ' ' + n).join('\n');
+  try { await navigator.clipboard.writeText(txt); toast('Lista copiada (' + cnt(d) + ' cartas)'); }
+  catch(err) { toast('No se pudo copiar en este navegador'); }
+});
+
+// partida
+$('gedit').addEventListener('click', () => {
+  const d = route().deck; if (!d) return;
+  if (editing) {
+    const g = d.guide.map((x,i)=>({t:$('guide').querySelector(`[data-g=t][data-i="${i}"]`).value.trim() || x.t, b:$('guide').querySelector(`[data-g=b][data-i="${i}"]`).value}));
+    const w = $('guide').querySelector('[data-g=w]').value;
+    editing = false;
+    change(() => { d.guide = g; d.warn = w; }, 'Guía guardada');
+  } else { editing = true; renderPlay(d); }
+});
+$('checks').addEventListener('click', e => {
+  const b = e.target.closest('button[data-i]'); if (!b) return;
+  const k = b.parentElement.dataset.k, i = Number(b.dataset.i);
+  pick[k] = pick[k] === i ? undefined : i;
+  for (const x of b.parentElement.querySelectorAll('button')) x.setAttribute('aria-pressed', String(pick[k] === Number(x.dataset.i)));
+});
+$('gamef').addEventListener('submit', e => {
+  e.preventDefault();
+  const d = route().deck; if (!d) return;
+  const ans = {}; d.checks.forEach(c => { if (pick[c.k] != null) ans[c.k] = pick[c.k]; });
+  const note = $('g-note').value.trim();
+  if (!Object.keys(ans).length && !note) { toast('Marca al menos una respuesta o escribe una nota'); return; }
+  $('g-note').value = ''; pick = {};
+  change(() => { d.games.push({id:state.n++, date:today(), ans, note}); }, 'Partida guardada');
+});
+$('games').addEventListener('click', e => {
+  const b = e.target.closest('button[data-a=gdel]'); if (!b) return;
+  const d = route().deck, id = Number(b.closest('.game').dataset.g);
+  change(() => { d.games = d.games.filter(g=>g.id!==id); }, 'Partida borrada');
+});
+$('ddel').addEventListener('click', () => {
+  const d = route().deck; if (!d) return;
+  if (!delArm) { delArm = true; $('ddel').textContent = '¿Seguro? Pulsa otra vez'; setTimeout(() => { delArm = false; $('ddel').textContent = 'Borrar mazo'; }, 4000); return; }
+  delArm = false; $('ddel').textContent = 'Borrar mazo';
+  change(() => { state.decks = state.decks.filter(x=>x.id!==d.id); }, 'Mazo borrado: ' + d.name);
+  location.hash = '#biblioteca';
+});
+$('tundo').addEventListener('click', undo);
+// volver atrás: botón de la barra y botón «atrás» de Android
+function goBack() {
+  if (!$('addf').hidden) { $('addf').hidden = true; return true; }
+  if (editing) { editing = false; const d = route().deck; if (d) renderPlay(d); return true; }
+  if (route().deck) { location.hash = '#biblioteca'; return true; }
+  if (!$('newf').hidden) { $('newf').hidden = true; return true; }
+  return false;
+}
+$('topback').addEventListener('click', () => { location.hash = '#biblioteca'; });
+addEventListener('hashchange', () => { editing = false; pick = {}; $('addf').hidden = true; $('q').value = ''; render(); scrollTo(0,0); });
+
+render();
+setSave('Guardado en este dispositivo');
+
+// instalar como app
+let installEv = null;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; $('install').hidden = false; });
+addEventListener('appinstalled', () => { $('install').hidden = true; toast('App instalada'); });
+if (isIOS && !standalone && !NATIVE) $('install').hidden = false;
+$('install').addEventListener('click', async () => {
+  if (installEv) { installEv.prompt(); const r = await installEv.userChoice; installEv = null; if (r.outcome === 'accepted') $('install').hidden = true; }
+  else $('ioshint').hidden = !$('ioshint').hidden;
+});
+if ('serviceWorker' in navigator && location.protocol !== 'file:' && !NATIVE) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (NATIVE && window.Capacitor.Plugins.App) {
+  const CApp = window.Capacitor.Plugins.App;
+  CApp.addListener('backButton', () => { if (!goBack()) CApp.exitApp(); });
+}
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+}
+</script>
+</body>
+</html>

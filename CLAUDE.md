@@ -1,0 +1,50 @@
+# Instrucciones para agentes (Claude y otros)
+
+En este repositorio trabajan **dos agentes de Claude**: el de Miguel (colección, grupo, intercambios, préstamos) y el de Marcos (mazos y partidas), además de las personas. Estas normas evitan pisarse el trabajo.
+
+## Antes de empezar
+
+1. Lee `README.md`, `docs/CONTEXTO.md` y, si tocas mazos o partidas, `docs/mis-mazos-PARA_CLAUDE.md`.
+2. `git pull` y revisa los Pull Requests abiertos: puede haber trabajo del otro agente en marcha sobre lo mismo.
+
+## Cómo trabajar
+
+- **Nunca se hace push directo a `main`.** Cada tarea va en su rama y entra por Pull Request.
+- **Nombre de rama:** `<persona>/<tema>`, por ejemplo `miguel/coleccion-ubicaciones` o `marcos/mazos-en-uso`.
+- **Un PR = un tema pequeño.** Mejor varios PR cortos que uno enorme.
+- **Descripción del PR:** qué cambia, por qué, cómo probarlo y qué partes de otros toca.
+- **Quién revisa:** un PR que toque la parte del otro (ver tabla) lo revisa su persona antes de fusionarlo.
+- **Conflictos:** si al actualizar tu rama hay cambios del otro en las mismas líneas, no los sobrescribas; integra los dos o pregunta en el PR.
+- **Commits** en español, en presente y concretos: "Añade estado 'colección privada' a las copias".
+
+## Partes del proyecto
+
+| Parte | Responsable | Notas |
+|---|---|---|
+| Colección, buscador, ficha de carta, importar ManaBox | Miguel | Fase 1 |
+| Mazos (lista, curva, avisos, autocompletado) | Marcos | Base: `app/index.html` actual. Fase 2, enlazando con la colección |
+| Grupo, intercambios, préstamos | Miguel | Fase 3 |
+| Partidas: revisión por mazo | Marcos | Fase 4 |
+| Partidas: registro del grupo, estadísticas | Miguel | Fase 4 |
+| Servidor, despliegue, túnel, Access (`deploy/`) | Izan | Cambios en `deploy/` avisando a Izan |
+| Diseño común (colores, tipografía, componentes) | Los dos | Cambios acordados en un PR propio |
+
+## Normas técnicas
+
+- PWA en **HTML, CSS y JavaScript sin frameworks ni paso de compilación**, mientras no se acuerde otra cosa en un PR.
+- Al publicar una versión nueva, sube `VERSION` en `app/sw.js`.
+- Todo texto que venga de fuera (Scryfall, usuarios) pasa por `esc()` antes de pintarse.
+- Datos de cartas: Scryfall. Respeta sus normas: un máximo de unas 10 peticiones por segundo, cabeceras `User-Agent` y `Accept`, y nada de cobrar por acceder a sus datos.
+- App de fans gratuita: sin logos ni marcas de Wizards of the Coast, y con el aviso de no afiliación.
+
+## Repositorio público: nunca subir
+
+- Correos del grupo, listas de acceso, tokens, claves, `.env`, `credentials.json` ni configuraciones de Cloudflare con identificadores.
+- Datos reales de colecciones o copias de seguridad de usuarios.
+- Claves de firma de Android (`*.jks`, `*.keystore`).
+
+Si algo de esto se sube por error, avisa enseguida: borrarlo en un commit nuevo no basta, porque queda en el historial y hay que cambiar la clave.
+
+## Documentación
+
+Si cambias una decisión o terminas una fase, actualiza `docs/CONTEXTO.md` en el mismo PR.

@@ -1,0 +1,24 @@
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Node
+node_modules/
+
+# Capacitor: copia de app/ que se genera antes de "npx cap sync"
+android/www/
+
+# Android
+android/android/local.properties
+android/android/.gradle/
+android/android/build/
+android/android/app/build/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Datos y secretos locales
+.env
+deploy/.env
+*.log
