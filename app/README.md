@@ -53,4 +53,10 @@ Cambia `index.html` y sube **también** `sw.js` con la `VERSION` cambiada (por e
 | **App Store (iPhone)** | PWABuilder o Capacitor generan un proyecto de Xcode. Hace falta un Mac | Apple Developer: 99 $ al año. Apple suele rechazar apps que son «solo una web»; conviene añadir algo propio antes |
 | **Solo web** | Ya está publicada con GitHub Pages | Gratis |
 
-**Antes de publicar:** es una app de fans. Según la *Fan Content Policy* de Wizards of the Coast tiene que ser **gratuita**, no puede usar logotipos ni imágenes de cartas de Wizards, y debe decir que no está afiliada. El aviso ya está en la Biblioteca. Usar los nombres de las cartas como texto es lo habitual en este tipo de apps (Moxfield, Archidekt…).
+**Antes de publicar:** es una app de fans. La [*Fan Content Policy*](https://company.wizards.com/en/legal/fancontentpolicy) de Wizards of the Coast permite usar sus cartas y su arte en contenido de fans, con estas condiciones:
+
+- tiene que ser **gratuita**;
+- **no puede usar logos ni marcas** de Wizards;
+- tiene que llevar su **aviso oficial**, que ya está en el pie de la Biblioteca.
+
+Las imágenes de cartas de Scryfall se pueden mostrar sin recortar el artista ni el copyright, sin deformarlas y sin marcas encima (ver [normas de Scryfall](https://scryfall.com/docs/api)). Las normas para el proyecto están en `CLAUDE.md`.

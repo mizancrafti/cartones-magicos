@@ -1,6 +1,6 @@
 // Service worker de Mis mazos: guarda la app para que funcione sin conexión.
 // Cambia VERSION cada vez que publiques una versión nueva de la app.
-const VERSION = 'mis-mazos-v2';
+const VERSION = 'mis-mazos-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

@@ -182,7 +182,7 @@ label,.fld{display:grid;gap:4px;font-size:14px;color:var(--mute)}
    <div><label>Colores</label><div class="colors" id="n-col"></div></div>
    <div class="row2"><button type="submit" class="main">Crear mazo</button><button type="button" class="ghost" id="n-cancel">Cancelar</button></div>
   </form>
-  <div class="foot"><span>Tus datos se guardan solo en este dispositivo. Haz copia de vez en cuando.<br>App de fans, sin relación con Wizards of the Coast. Magic: The Gathering es marca de Wizards of the Coast. Datos de cartas: <a href="https://scryfall.com">Scryfall</a>.</span><span class="row2"><button type="button" class="ghost" id="exp">Exportar copia</button><button type="button" class="ghost" id="imp">Importar copia</button><input type="file" id="impf" accept="application/json,.json" hidden></span></div>
+  <div class="foot"><span>Tus datos se guardan solo en este dispositivo. Haz copia de vez en cuando.<br>Mis mazos is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.<br>Datos de cartas: <a href="https://scryfall.com">Scryfall</a>.</span><span class="row2"><button type="button" class="ghost" id="exp">Exportar copia</button><button type="button" class="ghost" id="imp">Importar copia</button><input type="file" id="impf" accept="application/json,.json" hidden></span></div>
  </section>
  <section class="view" id="v-deck" hidden>
   <div class="dhead">
@@ -513,13 +513,21 @@ $('addf').addEventListener('submit', e => {
   ['a-en','a-es','a-p'].forEach(i => $(i).value = ''); $('a-q').value = 1; aCard = null; $('a-info').hidden = true; $('a-en').focus();
 });
 // ── Scryfall: autocompletar cartas y rellenar sus datos ──
-const SF = 'https://api.scryfall.com', sfCache = new Map(); let sfNext = 0;
+const SF = 'https://api.scryfall.com', sfCache = new Map();
+// Límites de Scryfall (docs/api/rate-limits): /cards/search, /named, /random y /collection, 2 por segundo;
+// el resto (p. ej. /cards/autocomplete), 10 por segundo. Un 429 bloquea el acceso 30 s.
+const sfNext = {fast:0, slow:0};
 const norm = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 async function sf(path, signal) {
   if (sfCache.has(path)) return sfCache.get(path);
-  const wait = Math.max(0, sfNext - Date.now()); sfNext = Math.max(Date.now(), sfNext) + 110;
-  if (wait) await new Promise(r => setTimeout(r, wait));
+  const k = /^\/cards\/(search|named|random|collection)/.test(path) ? 'slow' : 'fast', gap = k === 'slow' ? 520 : 110;
+  while (Date.now() < sfNext[k]) {
+    await new Promise(r => setTimeout(r, sfNext[k] - Date.now()));
+    if (signal && signal.aborted) throw new DOMException('Cancelada', 'AbortError');
+  }
+  sfNext[k] = Date.now() + gap;
   const r = await fetch(SF + path, {headers:{Accept:'application/json'}, signal});
+  if (r.status === 429) { sfNext.fast = sfNext.slow = Date.now() + 30000; throw new Error('429: Scryfall pide esperar'); }
   const j = await r.json();
   if (!r.ok && r.status !== 404) throw new Error(j.details || ('HTTP ' + r.status));
   sfCache.set(path, j); return j;
@@ -599,7 +607,7 @@ function attachAC(input, list, onPick) {
         items = await suggest(q, ctrl.signal); act = -1;
         if (input.value.trim() !== q) return;
         show(items.length ? items.map((it,k) => `<li role="option" id="${list.id}-${k}" data-i="${k}" aria-selected="false">${esc(it.es || it.en)}${it.es ? `<small>${esc(it.en)}</small>` : ''}</li>`).join('') : '<li class="msg">No hay cartas con ese nombre</li>');
-      } catch(e) { if (e.name !== 'AbortError') show('<li class="msg">Sin conexión: escribe los datos a mano</li>'); }
+      } catch(e) { if (e.name !== 'AbortError') show(/429/.test(e.message) ? '<li class="msg">Scryfall pide esperar unos segundos; vuelve a intentarlo</li>' : '<li class="msg">Sin conexión: escribe los datos a mano</li>'); }
     }, 280);
   });
   input.addEventListener('keydown', e => {
