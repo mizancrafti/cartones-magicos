@@ -47,7 +47,9 @@ Ver [`deploy/README.md`](deploy/README.md).
 
 ## Licencia
 
-Pendiente de decidir entre Miguel y Marcos. Mientras tanto, el código no tiene licencia abierta: se puede ver, pero no reutilizar fuera de este proyecto sin permiso.
+Ver [`LICENSE.md`](LICENSE.md).
+
+Los datos e imágenes de las cartas pertenecen a sus dueños (Wizards of the Coast, a través de Scryfall) y no quedan cubiertos por esta licencia.
 
 ## Cómo se trabaja en el repositorio
 
