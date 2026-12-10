@@ -38,7 +38,84 @@ Cuando el código esté repartido en carpetas (paso siguiente a estas normas):
 - Los nombres (`name_en`, `name_es`) se pueden guardar **solo para mostrarlos más rápido**, nunca para buscar ni unir datos.
 - Los idiomas se escriben con los códigos de Scryfall: `en`, `es`, `fr`, `de`, `it`, `pt`, `ja`, `ko`, `ru`, `zhs`, `zht`, `ph`.
 
-## 3. Qué se guarda
+## 3. Glosario: el idioma común
+
+Cada concepto tiene **un solo nombre en el código** y un solo significado. Las dos partes y los dos agentes usan estos nombres y no se inventan sinónimos.
+
+- **Nombre en la app:** lo que ve la persona. Se puede ajustar cuando esté hecho el diseño sin romper nada.
+- **Nombre en el código:** el que usan los datos, el servidor y las funciones. **No cambia por el diseño.**
+- **Concepto nuevo:** antes de usarlo, se añade aquí en un Pull Request aprobado por los dos. Si un agente encuentra un término que no está en el glosario, para y lo propone.
+
+### Cartas y colección
+
+| Nombre en la app | En el código | Qué es exactamente |
+|---|---|---|
+| Carta | `card` (`oracle_id`) | La carta en sí, en cualquier edición e idioma: "Sol Ring" |
+| Impresión | `printing` (`scryfall_id`) | Una edición, número e idioma concretos de una carta |
+| Copia | `copy` | Una carta física que tiene alguien. Siempre es de una impresión |
+| Colección | `collection` | Todas las copias de un usuario |
+| Recién añadidas | `recent` | Copias añadidas en los últimos días (por `added_at`) |
+| Ubicación | `location` | Sitio donde se guarda una copia cuando no está en un mazo |
+| Carpeta / Caja o cajón / Bulk | `binder` / `box` / `bulk` | Los tres tipos de ubicación |
+| Estado | `status` | Lo que el dueño quiere hacer con la copia |
+| Para cambio o venta | `trade` | Estado: la cambiaría o vendería |
+| Colección privada | `private` | Estado: no se cambia ni se vende (icono de candado) |
+| Sin decidir | `undecided` | Estado por defecto al importar |
+| Conservación | `condition` | Cómo está físicamente la copia |
+| Acabado: normal / foil / etched | `finish`: `nonfoil` / `foil` / `etched` | Tipo de impresión de la copia |
+| Idioma | `lang` | Idioma de la copia (banderita) |
+| Libre | `free` | Copia que no está en ningún mazo ni prestada |
+| Precio | `price` | Euros, de Scryfall (Cardmarket), una vez al día |
+
+### Mazos
+
+| Nombre en la app | En el código | Qué es exactamente |
+|---|---|---|
+| Mazo | `deck` | Un mazo de Commander de un usuario |
+| Comandante | `commander` | La carta que lo dirige (`oracle_id`) |
+| Identidad de color | `colors` | `WUBRG` o `C` |
+| Línea del mazo | `deck_card` | Cada carta que lleva el mazo, con su cantidad y función |
+| Función | `cat` | `cmd`, `land`, `ramp`, `tre`, `draw`, `rem`, `prot`, `drg` |
+| En uso en (mazo) | `in_deck` | Copia que ocupa una línea de un mazo (`copy.deck_id`) |
+| Falta | `missing` | Línea del mazo sin copia física y que no es proxy |
+| Proxy | `proxy` | Línea cubierta con una carta que no es de la colección |
+
+### Grupo
+
+| Nombre en la app | En el código | Qué es exactamente |
+|---|---|---|
+| Jugador | `user` | Una persona del grupo con su cuenta |
+| Grupo | `group` | Todos los jugadores |
+| Lista de deseos / deseo | `want` | Carta que un jugador busca |
+| Préstamo | `loan` | Copia que su dueño ha dejado a otro jugador |
+| Prestar / devolver | `lend` / `return` | Las dos acciones del préstamo |
+| Solicitud | `request` | Lo que un jugador pide a otro. Tipos: `loan` (préstamo), `buy` (compra), `trade` (trueque) |
+| Estado de la solicitud | `request.state` | `pending`, `accepted`, `rejected`, `cancelled`, `done` |
+| Coincidencia | `match` | Un jugador tiene "para cambio" algo de tu lista de deseos, y al revés |
+| Saldo | `balance` | Euros que un jugador debe a otro tras cambios desiguales |
+| Partida | `game` | Una partida jugada (se definirá en la fase 4) |
+
+### Conservación (`condition`)
+
+Los mismos valores que ManaBox, para importar sin pérdidas:
+
+| En la app | En el código |
+|---|---|
+| Casi nueva | `near_mint` |
+| Excelente | `excellent` |
+| Buena | `good` |
+| Poco jugada | `light_played` |
+| Jugada | `played` |
+| Dañada | `poor` |
+
+### Cómo hablan las partes entre sí
+
+- **El servidor** ofrece los datos en `/api/` con los nombres del código en plural: `/api/copies`, `/api/decks`, `/api/locations`, `/api/wants`, `/api/loans`, `/api/requests`.
+- **Campos** en JSON con los mismos nombres de las tablas de abajo. **Fechas** en formato ISO 8601 (`2026-12-10T21:30:00Z`). **Importes** en euros con dos decimales.
+- **Errores:** siempre `{ "error": "<codigo>", "message": "<texto en español>" }`.
+- **Funciones compartidas** (las de `app/comun/`) usan también los nombres del glosario: `getCopies()`, `addCopyToDeck()`, `lendCopy()`… La lista se fija al ordenar el código en carpetas.
+
+## 4. Qué se guarda
 
 Los nombres de los campos van en **inglés** (como Scryfall y el código actual); los textos que ve la persona, en **español**.
 
@@ -60,6 +137,7 @@ Los nombres de los campos van en **inglés** (como Scryfall y el código actual)
 | `oracle_id` | La carta en sí (copiado de Scryfall, para buscar rápido) |
 | `lang` | Idioma de **esta copia**, código de Scryfall (de él sale la banderita) |
 | `finish` | `nonfoil`, `foil` o `etched` |
+| `condition` | Conservación (ver glosario); vacío si no se sabe |
 | `status` | `trade` (para cambio o venta), `private` (colección privada) o `undecided` (sin decidir) |
 | `location_id` | Dónde se guarda cuando no está en un mazo (carpeta, caja, bulk) |
 | `deck_id` | Mazo en el que está ahora, o vacío |
@@ -105,7 +183,7 @@ Los nombres de los campos van en **inglés** (como Scryfall y el código actual)
 
 Los intercambios, el saldo y las partidas del grupo se definirán aquí antes de empezar las fases 3 y 4, con el mismo procedimiento.
 
-## 4. Reglas de funcionamiento
+## 5. Reglas de funcionamiento
 
 1. **Una copia física está, como mucho, en un mazo a la vez.** Si se quiere en otro mazo y no hay otra copia libre, la app avisa y deja marcar el hueco como falta o como proxy.
 2. **Un proxy no es una copia de la colección:** no cuenta en la colección ni aparece al grupo.
@@ -115,7 +193,7 @@ Los intercambios, el saldo y las partidas del grupo se definirán aquí antes de
 6. **Nadie ve la colección entera de otro.** Al buscar una carta se ve quién la tiene, cuántas, su estado y su precio.
 7. **Precios:** en euros, los de Scryfall (`prices.eur` y `prices.eur_foil`, que vienen de Cardmarket), actualizados una vez al día. No se guarda historial de precios.
 
-## 5. Dónde viven los datos
+## 6. Dónde viven los datos
 
 - **El servidor es la fuente de verdad:** colección, mazos, préstamos y todo lo del grupo se guardan en el servidor.
 - **En el móvil hay una copia para consultar sin conexión.** Sin conexión se puede mirar, pero no cambiar.
@@ -123,12 +201,23 @@ Los intercambios, el saldo y las partidas del grupo se definirán aquí antes de
 - **Imágenes de cartas:** se cargan desde Scryfall, sin recortar ni tapar el artista ni el copyright.
 - **Símbolos de maná:** los oficiales que sirve Scryfall, nunca texto como `{R}`.
 
-## 6. Textos e idioma
+## 7. Textos e idioma
 
 - La app está en **español**.
 - Las cartas se muestran en español cuando Scryfall tiene esa versión y, si no, en inglés. La banderita indica siempre el idioma de **la copia**.
 
-## 7. Privacidad
+## 8. Privacidad
 
 - Lo que no se sube nunca al repositorio está en `CLAUDE.md`: correos, tokens, datos reales de colecciones, claves.
 - Los datos reales solo viven en el servidor y en sus copias de seguridad.
+
+## 9. Pendiente hasta tener el diseño
+
+Esto **no se decide todavía** y nadie lo da por hecho:
+
+- Los textos exactos de pantallas y botones (el glosario fija los conceptos, no las frases).
+- Iconos y colores de cada estado, de la conservación y de los avisos.
+- Cómo se muestran las faltas, los proxies, los préstamos y las coincidencias.
+
+Cuando el diseño esté aprobado, se añadirá aquí. Mientras tanto, el código usa los nombres del glosario y textos provisionales.
+
