@@ -6,7 +6,7 @@ Reglas que respetan Miguel, Marcos y sus agentes para que la colección y los ma
 
 ## 0. Cómo se usan estas normas
 
-- **Antes de cada cambio**, el agente comprueba que no rompe ninguna norma de este documento ni usa un concepto que no esté en el glosario.
+- **Antes de cada cambio**, el agente comprueba que no rompe ninguna norma de este documento, que no usa un concepto que no esté en el glosario y que no crea una pantalla que no esté en el mapa (`docs/MAPA.md`).
 - **Si un cambio choca con una norma**, el agente se para y avisa a su persona: qué norma, por qué choca y qué propone. No sigue adelante saltándosela.
 - **Cambiar una norma** se hace en un Pull Request propio, que solo cambia este documento y explica el motivo. Entra cuando lo aprueban **Miguel y Marcos**.
 - Quien prepare algo primero se lo pasa al otro; si los dos están de acuerdo, adelante. Es un proyecto de los dos.
@@ -20,7 +20,7 @@ Cuando el código esté repartido en carpetas (lo hará Marcos al aprobar estas 
 | `app/comun/` | Diseño, menú, conexión con Scryfall y con el servidor, utilidades | Cambios aprobados por los dos |
 | `app/coleccion/` | Colección, buscador, ficha de carta, importar, grupo, intercambios, préstamos | Miguel |
 | `app/mazos/` | Mazos, guía de juego, revisión de partidas | Marcos |
-| `docs/NORMAS.md`, `docs/JERGA.md` | Estas normas y la jerga | Aprobado por los dos |
+| `docs/NORMAS.md`, `docs/MAPA.md`, `docs/JERGA.md` | Estas normas, el mapa de pantallas y la jerga | Aprobado por los dos |
 | `deploy/` | Servidor, túnel, acceso | Izan, avisando |
 
 - Si una parte necesita algo de la otra, **lo pide**, no lo cambia.
@@ -207,7 +207,7 @@ Las solicitudes, el saldo y las partidas del grupo se definirán aquí antes de 
    - queda por decidir si se entra con la cuenta de PocketBase, con Cloudflare Access o con las dos.
 2. **Símbolos de maná:** Miguel prefiere los símbolos oficiales a texto como `{R}`; la política de contenido de fans de Wizards los incluye entre los logos. Se decide antes de cerrar el diseño.
 3. **Función `amenazas`:** sustituye a `drg` (dragones) de *Mis mazos*, que era propia del mazo de Smaug. Marcos confirma si le vale.
-4. **Hasta tener el diseño:** textos exactos, iconos, colores de cada estado y cómo se ven faltas, proxies, préstamos y coincidencias.
+4. **Hasta tener el diseño:** textos exactos, iconos, colores de cada estado y cómo se ven faltas, proxies, préstamos y coincidencias. Qué pantallas hay y cómo se llaman sí está decidido: `docs/MAPA.md`.
 
 ## 10. Privacidad
 

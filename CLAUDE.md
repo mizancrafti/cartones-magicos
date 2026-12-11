@@ -4,7 +4,7 @@ En este repositorio trabajan **dos agentes de Claude**: el de Miguel (colección
 
 ## Antes de empezar
 
-1. Lee `README.md`, `docs/CONTEXTO.md`, **`docs/NORMAS.md`** y, si tocas mazos o partidas, `docs/mis-mazos-PARA_CLAUDE.md`.
+1. Lee `README.md`, `docs/CONTEXTO.md`, **`docs/NORMAS.md`**, **`docs/MAPA.md`** y, si tocas mazos o partidas, `docs/mis-mazos-PARA_CLAUDE.md`.
 2. `git pull` y revisa los Pull Requests abiertos: puede haber trabajo del otro agente en marcha sobre lo mismo.
 3. **Antes de aplicar cualquier cambio, comprueba que no rompe `docs/NORMAS.md`.** Si choca con alguna norma, para y avisa a tu persona: qué norma, por qué choca y qué propones. Las normas solo se cambian como dice su apartado 0.
 
