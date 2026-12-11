@@ -27,7 +27,7 @@ En este repositorio trabajan **dos agentes de Claude**: el de Miguel (colección
 | Grupo, intercambios, préstamos | Miguel | Fase 3 |
 | Partidas: revisión por mazo | Marcos | Fase 4 |
 | Partidas: registro del grupo, estadísticas | Miguel | Fase 4 |
-| Servidor, despliegue, túnel, Access (`deploy/`) | Izan | Cambios en `deploy/` avisando a Izan |
+| Servidor (PocketBase), despliegue, túnel (`deploy/`) | Izan | Cambios en `deploy/` avisando a Izan |
 | Diseño común (colores, tipografía, componentes) | Los dos | Cambios acordados en un PR propio |
 
 ## Normas técnicas

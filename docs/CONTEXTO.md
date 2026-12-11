@@ -16,7 +16,7 @@ Saber qué cartas tiene cada uno, cuántas, dónde están (mazo, carpeta, caja, 
 - Uso privado del grupo, sin cobrar (normas de Scryfall y política de contenido de fans de Wizards).
 - PWA en web (HTML + JS), aprovechando el código de Marcos. Una sola app para Android, iPhone y PC.
 - Servidor propio del equipo. Publicada con túnel de Cloudflare en un subdominio de `soroban.sarl` (o el raíz).
-- Entrada con Cloudflare Access (correo + código), gratis hasta 50 usuarios.
+- Servidor PocketBase en el portátil de Izan: base de datos, cuentas y panel. Se entra solo con la cuenta de PocketBase (sin Cloudflare Access).
 - Sin conexión: de momento solo consultar; editar requiere conexión.
 - El servidor descargará cada día los datos masivos de Scryfall.
 - Copias de seguridad también fuera del servidor (por decidir dónde).
@@ -53,5 +53,5 @@ Aire de las cartas de los 90 (pergamino, piedra, madera, colores de maná apagad
 - **Aviso de fans:** tiene que ser el texto oficial en inglés. Ya está en el pie de la Biblioteca.
 - **Por revisar antes de la fase 1:**
   - **Símbolos de maná.** La política lista una imagen «Mana_Symbols» entre los logos que no se pueden usar, aunque Scryfall y otros sitios de fans los muestran. Decidir si usamos la fuente de la comunidad o escribimos `{R}` como texto.
-  - **Entrada con correo.** La política no permite exigir registro por correo para acceder al contenido de fans, pero su FAQ acepta pedir login para un grupo privado. Cloudflare Access encaja en este último caso.
+  - **Entrada con correo.** La política no permite exigir registro por correo para acceder al contenido de fans, pero su FAQ acepta pedir login para un grupo privado. Las cuentas de PocketBase encajan en este último caso.
 - Después de la prueba: boceto visual y plan detallado de la fase 1.

@@ -189,6 +189,11 @@ Las solicitudes, el saldo y las partidas del grupo se definirán aquí antes de 
 
 ## 7. Dónde viven los datos
 
+- **Servidor: PocketBase**, en el portátil de Izan:
+  - los jugadores son su colección de usuarios, y **se entra solo con la cuenta de PocketBase** (sin Cloudflare Access);
+  - cada tabla del apartado 5 es una colección de PocketBase con el mismo nombre, y la API es la suya (`/api/collections/<nombre>/records`);
+  - las reglas 5, 6 y 7 del apartado 6 se escriben como reglas de acceso de PocketBase, para que se cumplan en el servidor y no solo en la app;
+  - copias de seguridad automáticas de la base de datos.
 - **El servidor es la fuente de verdad.** En el móvil hay una copia para consultar sin conexión; sin conexión se mira, no se cambia.
 - **Datos de Scryfall:** el servidor descarga cada día los datos masivos (*bulk data*). Las llamadas directas desde la app respetan los límites de `CLAUDE.md`.
 - **Imágenes de cartas:** según las normas de `CLAUDE.md`, sin recortar ni tapar el artista ni el copyright.
@@ -200,13 +205,9 @@ Las solicitudes, el saldo y las partidas del grupo se definirán aquí antes de 
 
 ## 9. Pendiente de decidir
 
-1. **Servidor: PocketBase o uno propio.** Izan propone PocketBase. Si se elige:
-   - los jugadores son su colección de usuarios (el correo lo guarda PocketBase);
-   - cada tabla del apartado 5 es una colección de PocketBase con el mismo nombre;
-   - la API es la suya (`/api/collections/<nombre>/records`) y las reglas 5, 6 y 7 se escriben como reglas de acceso de PocketBase;
-   - queda por decidir si se entra con la cuenta de PocketBase, con Cloudflare Access o con las dos.
-2. **Símbolos de maná:** Miguel prefiere los símbolos oficiales a texto como `{R}`; la política de contenido de fans de Wizards los incluye entre los logos. Se decide antes de cerrar el diseño.
-3. **Función `amenazas`:** sustituye a `drg` (dragones) de *Mis mazos*, que era propia del mazo de Smaug. Marcos confirma si le vale.
+1. **Símbolos de maná:** Miguel prefiere los símbolos oficiales a texto como `{R}`; la política de contenido de fans de Wizards los incluye entre los logos. Propuesta: usarlos sin subir sus archivos al repositorio, cargándolos desde Scryfall como las imágenes de las cartas. Se decide antes de cerrar el diseño.
+2. **Función `amenazas`:** sustituye a `drg` (dragones) de *Mis mazos*, que era propia del mazo de Smaug. Marcos confirma si le vale.
+3. **Sugerencias para el comandante:** de quién son (`docs/MAPA.md`).
 4. **Hasta tener el diseño:** textos exactos, iconos, colores de cada estado y cómo se ven faltas, proxies, préstamos y coincidencias. Qué pantallas hay y cómo se llaman sí está decidido: `docs/MAPA.md`.
 
 ## 10. Privacidad
