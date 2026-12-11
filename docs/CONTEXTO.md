@@ -46,5 +46,12 @@ Aire de las cartas de los 90 (pergamino, piedra, madera, colores de maná apagad
 
 ## Pendiente
 - Fase 0: limpiar `soroban.sarl`, publicar `app/` y probar (ver `deploy/README.md`).
-- Hablar con Marcos: él entiende que la política de fans de Wizards no permite imágenes de cartas; el plan las muestra desde Scryfall. Revisar las condiciones antes de la fase 1.
+- **Imágenes de cartas (revisado):** se pueden mostrar. Lo que decía *Mis mazos* era demasiado estricto.
+  - La Fan Content Policy incluye el arte en el contenido de fans permitido; su FAQ contesta «Yes!» a usar el arte de Wizards.
+  - Scryfall da sus imágenes gratis para software de Magic, con condiciones: ver «Normas técnicas» en `CLAUDE.md`.
+  - Siguen prohibidos los logos y las marcas de Wizards.
+- **Aviso de fans:** tiene que ser el texto oficial en inglés. Ya está en el pie de la Biblioteca.
+- **Por revisar antes de la fase 1:**
+  - **Símbolos de maná.** La política lista una imagen «Mana_Symbols» entre los logos que no se pueden usar, aunque Scryfall y otros sitios de fans los muestran. Decidir si usamos la fuente de la comunidad o escribimos `{R}` como texto.
+  - **Entrada con correo.** La política no permite exigir registro por correo para acceder al contenido de fans, pero su FAQ acepta pedir login para un grupo privado. Cloudflare Access encaja en este último caso.
 - Después de la prueba: boceto visual y plan detallado de la fase 1.

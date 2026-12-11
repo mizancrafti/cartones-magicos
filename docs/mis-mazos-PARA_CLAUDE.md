@@ -77,7 +77,8 @@ state = {
 
 - **Autocompletado:** `GET /cards/autocomplete?q=` para inglés, en paralelo con `GET /cards/search?include_multilingual=true&q=<texto> lang:es` para buscar por nombre en español.
   - Los resultados se ordenan: coincidencia exacta, luego los que empiezan igual, luego el resto.
-  - Se espera 280 ms después de la última tecla, se cancela la petición anterior con `AbortController` y se dejan al menos 110 ms entre llamadas.
+  - Se espera 280 ms después de la última tecla y se cancela la petición anterior con `AbortController`.
+  - `sf()` respeta los límites de Scryfall: 2 peticiones por segundo para `search` y `named`, y 10 para el resto. Si recibe un `429`, espera 30 segundos.
 - **Al elegir una carta:**
   - `GET /cards/named?exact=` da el texto Oracle, el tipo, el valor de maná, la identidad de color y la legalidad;
   - en paralelo, el precio más barato (`unique=prints&order=eur&dir=asc`) y el nombre en español (`lang:es`).
@@ -120,7 +121,7 @@ cd mis-mazos-app && python3 -m http.server 8765    # abrir http://localhost:8765
 APK (necesita JDK 21 y Android SDK con platform `android-37.0` y build-tools 37.0.0):
 
 ```bash
-cd mis-mazos-android && npm install && mkdir -p www && cp -r ../app/* www/
+cd android && npm install && mkdir -p www && cp -r ../app/* www/
 echo "sdk.dir=$HOME/Android/Sdk" > android/local.properties
 npx cap sync android && cd android && ./gradlew assembleDebug
 ```
