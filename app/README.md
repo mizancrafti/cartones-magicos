@@ -59,4 +59,4 @@ Cambia `index.html` y sube **también** `sw.js` con la `VERSION` cambiada (por e
 - **no puede usar logos ni marcas** de Wizards;
 - tiene que llevar su **aviso oficial**, que ya está en el pie de la Biblioteca.
 
-Las imágenes de cartas de Scryfall se pueden mostrar sin recortar el artista ni el copyright, sin deformarlas y sin marcas encima (ver [normas de Scryfall](https://scryfall.com/docs/api)). Las normas para el proyecto están en `CLAUDE.md`.
+Las imágenes de cartas de Scryfall se muestran sin deformarlas. Los fondos no llevan firma ni créditos. Las normas para el proyecto están en `CLAUDE.md`.

@@ -196,7 +196,7 @@ Las solicitudes, el saldo y las partidas del grupo se definirán aquí antes de 
   - copias de seguridad automáticas de la base de datos.
 - **El servidor es la fuente de verdad.** En el móvil hay una copia para consultar sin conexión; sin conexión se mira, no se cambia.
 - **Datos de Scryfall:** el servidor descarga cada día los datos masivos (*bulk data*). Las llamadas directas desde la app respetan los límites de `CLAUDE.md`.
-- **Imágenes de cartas:** según las normas de `CLAUDE.md`, sin recortar ni tapar el artista ni el copyright.
+- **Imágenes:** según `CLAUDE.md`: las cartas, sin deformar; los fondos y recortes de arte, sin firma ni créditos en pantalla.
 
 ## 8. Textos
 

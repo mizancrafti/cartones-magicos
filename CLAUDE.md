@@ -40,7 +40,7 @@ En este repositorio trabajan **dos agentes de Claude**: el de Miguel (colección
   - **Cabeceras:** `Accept` siempre. En el navegador se deja el `User-Agent` del propio navegador, como pide Scryfall; un script o el servidor manda uno propio, por ejemplo `CartonesMagicos/1.0`.
   - **Caché:** Scryfall pide guardar los datos al menos 24 horas, y los precios solo cambian una vez al día. Para muchas búsquedas, los datos masivos (*bulk data*).
   - **Uso:** nada de cobrar ni de exigir algo a cambio de los datos (cuentas gratuitas sí), y la app tiene que aportar algo más que repetir los datos de Scryfall.
-- **Imágenes de cartas:** se pueden mostrar las de Scryfall, pero **sin recortar ni tapar el nombre del artista ni el copyright**, sin deformarlas, sin cambiarles el color y sin marcas de agua ni logos encima. Si se usa solo el recorte del arte (`art_crop`), hay que mostrar el artista y el copyright en la misma pantalla.
+- **Imágenes:** las cartas de Scryfall se muestran sin deformarlas. Los fondos y demás ilustraciones decorativas los elige el grupo, vengan de donde vengan, y **no se pone firma, nombre del artista ni copyright** en pantalla: es una app privada y sin ánimo de lucro (decisión de Miguel).
 - App de fans gratuita: sin logos ni marcas de Wizards of the Coast (el logo de Magic, el símbolo del planeswalker…), y con el aviso oficial de la [Fan Content Policy](https://company.wizards.com/en/legal/fancontentpolicy), en inglés y tal cual: *"[Nombre] is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC."* Hoy está en el pie de la Biblioteca.
 
 ## Repositorio público: nunca subir
