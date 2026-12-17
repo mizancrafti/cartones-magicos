@@ -94,7 +94,7 @@ const S={
  col:{t:'Mi colección',s:'Carpetas, cajas y bulk',rgb:'236,229,214',bg:'#0b0b0c',glow:'245,240,228',
    icon:'<rect x="7" y="3" width="11" height="15" rx="1.5"/><path d="M4 7v12a2 2 0 0 0 2 2h9"/>',
    cards:[['Carpeta roja','312 cartas'],['Caja de bulk','1.840 cartas'],['Recién añadidas','24 cartas sin ubicar']]},
- maz:{t:'Mis mazos',s:'Por bracket, fecha o favoritos',rgb:'134,183,230',bg:'#05080d',glow:'150,200,255',
+ maz:{t:'Mis mazos',s:'Por bracket, fecha o favoritos',rgb:'134,183,230',bg:'linear-gradient(to bottom,#0c1826 0%,#07101a 45%,#03060a 100%)',glow:'150,200,255',
    icon:'<path d="M4 8l8-4 8 4-8 4-8-4z"/><path d="M4 8v8l8 4 8-4V8"/><path d="M12 12v8"/>',
    cards:[['Rafiq, Bladesmith','Bracket 3 · Voltron'],['Smaug','Bracket 2 · Dragones'],['Nuevo mazo','Empieza desde cero']]},
  lis:{t:'Mis listas',s:'Deseos, préstamos y solicitudes',rgb:'176,140,220',bg:'#030204',glow:'170,120,230',
@@ -152,11 +152,16 @@ const tipos={
   mover(p){p.y+=p.vy;derivar(p,.12,.35);p.f+=.05;if(p.y>p.fin)Object.assign(p,tipos.col.nuevo())},
   pintar(x,p){const ent=Math.min(1,(p.y+30)/60),sal=Math.max(0,Math.min(1,(p.fin-p.y)/(p.fin*.35)));const a=ent*sal*(.65+.35*Math.sin(p.f));
    brillo(x,p.x,p.y,p.r*p.z*5,[[0,`rgba(255,253,245,${a})`],[.3,`rgba(240,228,200,${a*.5})`],[1,'rgba(230,215,185,0)']])}},
- maz:{n:9,nuevo(){return{espera:R(0,160),x:R(-W*.3,W),y:R(-40,H*.25),v:R(9,14),fin:R(H*.35,H*1.05),l:R(10,20),a:R(.45,.7),splash:0}},
-  mover(p){if(p.espera>0){p.espera--;return}if(p.splash>0){p.splash++;if(p.splash>22)Object.assign(p,tipos.maz.nuevo());return}
-   p.y+=p.v;p.x+=p.v*.38;if(p.y>=p.fin)p.splash=1},
-  pintar(x,p){if(p.espera>0)return;if(p.splash>0){const t=p.splash/22;x.strokeStyle=`rgba(90,150,235,${.55*(1-t)})`;x.lineWidth=1;x.beginPath();x.ellipse(p.x,p.y,2+t*9*p.z,(1+t*3)*p.z,0,0,PI2);x.stroke();return}
-   const g=x.createLinearGradient(p.x,p.y-p.l*p.z,p.x,p.y);g.addColorStop(0,'rgba(70,130,220,0)');g.addColorStop(1,`rgba(110,170,250,${p.a})`);x.strokeStyle=g;x.lineWidth=1.2*p.z;x.beginPath();x.moveTo(p.x-p.l*.38*p.z,p.y-p.l*p.z);x.lineTo(p.x,p.y);x.stroke()}},
+ maz:{n:24,prox:0,
+  /* burbujas: suben desde el fondo hasta la superficie; al entrar sube una tanda y luego pasan de vez en cuando en grupitos */
+  nuevo(ini){if(ini)this.prox=R(420,540);const r=R(1.9,3.9);return{x:R(12,W-12),y:ini?H+R(0,H*.55):H+R(5,15),r,v:R(1.1,1.7)+r*.22,f:R(0,PI2),fa:R(.035,.075),amp:R(.25,.7),dorm:false,y0:H}},
+  cada(){if(--this.prox>0)return;this.prox=R(200,560);const dorm=parts.filter(p=>p.dorm);const k=Math.min(dorm.length,1+Math.floor(Math.random()*5));const x0=R(W*.12,W*.88);
+   for(let i=0;i<k;i++)Object.assign(dorm[i],this.nuevo(),{x:x0+R(-40,40),y:H+R(5,15)+i*R(18,45)})},
+  mover(p){if(p.dorm)return;p.f+=p.fa;p.y-=p.v;p.x+=Math.sin(p.f)*p.amp;if(p.y<-20)p.dorm=true},
+  pintar(x,p){if(p.dorm||p.y>H+12)return;const sube=1-Math.max(0,p.y)/H,r=p.r*p.z*(1+.18*sube);
+   const a=Math.min(1,(H+12-p.y)/50)*Math.min(1,(p.y+20)/60)*(.55+.45*sube);
+   brillo(x,p.x,p.y,r*2.6,[[0,'rgba(120,180,255,0)'],[.4,`rgba(120,180,255,${a*.05})`],[.62,`rgba(150,205,255,${a*.35})`],[.72,`rgba(120,180,250,${a*.08})`],[1,'rgba(100,160,240,0)']]);
+   x.fillStyle=`rgba(235,248,255,${a*.85})`;x.beginPath();x.arc(p.x-r*.45,p.y-r*.45,Math.max(.6,r*.28),0,PI2);x.fill()}},
  lis:{n:30,nuevo(){return{x:R(0,W),y:R(0,H),ang:R(0,PI2),v:R(.2,.6),r:R(1.4,3),f:R(0,PI2),fs:R(.01,.035)}},
   mover(p){p.f+=p.fs;derivar(p,.18,p.v);if(p.x<-20)p.x=W+20;if(p.x>W+20)p.x=-20;if(p.y<-20)p.y=H+20;if(p.y>H+20)p.y=-20},
   pintar(x,p){const a=.3+.3*Math.sin(p.f*3);brillo(x,p.x,p.y,p.r*p.z*6,[[0,`rgba(190,140,250,${a})`],[.25,`rgba(110,50,180,${a*.6})`],[1,'rgba(70,20,130,0)']])}},
@@ -208,7 +213,7 @@ function bucle(t){if(!entrada)entrada=t;const quieto=modo!=='menu'&&t-entrada>10
  if(modo==='menu')pintarRayos(xA,t);else luzSeccion(xA,modo,t);
  xA.globalCompositeOperation=xD.globalCompositeOperation='lighter';
  const T=tipos[modo],baja=modo==='menu'?1:1-.55*Math.min(1,Math.max(0,(t-entrada-10000)/3000));xA.globalAlpha=xD.globalAlpha=baja;
- const lim=Math.ceil(parts.length*(.5+.5*baja));for(let q=0;q<parts.length;q++){const p=parts[q];if(!reduce)T.mover(p);if(q<lim)T.pintar(p.front?xD:xA,p)}
+ if(T.cada&&!reduce)T.cada();const lim=Math.ceil(parts.length*(.5+.5*baja));for(let q=0;q<parts.length;q++){const p=parts[q];if(!reduce)T.mover(p);if(q<lim)T.pintar(p.front?xD:xA,p)}
  xA.globalAlpha=xD.globalAlpha=1;
  xA.globalCompositeOperation=xD.globalCompositeOperation='source-over';
  requestAnimationFrame(bucle)}
