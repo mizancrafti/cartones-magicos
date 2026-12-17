@@ -53,17 +53,23 @@ async function sf(ruta, opciones = {}) {
 // Datos de cada impresión, guardados 24 h en el móvil (Scryfall pide guardar al menos 24 h)
 const DIA = 864e5;
 let cacheCartas = {};
+const CACHE_V = 2;   // súbelo si cambia lo que se guarda de cada carta
 try { cacheCartas = JSON.parse(localStorage.getItem('cm_cartas') || '{}'); } catch (e) {}
+for (const k in cacheCartas) if (cacheCartas[k].v !== CACHE_V) delete cacheCartas[k];
 function resumirCarta(c) {
   const cara = (c.card_faces || [])[0] || {};
   const img = c.image_uris || cara.image_uris || {};
-  return {t: Date.now(), n: c.name, pn: c.printed_name || cara.printed_name || '', o: c.oracle_id || cara.oracle_id,
-    s: c.set, sn: c.set_name, cn: c.collector_number, l: c.lang, tl: c.printed_type_line || c.type_line || cara.type_line || '',
+  return {v: CACHE_V, t: Date.now(), n: c.name, pn: c.printed_name || cara.printed_name || '', o: c.oracle_id || cara.oracle_id,
+    s: c.set, sn: c.set_name, cn: c.collector_number, l: c.lang,
+    tl: c.printed_type_line || cara.printed_type_line || c.type_line || cara.type_line || '',
+    te: cara.type_line || c.type_line || '',                       // tipo en inglés, para ordenar
+    col: c.colors || cara.colors || [], ci: c.color_identity || [], cmc: c.cmc || 0, pm: c.produced_mana || [],
+    tx: c.printed_text || cara.printed_text || c.oracle_text || cara.oracle_text || '',
     img: img.normal || '', mini: img.small || img.normal || '', fin: c.finishes || ['nonfoil']};
 }
 function guardarCache() { try { localStorage.setItem('cm_cartas', JSON.stringify(cacheCartas)); } catch (e) {} }
 async function datosDe(ids) {
-  const faltan = [...new Set(ids)].filter(id => !cacheCartas[id] || Date.now() - cacheCartas[id].t > DIA);
+  const faltan = [...new Set(ids)].filter(id => !cacheCartas[id] || !cacheCartas[id].te || Date.now() - cacheCartas[id].t > DIA);
   for (let i = 0; i < faltan.length; i += 75) {
     const j = await sf('/cards/collection', {body: JSON.stringify({identifiers: faltan.slice(i, i + 75).map(id => ({id}))})});
     (j && j.data || []).forEach(c => { cacheCartas[c.id] = resumirCarta(c); });
@@ -74,7 +80,11 @@ const nombreDe = (d, copia) => (d && d.pn) || (copia && copia.lang === 'es' && c
 
 // ── Pantallas ──
 function mostrar(p) { document.querySelectorAll('.pantalla').forEach(s => s.classList.toggle('activa', s.id === 'p-' + p)); cerrarHojas(); $('menu').hidden = true; }
-function aviso(t) { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(aviso.t); aviso.t = setTimeout(() => e.hidden = true, 2600); }
+function aviso(t, deshacer) {
+  $('toast-texto').textContent = t; $('toast-deshacer').hidden = !deshacer; aviso.deshacer = deshacer || null;
+  $('toast').hidden = false; clearTimeout(aviso.t); aviso.t = setTimeout(() => $('toast').hidden = true, deshacer ? 6000 : 2600);
+}
+$('toast-deshacer').addEventListener('click', () => { if (aviso.deshacer) aviso.deshacer(); aviso.deshacer = null; $('toast').hidden = true; });
 
 $('f-entrar').addEventListener('submit', async e => {
   e.preventDefault(); $('e-error').hidden = true;
@@ -108,46 +118,160 @@ async function cargar() {
   await datosDe(copias.map(c => c.scryfall_id));
   pintar();
 }
-function grupos() {
-  const g = new Map();
-  for (const c of copias) { if (!g.has(c.oracle_id)) g.set(c.oracle_id, []); g.get(c.oracle_id).push(c); }
-  return [...g.values()];
+// ── Orden de carpeta (ideas de Miguel): colores WUBRG, multicolor por número de colores, incoloras, tierras.
+// Dentro de cada grupo, por tipo de carta y de menor a mayor coste.
+const WUBRG = 'WUBRG', COLOR = {W: 'Blanco', U: 'Azul', B: 'Negro', R: 'Rojo', G: 'Verde'};
+// Orden de tipos: el de Moxfield según Miguel (primero las criaturas). Cambiar aquí si hace falta.
+const TIPOS = [['Creature', 'Criaturas'], ['Planeswalker', 'Planeswalkers'], ['Battle', 'Batallas'], ['Instant', 'Instantáneos'],
+  ['Sorcery', 'Conjuros'], ['Artifact', 'Artefactos'], ['Enchantment', 'Encantamientos'], ['Land', 'Tierras']];
+const tipoDe = d => { const te = (d && d.te) || ''; const i = TIPOS.findIndex(([en]) => te.includes(en)); return i < 0 ? TIPOS.length : i; };
+const ordenColores = cs => [...cs].sort((a, b) => WUBRG.indexOf(a) - WUBRG.indexOf(b)).join('');
+function grupoDe(d) {
+  if (!d || !d.te) return {k: 'z', t: 'Cargando…'};
+  if (d.te.includes('Land') && !d.te.includes('Creature')) {
+    const da = (d.pm || []).filter(c => WUBRG.includes(c));
+    const [n, t] = d.te.includes('Basic') ? [0, 'Básicas'] : da.length >= 4 ? [4, 'De todos los colores'] : da.length === 3 ? [3, 'De tres colores'] : da.length === 2 ? [2, 'De dos colores'] : da.length === 1 ? [1, 'De un color'] : [5, 'Incoloras'];
+    return {k: 't' + n, t: 'Tierras · ' + t, sub: ordenColores(da)};
+  }
+  const c = ordenColores(d.col || []);
+  if (!c) return {k: 'n', t: 'Artefactos e incoloras'};
+  if (c.length === 1) return {k: 'c' + WUBRG.indexOf(c), t: COLOR[c], sim: c};
+  // multicolor: por número de colores y, dentro, por combinación en orden blanco, azul, negro, rojo, verde
+  const orden = [...c].map(x => WUBRG.indexOf(x)).join('');
+  return {k: 'm' + c.length + orden, t: 'Multicolor', sim: c};
+}
+function filtrar() {
+  const f = norm($('filtro').value);
+  return copias.filter(c => {
+    if (borrando.has(c.id)) return false;
+    const u = ubicaciones.find(x => x.id === c.location_id), enBulk = u && (u.kind === 'bulk' || u.kind === 'box');
+    if (vista === 'carpeta' && enBulk) return false;
+    if (vista === 'bulk' && !enBulk) return false;
+    const d = cacheCartas[c.scryfall_id];
+    if (colores.size) { const ci = (d && d.ci) || []; if (!ci.length || !ci.every(x => colores.has(x))) return false; }
+    if (tipoSel !== null && tipoDe(d) !== tipoSel) return false;
+    return !f || norm(nombreDe(d, c)).includes(f) || norm(c.name_en).includes(f);
+  });
 }
 function pintar() {
-  const f = norm($('filtro').value), gs = grupos();
-  const vis = gs.filter(cs => !f || cs.some(c => norm(nombreDe(cacheCartas[c.scryfall_id], c)).includes(f) || norm(c.name_en).includes(f)));
-  $('resumen').textContent = copias.length ? `${copias.length} ${copias.length === 1 ? 'carta' : 'cartas'} · ${gs.length} ${gs.length === 1 ? 'distinta' : 'distintas'}` : '';
-  $('vacio').hidden = copias.length > 0;
-  $('rejilla').innerHTML = vis.map(cs => {
-    const c = cs[0], d = cacheCartas[c.scryfall_id];
+  const vis = filtrar(), porCarta = new Map();
+  for (const c of vis) { if (!porCarta.has(c.oracle_id)) porCarta.set(c.oracle_id, []); porCarta.get(c.oracle_id).push(c); }
+  const total = copias.filter(c => !borrando.has(c.id)).length;
+  $('resumen').textContent = total ? `${vis.length} de ${total} ${total === 1 ? 'carta' : 'cartas'} · ${porCarta.size} ${porCarta.size === 1 ? 'distinta' : 'distintas'}` : '';
+  $('vacio').hidden = total > 0;
+  const items = [...porCarta.values()].map(cs => { const d = cacheCartas[cs[0].scryfall_id]; return {cs, d, g: grupoDe(d), ti: tipoDe(d)}; });
+  items.sort((a, b) => a.g.k.localeCompare(b.g.k) || (a.g.sub || '').localeCompare(b.g.sub || '') || a.ti - b.ti || ((a.d && a.d.cmc) || 0) - ((b.d && b.d.cmc) || 0) || nombreDe(a.d, a.cs[0]).localeCompare(nombreDe(b.d, b.cs[0])));
+  let html = '', clave = null;
+  for (const it of items) {
+    const tipoTxt = it.g.k[0] === 't' ? '' : (TIPOS[it.ti] || [0, 'Otras'])[1];
+    const k = it.g.k + '|' + (it.g.sim || '') + '|' + tipoTxt;
+    if (k !== clave) {
+      if (clave !== null) html += '</div></section>';
+      clave = k;
+      const sims = (it.g.sim || '').split('').filter(Boolean).map(c => `<img src="https://svgs.scryfall.io/card-symbols/${c}.svg" alt="">`).join('');
+      html += `<section class="seccion"><h3>${sims}${esc(it.g.t)}${tipoTxt ? ` <small>· ${esc(tipoTxt)}</small>` : ''}</h3><div class="rejilla">`;
+    }
+    const c = it.cs[0], d = it.d;
     const img = d && d.mini ? `<img src="${esc(d.mini)}" alt="${esc(nombreDe(d, c))}" loading="lazy">` : `<span class="sin-img">${esc(nombreDe(d, c))}</span>`;
-    return `<button class="carta" data-o="${esc(c.oracle_id)}">${img}${cs.length > 1 ? `<span class="num">×${cs.length}</span>` : ''}</button>`;
-  }).join('');
+    const enMazo = it.cs.some(x => x.deck_id), privada = it.cs.some(x => x.status === 'private');
+    html += `<button class="carta" data-o="${esc(c.oracle_id)}">${img}${it.cs.length > 1 ? `<span class="num">×${it.cs.length}</span>` : ''}${enMazo ? `<span class="mazo-ico" title="En un mazo">${ICONO.mazo}</span>` : ''}${privada ? `<span class="candado" title="Colección privada">${ICONO.candado}</span>` : ''}</button>`;
+  }
+  if (clave !== null) html += '</div></section>';
+  $('secciones').innerHTML = html || (total ? '<p class="vacio">No hay cartas con este filtro.</p>' : '');
 }
+const ICONO = {
+  mazo: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M5 8h14"/></svg>',
+  candado: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+};
+// Pestañas: Carpeta (lo que no está en el bulk), Bulk y Todo
+let vista = 'carpeta';
+$('vista').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; vista = b.dataset.v; [...$('vista').children].forEach(x => x.classList.toggle('sel', x === b)); pintar(); });
+// Pentágono: se tocan los colores (una vez se añade, otra se quita) y el centro busca.
+// Busca cartas jugables en esos colores (su identidad de color está dentro de los elegidos), como al montar un mazo.
+const RGB = {W: '248,231,185', U: '110,170,235', B: '175,135,235', R: '245,95,60', G: '95,200,110'};
+const POS = {W: '50% 0%', U: '100% 35%', B: '82% 100%', R: '18% 100%', G: '0% 35%'};
+let colores = new Set(), elegidos = new Set();
+function pintarCentro() {
+  const capas = [...elegidos].map(c => `radial-gradient(circle at ${POS[c]}, rgba(${RGB[c]},.85), rgba(${RGB[c]},0) 75%)`);
+  $('p-buscar').style.background = (capas.length ? capas.join(',') + ',' : '') + 'radial-gradient(circle,#211b15,#120f0c)';
+  $('p-texto').textContent = elegidos.size ? 'Buscar' : (colores.size ? 'Quitar' : 'Todos');
+}
+$('pentagono').addEventListener('click', e => {
+  const b = e.target.closest('.mana'); if (!b) return;
+  const c = b.dataset.c; elegidos.has(c) ? elegidos.delete(c) : elegidos.add(c);
+  b.setAttribute('aria-pressed', elegidos.has(c)); pintarCentro();
+});
+$('p-buscar').addEventListener('click', () => {
+  colores = new Set(elegidos);
+  if (!elegidos.size) document.querySelectorAll('.mana').forEach(b => b.setAttribute('aria-pressed', 'false'));
+  pintarCentro(); pintar();
+  if (colores.size) aviso('Cartas en ' + [...colores].map(c => COLOR[c].toLowerCase()).join(', '));
+});
+// Tipos de carta, con iconos (sin texto); tocar otra vez lo quita
+const ICONOS_TIPO = [
+  '<path d="M5 20c2-5 5-7 7-7s5 2 7 7"/><circle cx="12" cy="7" r="3.5"/>',                                   // criaturas
+  '<path d="M12 3l2.5 6H21l-5 4 2 7-6-4-6 4 2-7-5-4h6.5z"/>',                                              // planeswalkers
+  '<path d="M5 19L19 5M9 5H5v4M19 15v4h-4"/><path d="M5 5l14 14"/>',                                         // batallas
+  '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',                                                                  // instantáneos
+  '<path d="M12 21c-4 0-6-3-6-6 0-4 4-6 4-11 3 2 8 6 8 11 0 3-2 6-6 6z"/>',                                   // conjuros
+  '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>', // artefactos
+  '<path d="M12 3c1 4 4 6 8 7-4 1-7 3-8 8-1-5-4-7-8-8 4-1 7-3 8-7z"/>',                                        // encantamientos
+  '<path d="M3 19l6-10 4 6 3-4 5 8z"/>',                                                                     // tierras
+];
+let tipoSel = null;
+$('tipos').innerHTML = TIPOS.map(([, t], i) => `<button class="tipo" data-i="${i}" aria-label="${t}" title="${t}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${ICONOS_TIPO[i]}</svg></button>`).join('');
+$('tipos').addEventListener('click', e => {
+  const b = e.target.closest('.tipo'); if (!b) return;
+  const i = +b.dataset.i; tipoSel = tipoSel === i ? null : i;
+  [...$('tipos').children].forEach(x => x.classList.toggle('sel', +x.dataset.i === tipoSel));
+  if (tipoSel !== null) aviso('Solo ' + TIPOS[tipoSel][1].toLowerCase());
+  pintar();
+});
 $('filtro').addEventListener('input', pintar);
-$('rejilla').addEventListener('click', e => { const b = e.target.closest('.carta'); if (b) abrirFicha(b.dataset.o); });
+$('secciones').addEventListener('click', e => { const b = e.target.closest('.carta'); if (b) { abierta = null; abrirFicha(b.dataset.o); } });
 
-// ── Ficha de una carta: sus copias ──
-let fichaOracle = null;
+// ── Ficha de una carta: sus copias, que se pueden cambiar o quitar ──
+let fichaOracle = null, abierta = null;
+const borrando = new Map();
 function abrirFicha(oracle) {
   fichaOracle = oracle;
-  const cs = copias.filter(c => c.oracle_id === oracle); if (!cs.length) return cerrarHojas();
+  const cs = copias.filter(c => c.oracle_id === oracle && !borrando.has(c.id)); if (!cs.length) return cerrarHojas();
   const d = cacheCartas[cs[0].scryfall_id] || {};
   $('f-img').src = d.img || ''; $('f-img').alt = nombreDe(d, cs[0]);
-  $('f-nombre').textContent = nombreDe(d, cs[0]); $('f-tipo').textContent = d.tl || '';
+  $('f-nombre').textContent = nombreDe(d, cs[0]); $('f-tipo').textContent = d.tl || ''; $('f-texto').textContent = d.tx || '';
   const ubi = id => { const u = ubicaciones.find(x => x.id === id); return u ? u.name : 'Sin ubicación'; };
   $('f-copias').innerHTML = cs.map(c => {
     const dc = cacheCartas[c.scryfall_id] || {};
-    return `<li><span class="idioma">${esc((c.lang || '').toUpperCase())}</span><span class="datos"><span>${esc(dc.sn || '')} ${dc.cn ? '#' + esc(dc.cn) : ''} · ${esc(ACABADO[c.finish] || '')}</span><small>${esc(ESTADO[c.status] || '')} · ${esc(ubi(c.location_id))}</small></span><button class="borrar" data-id="${esc(c.id)}">Quitar</button></li>`;
+    const editar = abierta === c.id ? `<div class="editar">
+        <div class="chips">${Object.entries(ESTADO).map(([k, t]) => `<button type="button" class="chip${k === c.status ? ' sel' : ''}" data-est="${k}" data-id="${esc(c.id)}">${esc(t)}</button>`).join('')}</div>
+        <select data-ubi="${esc(c.id)}" aria-label="Dónde la guardas"><option value="">Sin ubicación</option>${ubicaciones.map(u => `<option value="${esc(u.id)}"${u.id === c.location_id ? ' selected' : ''}>${esc(TIPO_UBI[u.kind])} · ${esc(u.name)}</option>`).join('')}</select>
+        <button class="borrar" data-id="${esc(c.id)}">Quitar de mi colección</button></div>` : '';
+    return `<li data-copia="${esc(c.id)}"><span class="idioma">${esc((c.lang || '').toUpperCase())}</span><span class="datos"><span>${esc(dc.sn || '')} ${dc.cn ? '#' + esc(dc.cn) : ''} · ${esc(ACABADO[c.finish] || '')}</span><small>${c.status === 'private' ? '🔒 ' : ''}${esc(ESTADO[c.status] || '')} · ${esc(ubi(c.location_id))}${c.deck_id ? ' · <span class="en-mazo">en un mazo</span>' : ''}</small></span>${editar}</li>`;
   }).join('');
   abrirHoja('h-ficha');
 }
-$('f-copias').addEventListener('click', async e => {
-  const b = e.target.closest('.borrar'); if (!b) return;
-  if (!b.classList.contains('seguro')) { b.classList.add('seguro'); b.textContent = '¿Seguro?'; setTimeout(() => { b.classList.remove('seguro'); b.textContent = 'Quitar'; }, 3000); return; }
-  try { await api('DELETE', 'collections/copies/records/' + b.dataset.id); copias = copias.filter(c => c.id !== b.dataset.id); pintar(); abrirFicha(fichaOracle); aviso('Copia quitada'); }
-  catch (err) { aviso('No se ha podido quitar: ' + err.message); }
+async function cambiarCopia(id, datos) {
+  try { const r = await api('PATCH', 'collections/copies/records/' + id, datos); copias = copias.map(c => c.id === id ? r : c); pintar(); abrirFicha(fichaOracle); }
+  catch (err) { aviso('No se ha podido cambiar: ' + err.message); }
+}
+$('f-copias').addEventListener('click', e => {
+  const est = e.target.closest('[data-est]'); if (est) return cambiarCopia(est.dataset.id, {status: est.dataset.est});
+  const b = e.target.closest('.borrar');
+  if (b) {   // se quita al momento de la pantalla y de verdad a los 6 segundos, salvo que toques «Deshacer»
+    const id = b.dataset.id;
+    borrando.set(id, setTimeout(async () => {
+      try { await api('DELETE', 'collections/copies/records/' + id); copias = copias.filter(c => c.id !== id); }
+      catch (err) { aviso('No se ha podido quitar: ' + err.message); }
+      borrando.delete(id); pintar();
+    }, 6000));
+    abierta = null; pintar(); abrirFicha(fichaOracle);
+    return aviso('Copia quitada', () => { clearTimeout(borrando.get(id)); borrando.delete(id); pintar(); if (!$('h-ficha').hidden) abrirFicha(fichaOracle); });
+  }
+  if (e.target.closest('.editar')) return;
+  const li = e.target.closest('li[data-copia]'); if (!li) return;
+  abierta = abierta === li.dataset.copia ? null : li.dataset.copia; abrirFicha(fichaOracle);
 });
+$('f-copias').addEventListener('change', e => { const s = e.target.closest('[data-ubi]'); if (s) cambiarCopia(s.dataset.ubi, {location_id: s.value}); });
 
 // ── Hojas (paneles que suben desde abajo) ──
 function abrirHoja(id) { document.querySelectorAll('.hoja').forEach(h => h.hidden = h.id !== id); $('velo').hidden = false; }
@@ -239,7 +363,7 @@ $('a-guardar').addEventListener('click', async () => {
       const j = await sf(`/cards/${encodeURIComponent(p.s)}/${encodeURIComponent(p.cn)}/${nueva.lang}`).catch(() => null);
       if (j && j.id) { id = j.id; d = resumirCarta(j); }
     }
-    cacheCartas[id] = cacheCartas[id] || {...d, t: Date.now()}; guardarCache();
+    if (!cacheCartas[id] || !cacheCartas[id].te) cacheCartas[id] = {...d, t: Date.now()}; guardarCache();
     const datos = {owner: sesion.user.id, scryfall_id: id, oracle_id: p.o, lang: nueva.lang, finish: nueva.fin, status: nueva.est,
       location_id: ubi || '', name_en: p.n, name_es: nueva.lang === 'es' ? (d.pn || nueva.nombreEs || '') : ''};
     for (let i = 0; i < nueva.cant; i++) copias.unshift(await api('POST', 'collections/copies/records', datos));
@@ -277,6 +401,6 @@ $('a-guardar').addEventListener('click', async () => {
 })();
 
 // ── Arranque y funcionamiento sin conexión ──
-reiniciarNueva();
+reiniciarNueva(); pintarCentro();
 entrar();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
