@@ -208,11 +208,11 @@ function pintarRayos(x,t){rayos.forEach((r,i)=>{const fl=parp(t,i*2.1);const cx=
  x.fillStyle=g;x.beginPath();x.moveTo(cx-w,0);x.lineTo(cx+w,0);x.lineTo(cx+w*ABRE+H*INCL,H);x.lineTo(cx-w*ABRE+H*INCL,H);x.closePath();x.fill();
  destello(x,cx+8*INCL,8,t,i)})}
 /* pequeño destello en lo alto de cada haz: titila a su aire, como la luz entre las rendijas */
-function destello(x,px,py,t,i){const b=Math.max(0,Math.sin(t*.0013+i*2.3)*.6+Math.sin(t*.0047+i*5.1)*.4);const a=.15+.85*b*b;const r=10+8*b;
+function destello(x,px,py,t,i){const b=Math.max(0,Math.sin(t*.0011+i*2.3)*.6+Math.sin(t*.0039+i*5.1)*.4);const a=.25+.75*b*b;const r=70+40*b;
+ // solo el efecto: un resplandor neblinoso cuyo origen queda oculto por encima del borde de la pantalla
  x.save();x.globalCompositeOperation='lighter';
- const g=x.createRadialGradient(px,py,0,px,py,r*2.2);g.addColorStop(0,`rgba(255,236,190,${.55*a})`);g.addColorStop(.35,`rgba(230,180,110,${.22*a})`);g.addColorStop(1,'rgba(200,150,90,0)');
- x.fillStyle=g;x.beginPath();x.arc(px,py,r*2.2,0,PI2);x.fill();
- x.strokeStyle=`rgba(255,240,205,${.6*a})`;x.lineWidth=1;x.beginPath();x.moveTo(px-r,py);x.lineTo(px+r,py);x.moveTo(px,py-r*.8);x.lineTo(px,py+r*.8);x.stroke();x.restore()}
+ const g=x.createRadialGradient(px,py-26,0,px,py-26,r);g.addColorStop(0,`rgba(255,226,170,${.2*a})`);g.addColorStop(.45,`rgba(225,170,100,${.09*a})`);g.addColorStop(1,'rgba(200,140,80,0)');
+ x.fillStyle=g;x.beginPath();x.arc(px,py-26,r,0,PI2);x.fill();x.restore()}
 /* haz diagonal suave: de una esquina a la contraria */
 function haz(x,x0,y0,x1,y1,ancho,rgb,a){const L=Math.hypot(x1-x0,y1-y0),ang=Math.atan2(y1-y0,x1-x0);x.save();x.translate(x0,y0);x.rotate(ang);x.scale(1,ancho/L);
  const g=x.createRadialGradient(0,0,0,0,0,L);g.addColorStop(0,`rgba(${rgb},${a})`);g.addColorStop(.45,`rgba(${rgb},${a*.35})`);g.addColorStop(1,`rgba(${rgb},0)`);x.fillStyle=g;x.beginPath();x.arc(0,0,L,0,PI2);x.fill();x.restore()}
