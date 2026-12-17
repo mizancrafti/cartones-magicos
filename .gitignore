@@ -22,3 +22,6 @@ android/android/app/build/
 .env
 deploy/.env
 *.log
+
+# Datos de PocketBase (nunca al repositorio)
+pb_data/

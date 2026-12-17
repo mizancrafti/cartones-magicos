@@ -1,0 +1,27 @@
+# App de PRUEBAS de la colección: la web y su propio PocketBase.
+# No toca la app oficial (deploy/docker-compose.yml, puerto 8088).
+#
+#   cd deploy/pruebas && docker compose up -d --build
+#
+# - Web (lo que apunta el túnel): http://localhost:8089
+# - Panel de PocketBase, solo desde el propio portátil: http://localhost:8091/_/
+services:
+  pb:
+    build: ../pocketbase
+    container_name: cartones-pruebas-pb
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8091:8090"
+    volumes:
+      - ./pb_data:/pb/pb_data                       # datos de prueba; no se suben a GitHub
+      - ../pocketbase/pb_migrations:/pb/pb_migrations:ro
+  web:
+    image: nginx:1.27-alpine
+    container_name: cartones-pruebas-web
+    restart: unless-stopped
+    depends_on: [pb]
+    ports:
+      - "127.0.0.1:8089:80"
+    volumes:
+      - ../../app:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
