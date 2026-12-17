@@ -189,7 +189,7 @@ $('vista').addEventListener('click', e => { const b = e.target.closest('button')
 // Pentágono: se tocan los colores (una vez se añade, otra se quita) y el centro busca.
 // Busca cartas jugables en esos colores (su identidad de color está dentro de los elegidos), como al montar un mazo.
 const RGB = {W: '248,231,185', U: '110,170,235', B: '175,135,235', R: '245,95,60', G: '95,200,110'};
-const POS = {W: '50% 0%', U: '100% 35%', B: '82% 100%', R: '18% 100%', G: '0% 35%'};
+const POS = {W: '50% 0%', U: '100% 38%', B: '80% 100%', R: '20% 100%', G: '0% 38%'};
 let colores = new Set(), elegidos = new Set();
 function pintarCentro() {
   const capas = [...elegidos].map(c => `radial-gradient(circle at ${POS[c]}, rgba(${RGB[c]},.85), rgba(${RGB[c]},0) 75%)`);
@@ -209,23 +209,23 @@ $('p-buscar').addEventListener('click', () => {
 });
 // Tipos de carta, con iconos (sin texto); tocar otra vez lo quita
 const ICONOS_TIPO = [
-  '<path d="M5 20c2-5 5-7 7-7s5 2 7 7"/><circle cx="12" cy="7" r="3.5"/>',                                   // criaturas
-  '<path d="M12 3l2.5 6H21l-5 4 2 7-6-4-6 4 2-7-5-4h6.5z"/>',                                              // planeswalkers
-  '<path d="M5 19L19 5M9 5H5v4M19 15v4h-4"/><path d="M5 5l14 14"/>',                                         // batallas
-  '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',                                                                  // instantáneos
-  '<path d="M12 21c-4 0-6-3-6-6 0-4 4-6 4-11 3 2 8 6 8 11 0 3-2 6-6 6z"/>',                                   // conjuros
-  '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>', // artefactos
-  '<path d="M12 3c1 4 4 6 8 7-4 1-7 3-8 8-1-5-4-7-8-8 4-1 7-3 8-7z"/>',                                        // encantamientos
-  '<path d="M3 19l6-10 4 6 3-4 5 8z"/>',                                                                     // tierras
+  '<path d="M7 3c.5 3 2 5 2 8M12 2v9M17 3c-.5 3-2 5-2 8"/><path d="M6 13c0 5 3 8 6 8s6-3 6-8c-2-1-4-1.5-6-1.5S8 12 6 13z"/>',   // criaturas: zarpazo
+  '<path d="M12 3l1.8 3.7 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6z"/><path d="M8 21l4-5 4 5"/>',                // planeswalkers: estrella con figura
+  '<path d="M4 4l10 10M14 18l4-4M16 16l4 4M20 4L10 14M10 18l-4-4M8 16l-4 4"/>',                                      // batallas: espadas cruzadas
+  '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',                                                                           // instantáneos: rayo
+  '<path d="M12 21c-4 0-6-3-6-6 0-4 4-6 4-11 3 2 8 6 8 11 0 3-2 6-6 6z"/>',                                            // conjuros: llama
+  '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>', // artefactos: engranaje
+  '<path d="M12 3c1 4 4 6 8 7-4 1-7 3-8 8-1-5-4-7-8-8 4-1 7-3 8-7z"/>',                                                 // encantamientos: destello
+  '<path d="M3 19l6-10 4 6 3-4 5 8z"/>',                                                                              // tierras: montañas
 ];
 let tipoSel = null;
-$('tipos').innerHTML = TIPOS.map(([, t], i) => `<button class="tipo" data-i="${i}" aria-label="${t}" title="${t}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${ICONOS_TIPO[i]}</svg></button>`).join('');
+const CORTO = TIPOS.map(([, t]) => t);
+$('tipos').innerHTML = TIPOS.map(([, t], i) => `<button class="tipo" data-i="${i}" aria-label="${t}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${ICONOS_TIPO[i]}</svg><span>${CORTO[i]}</span></button>`).join('');
 $('tipos').addEventListener('click', e => {
   const b = e.target.closest('.tipo'); if (!b) return;
   const i = +b.dataset.i; tipoSel = tipoSel === i ? null : i;
   [...$('tipos').children].forEach(x => x.classList.toggle('sel', +x.dataset.i === tipoSel));
-  if (tipoSel !== null) aviso('Solo ' + TIPOS[tipoSel][1].toLowerCase());
-  pintar();
+    pintar();
 });
 $('filtro').addEventListener('input', pintar);
 $('secciones').addEventListener('click', e => { const b = e.target.closest('.carta'); if (b) { abierta = null; abrirFicha(b.dataset.o); } });
