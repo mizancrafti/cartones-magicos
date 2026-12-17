@@ -38,9 +38,9 @@
   <section class="pantalla" id="p-col">
     <div class="cab"><button class="perfil" id="b-perfil" aria-label="Mi perfil">·</button><span class="hueco"></span></div>
     <div class="tituloFila"><h1>Mi colección</h1></div>
-    <label class="buscar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg><input id="filtro" placeholder="Busca en tu colección" aria-label="Buscar en tu colección"></label>
+    <label class="buscar"><img class="ico" src="iconos/buscar.webp" alt=""><input id="filtro" placeholder="Busca en tu colección" aria-label="Buscar en tu colección"></label>
     <div class="pestanas" id="vista" role="tablist">
-      <button role="tab" data-v="carpeta" class="sel">Carpeta</button><button role="tab" data-v="bulk">Bulk</button><button role="tab" data-v="todo">Todo</button>
+      <button role="tab" data-v="carpeta" class="sel"><img src="iconos/carpeta.webp" alt="">Carpeta</button><button role="tab" data-v="bulk"><img src="iconos/bulk.webp" alt="">Bulk</button><button role="tab" data-v="todo"><img src="iconos/coleccion.webp" alt="">Todo</button>
     </div>
     <!-- Pentágono de maná: tocar colores y luego el centro para buscar -->
     <div class="pentagono" id="pentagono">
@@ -61,7 +61,7 @@
     <p class="sub" id="resumen"></p>
     <div id="secciones"></div>
     <div class="vacio" id="vacio" hidden>Aún no tienes cartas.<br>Toca <b>Añadir carta</b> para empezar.</div>
-    <button class="fab" id="b-anadir"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Añadir carta</button>
+    <button class="fab" id="b-anadir"><img src="iconos/anadir.webp" alt="">Añadir carta</button>
   </section>
 
   <canvas class="capa" id="delante"></canvas>
@@ -69,8 +69,8 @@
   <!-- MENÚ DEL USUARIO -->
   <div class="menu" id="menu" hidden>
     <p id="m-nombre"></p>
-    <button id="m-actualizar">Actualizar</button>
-    <button id="m-salir">Cerrar sesión</button>
+    <button id="m-actualizar"><img src="iconos/actualizar.webp" alt="">Actualizar</button>
+    <button id="m-salir"><img src="iconos/salir.webp" alt="">Cerrar sesión</button>
   </div>
 
   <!-- AÑADIR CARTA -->
@@ -78,7 +78,7 @@
   <div class="hoja" id="h-anadir" hidden>
     <div class="asa"></div>
     <h2>Añadir carta</h2>
-    <label class="buscar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg><input id="a-nombre" placeholder="Nombre en español o inglés" autocomplete="off" aria-label="Nombre de la carta"></label>
+    <label class="buscar"><img class="ico" src="iconos/buscar.webp" alt=""><input id="a-nombre" placeholder="Nombre en español o inglés" autocomplete="off" aria-label="Nombre de la carta"></label>
     <ul class="sugerencias" id="a-sug"></ul>
     <div id="a-paso2" hidden>
       <p class="etq">Edición</p>
@@ -90,14 +90,14 @@
       <p class="etq">Estado</p>
       <div class="chips" id="a-est"></div>
       <p class="etq">Dónde la guardas</p>
-      <div class="fila"><select id="a-ubi" aria-label="Ubicación"></select><button class="secundario" id="a-nueva-ubi" type="button">Nueva</button></div>
+      <div class="fila"><select id="a-ubi" aria-label="Ubicación"></select><button class="secundario con-ico" id="a-nueva-ubi" type="button"><img src="iconos/anadir.webp" alt="">Nueva</button></div>
       <div class="fila nueva-ubi" id="a-ubi-form" hidden>
         <select id="u-tipo" aria-label="Tipo"><option value="binder">Carpeta</option><option value="box">Caja o cajón</option><option value="bulk">Bulk</option></select>
         <input id="u-nombre" placeholder="Nombre, p. ej. Carpeta roja" maxlength="60">
         <button class="secundario" id="u-crear" type="button">Crear</button>
       </div>
       <p class="etq">Cuántas</p>
-      <div class="cantidad"><button type="button" id="a-menos" aria-label="Una menos">−</button><span id="a-cant">1</span><button type="button" id="a-mas" aria-label="Una más">+</button></div>
+      <div class="cantidad"><button type="button" id="a-menos" aria-label="Una menos"><img src="iconos/menos.webp" alt=""></button><span id="a-cant">1</span><button type="button" id="a-mas" aria-label="Una más"><img src="iconos/anadir.webp" alt=""></button></div>
       <button class="principal" id="a-guardar">Añadir</button>
     </div>
   </div>
@@ -110,7 +110,7 @@
     <ul class="copias" id="f-copias"></ul>
   </div>
 
-  <div class="aviso-toast" id="toast" hidden><span id="toast-texto"></span><button id="toast-deshacer" hidden>Deshacer</button></div>
+  <div class="aviso-toast" id="toast" hidden><span id="toast-texto"></span><button id="toast-deshacer" hidden><img src="iconos/deshacer.webp" alt="">Deshacer</button></div>
 </div>
 <script src="coleccion.js"></script>
 </body>

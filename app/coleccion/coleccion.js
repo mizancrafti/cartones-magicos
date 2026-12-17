@@ -180,8 +180,8 @@ function pintar() {
   $('secciones').innerHTML = html || (total ? '<p class="vacio">No hay cartas con este filtro.</p>' : '');
 }
 const ICONO = {
-  mazo: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M5 8h14"/></svg>',
-  candado: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  mazo: '<img src="iconos/mazos.webp" alt="">',
+  candado: '<img src="iconos/privada.webp" alt="">',
 };
 // Pestañas: Carpeta (lo que no está en el bulk), Bulk y Todo
 let vista = 'carpeta';
@@ -208,19 +208,10 @@ $('p-buscar').addEventListener('click', () => {
   if (colores.size) aviso('Cartas en ' + [...colores].map(c => COLOR[c].toLowerCase()).join(', '));
 });
 // Tipos de carta, con iconos (sin texto); tocar otra vez lo quita
-const ICONOS_TIPO = [
-  '<path d="M7 3c.5 3 2 5 2 8M12 2v9M17 3c-.5 3-2 5-2 8"/><path d="M6 13c0 5 3 8 6 8s6-3 6-8c-2-1-4-1.5-6-1.5S8 12 6 13z"/>',   // criaturas: zarpazo
-  '<path d="M12 3l1.8 3.7 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6z"/><path d="M8 21l4-5 4 5"/>',                // planeswalkers: estrella con figura
-  '<path d="M4 4l10 10M14 18l4-4M16 16l4 4M20 4L10 14M10 18l-4-4M8 16l-4 4"/>',                                      // batallas: espadas cruzadas
-  '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',                                                                           // instantáneos: rayo
-  '<path d="M12 21c-4 0-6-3-6-6 0-4 4-6 4-11 3 2 8 6 8 11 0 3-2 6-6 6z"/>',                                            // conjuros: llama
-  '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>', // artefactos: engranaje
-  '<path d="M12 3c1 4 4 6 8 7-4 1-7 3-8 8-1-5-4-7-8-8 4-1 7-3 8-7z"/>',                                                 // encantamientos: destello
-  '<path d="M3 19l6-10 4 6 3-4 5 8z"/>',                                                                              // tierras: montañas
-];
+const ICONOS_TIPO = ['criatura', 'planeswalker', 'batalla', 'instantaneo', 'conjuro', 'artefacto', 'encantamiento', 'tierra'];
 let tipoSel = null;
 const CORTO = TIPOS.map(([, t]) => t);
-$('tipos').innerHTML = TIPOS.map(([, t], i) => `<button class="tipo" data-i="${i}" aria-label="${t}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${ICONOS_TIPO[i]}</svg><span>${CORTO[i]}</span></button>`).join('');
+$('tipos').innerHTML = TIPOS.map(([, t], i) => `<button class="tipo" data-i="${i}" aria-label="${t}"><img src="iconos/${ICONOS_TIPO[i]}.webp" alt=""><span>${CORTO[i]}</span></button>`).join('');
 $('tipos').addEventListener('click', e => {
   const b = e.target.closest('.tipo'); if (!b) return;
   const i = +b.dataset.i; tipoSel = tipoSel === i ? null : i;
@@ -245,8 +236,8 @@ function abrirFicha(oracle) {
     const editar = abierta === c.id ? `<div class="editar">
         <div class="chips">${Object.entries(ESTADO).map(([k, t]) => `<button type="button" class="chip${k === c.status ? ' sel' : ''}" data-est="${k}" data-id="${esc(c.id)}">${esc(t)}</button>`).join('')}</div>
         <select data-ubi="${esc(c.id)}" aria-label="Dónde la guardas"><option value="">Sin ubicación</option>${ubicaciones.map(u => `<option value="${esc(u.id)}"${u.id === c.location_id ? ' selected' : ''}>${esc(TIPO_UBI[u.kind])} · ${esc(u.name)}</option>`).join('')}</select>
-        <button class="borrar" data-id="${esc(c.id)}">Quitar de mi colección</button></div>` : '';
-    return `<li data-copia="${esc(c.id)}"><span class="idioma">${esc((c.lang || '').toUpperCase())}</span><span class="datos"><span>${esc(dc.sn || '')} ${dc.cn ? '#' + esc(dc.cn) : ''} · ${esc(ACABADO[c.finish] || '')}</span><small>${c.status === 'private' ? '🔒 ' : ''}${esc(ESTADO[c.status] || '')} · ${esc(ubi(c.location_id))}${c.deck_id ? ' · <span class="en-mazo">en un mazo</span>' : ''}</small></span>${editar}</li>`;
+        <button class="borrar" data-id="${esc(c.id)}"><img class="mini-ico" src="iconos/quitar.webp" alt="">Quitar de mi colección</button></div>` : '';
+    return `<li data-copia="${esc(c.id)}"><span class="idioma">${esc((c.lang || '').toUpperCase())}</span><span class="datos"><span>${esc(dc.sn || '')} ${dc.cn ? '#' + esc(dc.cn) : ''} · ${c.finish !== 'nonfoil' ? '<img class="mini-ico" src="iconos/foil.webp" alt="">' : ''}${esc(ACABADO[c.finish] || '')}</span><small>${c.status === 'private' ? '<img class="mini-ico" src="iconos/privada.webp" alt="">' : ''}${esc(ESTADO[c.status] || '')} · ${esc(ubi(c.location_id))}${c.deck_id ? ' · <span class="en-mazo"><img class="mini-ico" src="iconos/mazos.webp" alt="">en un mazo</span>' : ''}</small></span>${editar}</li>`;
   }).join('');
   abrirHoja('h-ficha');
 }

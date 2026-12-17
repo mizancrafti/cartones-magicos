@@ -109,3 +109,19 @@ input:focus,select:focus{outline:2px solid rgba(var(--rgb),.5);outline-offset:1p
 .aviso-toast{display:flex;align-items:center;gap:14px}
 .aviso-toast button{height:34px;padding:0 12px;border-radius:8px;border:1px solid #17120d;background:none;color:#17120d;font-weight:700}
 @media (max-width:370px){.tipo span{font-size:9px}}
+
+/* Iconos de pan de oro (iconos/) */
+.ico{width:22px;height:22px;flex:none}
+.pestanas button{display:flex;align-items:center;justify-content:center;gap:6px}
+.pestanas img{width:20px;height:20px;opacity:.75}.pestanas button.sel img{opacity:1}
+.fab img{width:24px;height:24px}
+.menu button{display:flex;align-items:center;gap:10px}.menu img{width:22px;height:22px}
+.tipo img{width:28px;height:28px;opacity:.8}.tipo.sel img{opacity:1}
+.tipo{height:60px}
+.cantidad button{display:flex;align-items:center;justify-content:center}.cantidad img{width:24px;height:24px}
+.con-ico{display:flex;align-items:center;gap:6px}.con-ico img{width:18px;height:18px}
+.aviso-toast button{display:flex;align-items:center;gap:6px}.aviso-toast button img{width:18px;height:18px;filter:brightness(.35)}
+.mini-ico{width:16px;height:16px;vertical-align:-3px;margin-right:4px}
+.borrar{display:inline-flex;align-items:center}
+.carta .mazo-ico,.carta .candado{width:28px;height:28px;padding:3px;border-radius:14px;background:rgba(14,11,9,.92);border:1px solid rgba(214,180,110,.5)}
+.carta .mazo-ico img,.carta .candado img{width:100%;height:100%}
