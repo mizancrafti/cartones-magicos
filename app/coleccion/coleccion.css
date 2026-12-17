@@ -125,4 +125,4 @@ input:focus,select:focus{outline:2px solid rgba(var(--rgb),.5);outline-offset:1p
 .borrar{display:inline-flex;align-items:center}
 .carta .mazo-ico,.carta .candado{width:28px;height:28px;padding:3px;border-radius:14px;background:rgba(14,11,9,.92);border:1px solid rgba(214,180,110,.5)}
 .carta .mazo-ico img,.carta .candado img{width:100%;height:100%}
-.ico-tit{width:32px;height:32px;vertical-align:-6px;margin-right:9px}
+.tituloFila h1{display:flex;align-items:center;gap:8px}.ico-tit{width:42px;height:42px;flex:none;object-fit:contain}
