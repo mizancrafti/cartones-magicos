@@ -18,7 +18,7 @@ canvas.capa{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 #atras{z-index:1}#delante{z-index:5}
 .pantalla{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;gap:20px;padding:calc(env(safe-area-inset-top) + 26px) 20px 24px;overflow-y:auto;opacity:0;visibility:hidden;transition:opacity .25s ease,visibility 0s linear .25s}
 .pantalla.activa{opacity:1;visibility:visible;transition:opacity .3s ease}
-.cab{display:flex;align-items:center;justify-content:space-between}
+.cab{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}.hueco{width:44px;flex:none}.cab .marca{flex:1;text-align:center;white-space:nowrap;font-size:11.5px!important;letter-spacing:1.6px}.tituloFila{display:flex;align-items:center;justify-content:space-between;gap:12px}.tituloFila h1{font-size:24px;hyphens:auto;overflow-wrap:anywhere}.volver{flex:none}
 .marca{font-family:Cinzel,serif;font-weight:700;font-size:15px;letter-spacing:3px;color:#d6b46e}
 .perfil{width:44px;height:44px;border-radius:22px;border:1px solid #3a2f24;background:rgba(23,19,15,.85);color:#d6b46e;font-family:Cinzel,serif;font-size:16px}
 h1{margin:0;font-family:Cinzel,serif;font-weight:500;font-size:30px;line-height:1.15;color:#f1e6cf}
@@ -28,7 +28,7 @@ h1{margin:0;font-family:Cinzel,serif;font-weight:500;font-size:30px;line-height:
 .lista{display:flex;flex-direction:column;gap:12px}
 .titmenu{font-size:28px;color:#e8d7b4;text-shadow:0 0 24px rgba(214,180,110,.25);margin-top:6px}
 .marca{font-size:13px!important}
-#sonido{align-self:center;display:flex;align-items:center;justify-content:center;width:46px;height:46px;padding:0;border-radius:23px;border:1px solid rgba(214,180,110,.55);background:rgba(21,17,13,.9);color:#e2c48a;box-shadow:0 0 18px 2px rgba(214,180,110,.32);cursor:pointer}#sonido:active{transform:scale(1.04)}
+#sonido{position:absolute;top:calc(env(safe-area-inset-top) + 26px);right:20px;z-index:8;width:44px;height:44px;padding:0;border-radius:22px;border:1px solid #3a2f24;background:rgba(23,19,15,.85);color:#d6b46e;display:flex;align-items:center;justify-content:center;cursor:pointer}#sonido:active{transform:scale(1.04)}
 #portada{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 45%,rgba(38,27,15,.95),rgba(5,4,3,.99) 70%);cursor:pointer;transition:opacity .9s ease}
 #portada.fuera{opacity:0;pointer-events:none}
 .pt{text-align:center;display:flex;flex-direction:column;gap:22px;padding:0 24px}
@@ -76,16 +76,16 @@ h1{margin:0;font-family:Cinzel,serif;font-weight:500;font-size:30px;line-height:
 
   <!-- MENÚ -->
   <section class="pantalla activa" id="p-menu">
-    <div class="cab"><div class="marca">LOS CARTONES MÁGICOS</div><button class="perfil" aria-label="Mi perfil">M</button></div>
+    <div class="cab"><button class="perfil" aria-label="Mi perfil">M</button><div class="marca">LOS CARTONES MÁGICOS</div><span class="hueco"></span></div>
     <h1 class="titmenu">Mi santuario</h1>
     <div class="centro"><label class="buscar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg><input placeholder="Busca una carta" aria-label="Buscar carta"></label>
-    <button id="sonido" aria-label="Sonido"></button>
     <div class="lista" id="botones"></div></div>
   </section>
 
   <div id="secciones"></div>
   <canvas class="capa" id="delante"></canvas>
   <canvas id="velo"></canvas>
+  <button id="sonido" aria-label="Sonido"></button>
   <div class="aviso">Prototipo · solo diseño, sin datos reales</div>
 </div>
 
@@ -123,8 +123,9 @@ const bot=document.getElementById('botones'),secs=document.getElementById('secci
 Object.entries(S).forEach(([k,c],i)=>{
   bot.insertAdjacentHTML('beforeend',`<a href="#${k}" class="op" style="--rgb:${c.rgb};animation-delay:${.1+i*.08}s"><span class="ico">${svg(c.icon)}</span><span style="display:flex;flex-direction:column;gap:3px"><span class="tit">${c.t}</span><span class="desc">${c.s}</span></span></a>`);
   secs.insertAdjacentHTML('beforeend',`<section class="pantalla seccion" id="p-${k}" style="--rgb:${c.rgb}">
-   <div class="cab"><a class="volver" href="#menu">${svg('<path d="M15 6l-6 6 6 6"/>')} Santuario</a></div>
-   ${k==='maz'?`<div class="fila"><h1>${c.t}</h1><button class="orden">Ordenar: favoritos ▾</button></div>${tarjetasMazos()}`:`<div><h1>${c.t}</h1><p class="sub">${c.s}</p></div>${c.cards.map(x=>`<div class="tarjeta"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}`}
+   <div class="cab"><button class="perfil" aria-label="Mi perfil">M</button><span class="hueco"></span></div>
+   <div class="tituloFila"><h1>${c.t}</h1><a class="volver" href="#menu">${svg('<path d="M15 6l-6 6 6 6"/>')} Santuario</a></div>
+   ${k==='maz'?`<div class="fila" style="justify-content:flex-end"><button class="orden">Ordenar: favoritos ▾</button></div>${tarjetasMazos()}`:`<div><p class="sub" style="margin:0">${c.s}</p></div>${c.cards.map(x=>`<div class="tarjeta"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}`}
   </section>`);
 });
 
@@ -246,6 +247,8 @@ function sonar(k){if(!AC||!sonOn)return;if(AC.state==='suspended')AC.resume();to
 /* al tocar: piedra-runa y, si hace más de un minuto que no entrabas, la atmósfera de la sección */
 document.addEventListener('click',e=>{const a=e.target.closest('.op');if(!a)return;iniciarAudio().then(()=>{
  sonar('boton');const k=a.getAttribute('href').slice(1);if(SONIDO[k])sonar(SONIDO[k])})},true);
+document.addEventListener('click',e=>{if(!e.target.closest('.volver'))return;const k=modo;iniciarAudio().then(()=>{
+ if(!AC||!sonOn)return;if(AC.state==='suspended')AC.resume();tocar('boton',VOL.boton);if(SONIDO[k])tocar(SONIDO[k],(VOL[SONIDO[k]]??1)*.6)})},true);
 document.addEventListener('pointerdown',()=>iniciarAudio(),{once:true,capture:true});
 bSon.addEventListener('click',async()=>{sonOn=!sonOn;await iniciarAudio();if(AC&&AC.state==='suspended')AC.resume();try{localStorage.setItem('cm_sonido2',sonOn?'1':'0')}catch(e){}
  if(MAS)MAS.gain.setTargetAtTime(sonOn?1:0,AC.currentTime,.1);if(sonOn){tocar('boton',VOL.boton);coroYa(.15)}else clearTimeout(tCoro);pintarBoton()});
