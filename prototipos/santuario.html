@@ -28,7 +28,7 @@ h1{margin:0;font-family:Cinzel,serif;font-weight:500;font-size:30px;line-height:
 .lista{display:flex;flex-direction:column;gap:12px}
 .titmenu{font-size:28px;color:#e8d7b4;text-shadow:0 0 24px rgba(214,180,110,.25);margin-top:6px}
 .marca{font-size:13px!important}
-#sonido{align-self:center;display:flex;align-items:center;gap:8px;height:40px;padding:0 18px;border-radius:20px;border:1px solid rgba(214,180,110,.55);background:rgba(21,17,13,.9);color:#e2c48a;font:500 13px Inter,system-ui,sans-serif;letter-spacing:.5px;box-shadow:0 0 18px 2px rgba(214,180,110,.32);cursor:pointer}#sonido:active{transform:scale(1.04)}
+#sonido{align-self:center;display:flex;align-items:center;justify-content:center;width:46px;height:46px;padding:0;border-radius:23px;border:1px solid rgba(214,180,110,.55);background:rgba(21,17,13,.9);color:#e2c48a;box-shadow:0 0 18px 2px rgba(214,180,110,.32);cursor:pointer}#sonido:active{transform:scale(1.04)}
 #portada{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 45%,rgba(38,27,15,.95),rgba(5,4,3,.99) 70%);cursor:pointer;transition:opacity .9s ease}
 #portada.fuera{opacity:0;pointer-events:none}
 .pt{text-align:center;display:flex;flex-direction:column;gap:22px;padding:0 24px}
@@ -226,7 +226,7 @@ let AC=null,MAS=null,BUF={},sonOn=false;try{sonOn=localStorage.getItem('cm_sonid
 const ICON_ON='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
 const ICON_OFF='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
 const bSon=document.getElementById('sonido');
-function pintarBoton(){bSon.innerHTML=sonOn?ICON_ON+'<span>Sonido activado</span>':ICON_OFF+'<span>Activar sonido</span>';bSon.setAttribute('aria-label',sonOn?'Silenciar':'Activar sonido')}
+function pintarBoton(){bSon.innerHTML=sonOn?ICON_ON:ICON_OFF;bSon.setAttribute('aria-label',sonOn?'Silenciar':'Activar sonido')}
 pintarBoton();
 function b64(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer}
 let cargando=null;
@@ -237,11 +237,11 @@ async function cargarAudio(){try{AC=new (window.AudioContext||window.webkitAudio
  fondo_();}
 function tocar(k,vol=1,cuando=0){if(!AC||!BUF[k])return null;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=BUF[k];g.gain.value=vol;s.connect(g).connect(MAS);s.start(AC.currentTime+cuando);return{s,g}}
 /* fondo: ambiente muy bajo en bucle y, de vez en cuando, el coro */
-function fondo_(){const a=tocar('ambiente',0);if(!a)return;a.s.loop=true;a.g.gain.setValueAtTime(0,AC.currentTime);a.g.gain.linearRampToValueAtTime(.55,AC.currentTime+6);
+function fondo_(){const a=tocar('ambiente',0);if(!a)return;a.s.loop=true;a.g.gain.setValueAtTime(0,AC.currentTime);a.g.gain.linearRampToValueAtTime(.8,AC.currentTime+6);
  if(sonOn)coroYa(.3)}
-let tCoro=null,ultCoro=-99;function coroYa(d=0){clearTimeout(tCoro);if(AC.currentTime-ultCoro>3){tocar('coro',.8,d);ultCoro=AC.currentTime}(function sig(){tCoro=setTimeout(()=>{if(AC&&sonOn)tocar('coro',.8);sig()},R(42000,55000))})()}
+let tCoro=null,ultCoro=-99;function coroYa(d=0){clearTimeout(tCoro);if(AC.currentTime-ultCoro>3){tocar('coro',1.1,d);ultCoro=AC.currentTime}(function sig(){tCoro=setTimeout(()=>{if(AC&&sonOn)tocar('coro',1.1);sig()},R(42000,55000))})()}
 const SONIDO={col:'blanco',maz:'azul',lis:'negro',par:'rojo',gru:'verde'};
-const VOL={boton:.5,blanco:.55,azul:1,negro:1,rojo:.7,verde:.3};
+const VOL={boton:.5,blanco:.42,azul:1.3,negro:.88,rojo:.7,verde:.3};
 function sonar(k){if(!AC||!sonOn)return;if(AC.state==='suspended')AC.resume();tocar(k,VOL[k]??1)}
 /* al tocar: piedra-runa y, si hace más de un minuto que no entrabas, la atmósfera de la sección */
 document.addEventListener('click',e=>{const a=e.target.closest('.op');if(!a)return;iniciarAudio().then(()=>{
