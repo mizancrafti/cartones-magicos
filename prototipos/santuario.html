@@ -232,10 +232,10 @@ pintarBoton();
 function b64(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer}
 let cargando=null;
 function iniciarAudio(){if(!cargando)cargando=cargarAudio();return cargando}
-async function cargarAudio(){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+async function cargarAudio(){try{AC=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'})}catch(e){return}
  MAS=AC.createGain();MAS.gain.value=sonOn?1:0;
  const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=80;hp.Q.value=.7;
- const lim=AC.createWaveShaper(),N=2048,cur=new Float32Array(N);for(let i=0;i<N;i++){const x=i/(N-1)*2-1,a=Math.abs(x);cur[i]=a<.7?x:Math.sign(x)*(.7+.28*Math.tanh((a-.7)/.28))}lim.curve=cur;lim.oversample='4x';
+ const lim=AC.createWaveShaper(),N=2048,cur=new Float32Array(N);for(let i=0;i<N;i++){const x=i/(N-1)*2-1,a=Math.abs(x);cur[i]=a<.7?x:Math.sign(x)*(.7+.28*Math.tanh((a-.7)/.28))}lim.curve=cur;lim.oversample='none';
  MAS.connect(hp).connect(lim).connect(AC.destination);
  await Promise.all(Object.keys(AUD).map(async k=>{try{BUF[k]=await AC.decodeAudioData(b64(AUD[k]))}catch(e){}}));
  fondo_();}
