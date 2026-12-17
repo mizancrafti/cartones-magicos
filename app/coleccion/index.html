@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0c">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cartones Mágicos">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Mi colección · Los Cartones Mágicos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="coleccion.css">
+</head>
+<body>
+<div id="app">
+  <div class="fondo"></div>
+  <canvas class="capa" id="atras"></canvas>
+
+  <!-- ENTRAR -->
+  <section class="pantalla" id="p-entrar">
+    <div class="cab"><span class="hueco"></span><div class="marca">LOS CARTONES MÁGICOS</div><span class="hueco"></span></div>
+    <div class="centro">
+      <h1>Entrar</h1>
+      <form id="f-entrar" class="tarjeta formu" autocomplete="on">
+        <label>Correo<input id="e-correo" type="email" autocomplete="username" required></label>
+        <label>Contraseña<input id="e-clave" type="password" autocomplete="current-password" required></label>
+        <p class="error" id="e-error" hidden></p>
+        <button class="principal" type="submit">Entrar</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- MI COLECCIÓN -->
+  <section class="pantalla" id="p-col">
+    <div class="cab"><button class="perfil" id="b-perfil" aria-label="Mi perfil">·</button><span class="hueco"></span></div>
+    <div class="tituloFila"><h1>Mi colección</h1></div>
+    <label class="buscar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg><input id="filtro" placeholder="Busca en tu colección" aria-label="Buscar en tu colección"></label>
+    <p class="sub" id="resumen"></p>
+    <div class="rejilla" id="rejilla"></div>
+    <div class="vacio" id="vacio" hidden>Aún no tienes cartas.<br>Toca <b>Añadir carta</b> para empezar.</div>
+    <button class="fab" id="b-anadir"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Añadir carta</button>
+  </section>
+
+  <canvas class="capa" id="delante"></canvas>
+
+  <!-- MENÚ DEL USUARIO -->
+  <div class="menu" id="menu" hidden>
+    <p id="m-nombre"></p>
+    <button id="m-actualizar">Actualizar</button>
+    <button id="m-salir">Cerrar sesión</button>
+  </div>
+
+  <!-- AÑADIR CARTA -->
+  <div class="velo" id="velo" hidden></div>
+  <div class="hoja" id="h-anadir" hidden>
+    <div class="asa"></div>
+    <h2>Añadir carta</h2>
+    <label class="buscar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg><input id="a-nombre" placeholder="Nombre en español o inglés" autocomplete="off" aria-label="Nombre de la carta"></label>
+    <ul class="sugerencias" id="a-sug"></ul>
+    <div id="a-paso2" hidden>
+      <p class="etq">Edición</p>
+      <div class="ediciones" id="a-ed"></div>
+      <p class="etq">Idioma</p>
+      <div class="chips" id="a-lang"></div>
+      <p class="etq">Acabado</p>
+      <div class="chips" id="a-fin"></div>
+      <p class="etq">Estado</p>
+      <div class="chips" id="a-est"></div>
+      <p class="etq">Dónde la guardas</p>
+      <div class="fila"><select id="a-ubi" aria-label="Ubicación"></select><button class="secundario" id="a-nueva-ubi" type="button">Nueva</button></div>
+      <div class="fila nueva-ubi" id="a-ubi-form" hidden>
+        <select id="u-tipo" aria-label="Tipo"><option value="binder">Carpeta</option><option value="box">Caja o cajón</option><option value="bulk">Bulk</option></select>
+        <input id="u-nombre" placeholder="Nombre, p. ej. Carpeta roja" maxlength="60">
+        <button class="secundario" id="u-crear" type="button">Crear</button>
+      </div>
+      <p class="etq">Cuántas</p>
+      <div class="cantidad"><button type="button" id="a-menos" aria-label="Una menos">−</button><span id="a-cant">1</span><button type="button" id="a-mas" aria-label="Una más">+</button></div>
+      <button class="principal" id="a-guardar">Añadir</button>
+    </div>
+  </div>
+
+  <!-- FICHA DE UNA CARTA DE MI COLECCIÓN -->
+  <div class="hoja" id="h-ficha" hidden>
+    <div class="asa"></div>
+    <div class="ficha-cab"><img id="f-img" alt=""><div><h2 id="f-nombre"></h2><p class="sub" id="f-tipo"></p></div></div>
+    <p class="etq">Tus copias</p>
+    <ul class="copias" id="f-copias"></ul>
+  </div>
+
+  <div class="aviso-toast" id="toast" hidden></div>
+</div>
+<script src="coleccion.js"></script>
+</body>
+</html>

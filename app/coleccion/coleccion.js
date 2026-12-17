@@ -1,0 +1,282 @@
+// Mi colección (fase 1). Sin frameworks: PocketBase por su API REST y Scryfall con sus límites.
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+// ── Textos de la app (glosario de docs/NORMAS.md) ──
+const IDIOMA = {es:'Español', en:'Inglés', fr:'Francés', de:'Alemán', it:'Italiano', pt:'Portugués', ja:'Japonés', ko:'Coreano', ru:'Ruso', zhs:'Chino simp.', zht:'Chino trad.', ph:'Phyrexiano'};
+const ACABADO = {nonfoil:'Normal', foil:'Foil', etched:'Etched'};
+const ESTADO = {undecided:'Sin decidir', trade:'Para cambio', private:'Privada'};
+const TIPO_UBI = {binder:'Carpeta', box:'Caja', bulk:'Bulk'};
+
+// ── Servidor (PocketBase, misma dirección que la app) ──
+let sesion = null;
+try { sesion = JSON.parse(localStorage.getItem('cm_sesion') || 'null'); } catch (e) {}
+function guardarSesion(s) { sesion = s; try { s ? localStorage.setItem('cm_sesion', JSON.stringify(s)) : localStorage.removeItem('cm_sesion'); } catch (e) {} }
+async function api(metodo, ruta, cuerpo) {
+  const r = await fetch('/api/' + ruta, {
+    method: metodo,
+    headers: {'Content-Type': 'application/json', ...(sesion ? {Authorization: sesion.token} : {})},
+    body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+  });
+  const j = r.status === 204 ? {} : await r.json().catch(() => ({}));
+  if (r.status === 401) { guardarSesion(null); mostrar('entrar'); }
+  if (!r.ok) { const e = new Error(j.message || ('Error ' + r.status)); e.status = r.status; throw e; }
+  return j;
+}
+async function todos(coleccion, extra = '') {
+  let pag = 1, out = [];
+  for (;;) {
+    const j = await api('GET', `collections/${coleccion}/records?perPage=500&page=${pag}${extra}`);
+    out = out.concat(j.items);
+    if (pag >= j.totalPages) return out;
+    pag++;
+  }
+}
+
+// ── Scryfall: límites de CLAUDE.md (search, named, random y collection: 2/s; el resto: 10/s; un 429 bloquea 30 s) ──
+const SF = 'https://api.scryfall.com', sfMem = new Map(), sfNext = {rapido: 0, lento: 0};
+async function sf(ruta, opciones = {}) {
+  const clave = ruta + (opciones.body || '');
+  if (sfMem.has(clave)) return sfMem.get(clave);
+  const k = /^\/cards\/(search|named|random|collection)/.test(ruta) ? 'lento' : 'rapido';
+  while (Date.now() < sfNext[k]) await new Promise(r => setTimeout(r, sfNext[k] - Date.now()));
+  sfNext[k] = Date.now() + (k === 'lento' ? 520 : 110);
+  const r = await fetch(SF + ruta, {method: opciones.body ? 'POST' : 'GET', headers: {Accept: 'application/json', ...(opciones.body ? {'Content-Type': 'application/json'} : {})}, body: opciones.body});
+  if (r.status === 429) { sfNext.rapido = sfNext.lento = Date.now() + 30000; throw new Error('Scryfall pide esperar 30 segundos'); }
+  const j = await r.json();
+  if (!r.ok && r.status !== 404) throw new Error(j.details || ('Scryfall ' + r.status));
+  if (r.ok) sfMem.set(clave, j);
+  return r.ok ? j : null;
+}
+// Datos de cada impresión, guardados 24 h en el móvil (Scryfall pide guardar al menos 24 h)
+const DIA = 864e5;
+let cacheCartas = {};
+try { cacheCartas = JSON.parse(localStorage.getItem('cm_cartas') || '{}'); } catch (e) {}
+function resumirCarta(c) {
+  const cara = (c.card_faces || [])[0] || {};
+  const img = c.image_uris || cara.image_uris || {};
+  return {t: Date.now(), n: c.name, pn: c.printed_name || cara.printed_name || '', o: c.oracle_id || cara.oracle_id,
+    s: c.set, sn: c.set_name, cn: c.collector_number, l: c.lang, tl: c.printed_type_line || c.type_line || cara.type_line || '',
+    img: img.normal || '', mini: img.small || img.normal || '', fin: c.finishes || ['nonfoil']};
+}
+function guardarCache() { try { localStorage.setItem('cm_cartas', JSON.stringify(cacheCartas)); } catch (e) {} }
+async function datosDe(ids) {
+  const faltan = [...new Set(ids)].filter(id => !cacheCartas[id] || Date.now() - cacheCartas[id].t > DIA);
+  for (let i = 0; i < faltan.length; i += 75) {
+    const j = await sf('/cards/collection', {body: JSON.stringify({identifiers: faltan.slice(i, i + 75).map(id => ({id}))})});
+    (j && j.data || []).forEach(c => { cacheCartas[c.id] = resumirCarta(c); });
+  }
+  if (faltan.length) guardarCache();
+}
+const nombreDe = (d, copia) => (d && d.pn) || (copia && copia.lang === 'es' && copia.name_es) || (d && d.n) || (copia && copia.name_en) || 'Carta';
+
+// ── Pantallas ──
+function mostrar(p) { document.querySelectorAll('.pantalla').forEach(s => s.classList.toggle('activa', s.id === 'p-' + p)); cerrarHojas(); $('menu').hidden = true; }
+function aviso(t) { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(aviso.t); aviso.t = setTimeout(() => e.hidden = true, 2600); }
+
+$('f-entrar').addEventListener('submit', async e => {
+  e.preventDefault(); $('e-error').hidden = true;
+  try {
+    const j = await api('POST', 'collections/users/auth-with-password', {identity: $('e-correo').value.trim(), password: $('e-clave').value});
+    guardarSesion({token: j.token, user: j.record}); $('e-clave').value = ''; entrar();
+  } catch (err) { $('e-error').textContent = err.status === 400 ? 'Correo o contraseña incorrectos.' : 'No se puede conectar con el servidor.'; $('e-error').hidden = false; }
+});
+
+// Menú del usuario: la inicial abre "Actualizar" y "Cerrar sesión"
+$('b-perfil').addEventListener('click', e => { e.stopPropagation(); $('menu').hidden = !$('menu').hidden; });
+document.addEventListener('click', e => { if (!e.target.closest('#menu')) $('menu').hidden = true; });
+$('m-salir').addEventListener('click', () => { guardarSesion(null); copias = []; mostrar('entrar'); });
+$('m-actualizar').addEventListener('click', () => { $('menu').hidden = true; location.reload(); });
+
+// ── Mi colección ──
+let copias = [], ubicaciones = [];
+async function entrar() {
+  if (!sesion) return mostrar('entrar');
+  try { const j = await api('POST', 'collections/users/auth-refresh'); guardarSesion({token: j.token, user: j.record}); }
+  catch (e) { if (!sesion) return; }
+  const u = sesion.user || {};
+  const nombre = u.display_name || u.name || (u.email || '').split('@')[0];
+  $('b-perfil').textContent = (nombre[0] || '·').toUpperCase(); $('m-nombre').textContent = nombre;
+  mostrar('col'); $('resumen').textContent = 'Cargando tu colección…';
+  try { await cargar(); } catch (e) { $('resumen').textContent = 'No se ha podido cargar: ' + e.message; }
+}
+async function cargar() {
+  [copias, ubicaciones] = await Promise.all([todos('copies', '&sort=-added_at'), todos('locations', '&sort=name')]);
+  pintar();
+  await datosDe(copias.map(c => c.scryfall_id));
+  pintar();
+}
+function grupos() {
+  const g = new Map();
+  for (const c of copias) { if (!g.has(c.oracle_id)) g.set(c.oracle_id, []); g.get(c.oracle_id).push(c); }
+  return [...g.values()];
+}
+function pintar() {
+  const f = norm($('filtro').value), gs = grupos();
+  const vis = gs.filter(cs => !f || cs.some(c => norm(nombreDe(cacheCartas[c.scryfall_id], c)).includes(f) || norm(c.name_en).includes(f)));
+  $('resumen').textContent = copias.length ? `${copias.length} ${copias.length === 1 ? 'carta' : 'cartas'} · ${gs.length} ${gs.length === 1 ? 'distinta' : 'distintas'}` : '';
+  $('vacio').hidden = copias.length > 0;
+  $('rejilla').innerHTML = vis.map(cs => {
+    const c = cs[0], d = cacheCartas[c.scryfall_id];
+    const img = d && d.mini ? `<img src="${esc(d.mini)}" alt="${esc(nombreDe(d, c))}" loading="lazy">` : `<span class="sin-img">${esc(nombreDe(d, c))}</span>`;
+    return `<button class="carta" data-o="${esc(c.oracle_id)}">${img}${cs.length > 1 ? `<span class="num">×${cs.length}</span>` : ''}</button>`;
+  }).join('');
+}
+$('filtro').addEventListener('input', pintar);
+$('rejilla').addEventListener('click', e => { const b = e.target.closest('.carta'); if (b) abrirFicha(b.dataset.o); });
+
+// ── Ficha de una carta: sus copias ──
+let fichaOracle = null;
+function abrirFicha(oracle) {
+  fichaOracle = oracle;
+  const cs = copias.filter(c => c.oracle_id === oracle); if (!cs.length) return cerrarHojas();
+  const d = cacheCartas[cs[0].scryfall_id] || {};
+  $('f-img').src = d.img || ''; $('f-img').alt = nombreDe(d, cs[0]);
+  $('f-nombre').textContent = nombreDe(d, cs[0]); $('f-tipo').textContent = d.tl || '';
+  const ubi = id => { const u = ubicaciones.find(x => x.id === id); return u ? u.name : 'Sin ubicación'; };
+  $('f-copias').innerHTML = cs.map(c => {
+    const dc = cacheCartas[c.scryfall_id] || {};
+    return `<li><span class="idioma">${esc((c.lang || '').toUpperCase())}</span><span class="datos"><span>${esc(dc.sn || '')} ${dc.cn ? '#' + esc(dc.cn) : ''} · ${esc(ACABADO[c.finish] || '')}</span><small>${esc(ESTADO[c.status] || '')} · ${esc(ubi(c.location_id))}</small></span><button class="borrar" data-id="${esc(c.id)}">Quitar</button></li>`;
+  }).join('');
+  abrirHoja('h-ficha');
+}
+$('f-copias').addEventListener('click', async e => {
+  const b = e.target.closest('.borrar'); if (!b) return;
+  if (!b.classList.contains('seguro')) { b.classList.add('seguro'); b.textContent = '¿Seguro?'; setTimeout(() => { b.classList.remove('seguro'); b.textContent = 'Quitar'; }, 3000); return; }
+  try { await api('DELETE', 'collections/copies/records/' + b.dataset.id); copias = copias.filter(c => c.id !== b.dataset.id); pintar(); abrirFicha(fichaOracle); aviso('Copia quitada'); }
+  catch (err) { aviso('No se ha podido quitar: ' + err.message); }
+});
+
+// ── Hojas (paneles que suben desde abajo) ──
+function abrirHoja(id) { document.querySelectorAll('.hoja').forEach(h => h.hidden = h.id !== id); $('velo').hidden = false; }
+function cerrarHojas() { document.querySelectorAll('.hoja').forEach(h => h.hidden = true); $('velo').hidden = true; }
+$('velo').addEventListener('click', cerrarHojas);
+
+// ── Añadir carta a mano ──
+const nueva = {};
+function reiniciarNueva() { Object.assign(nueva, {nombre: null, nombreEs: '', prints: [], print: null, lang: 'es', fin: 'nonfoil', est: 'undecided', cant: 1}); }
+$('b-anadir').addEventListener('click', () => {
+  reiniciarNueva(); $('a-nombre').value = ''; $('a-sug').innerHTML = ''; $('a-paso2').hidden = true; $('a-ubi-form').hidden = true;
+  abrirHoja('h-anadir'); setTimeout(() => $('a-nombre').focus(), 50);
+});
+let tSug = 0, nSug = 0;
+$('a-nombre').addEventListener('input', () => {
+  clearTimeout(tSug); const q = $('a-nombre').value.trim();
+  if (q.length < 2) { $('a-sug').innerHTML = ''; return; }
+  tSug = setTimeout(() => sugerir(q), 300);
+});
+async function sugerir(q) {
+  const yo = ++nSug, enc = encodeURIComponent, ql = norm(q);
+  try {
+    const [en, es] = await Promise.all([
+      sf('/cards/autocomplete?q=' + enc(q)).then(j => (j && j.data) || []),
+      q.length < 3 ? [] : sf('/cards/search?include_multilingual=true&unique=cards&q=' + enc(q + ' lang:es')).then(j => ((j && j.data) || []).map(c => ({en: c.name, es: c.printed_name || ((c.card_faces || [])[0] || {}).printed_name || ''}))).catch(() => []),
+    ]);
+    if (yo !== nSug) return;
+    const vistos = new Set(), out = [];
+    const meter = x => { if (!vistos.has(x.en) && out.length < 8) { vistos.add(x.en); out.push(x); } };
+    es.filter(x => norm(x.es).startsWith(ql)).forEach(meter); en.forEach(n => meter({en: n, es: ''})); es.forEach(meter);
+    $('a-sug').innerHTML = out.map(x => `<li><button data-en="${esc(x.en)}" data-es="${esc(x.es)}">${esc(x.es || x.en)}${x.es && x.es !== x.en ? `<small>${esc(x.en)}</small>` : ''}</button></li>`).join('') || '<li class="sub">No encuentro ninguna carta con ese nombre.</li>';
+  } catch (e) { if (yo === nSug) $('a-sug').innerHTML = `<li class="sub">${esc(e.message)}</li>`; }
+}
+$('a-sug').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-en]'); if (!b) return;
+  nueva.nombre = b.dataset.en; nueva.nombreEs = b.dataset.es || ''; $('a-nombre').value = b.dataset.es || b.dataset.en; $('a-sug').innerHTML = '';
+  $('a-ed').innerHTML = '<span class="sub">Buscando ediciones…</span>'; $('a-paso2').hidden = false;
+  try {
+    const j = await sf('/cards/search?unique=prints&order=released&dir=desc&q=' + encodeURIComponent('!"' + nueva.nombre + '"'));
+    const ESPECIAL = ['promo', 'box', 'funny', 'memorabilia', 'token', 'minigame', 'arsenal', 'from_the_vault', 'spellbook', 'premium_deck', 'duel_deck', 'treasure_chest', 'vanguard', 'alchemy'];
+    const datos = ((j && j.data) || []).filter(c => !c.digital);
+    nueva.prints = [...datos.filter(c => !ESPECIAL.includes(c.set_type)), ...datos.filter(c => ESPECIAL.includes(c.set_type))].map(resumirConId);
+    nueva.print = nueva.prints[0] || null; pintarPaso2();
+  } catch (err) { $('a-ed').innerHTML = `<span class="sub">${esc(err.message)}</span>`; }
+});
+function resumirConId(c) { return {id: c.id, ...resumirCarta(c), year: (c.released_at || '').slice(0, 4)}; }
+function chips(cont, valores, actual, desact = []) {
+  $(cont).innerHTML = Object.entries(valores).map(([k, t]) => `<button type="button" class="chip${k === actual ? ' sel' : ''}" data-v="${k}"${desact.includes(k) ? ' disabled' : ''}>${esc(t)}</button>`).join('');
+}
+function pintarPaso2() {
+  const p = nueva.print;
+  $('a-ed').innerHTML = nueva.prints.map(x => `<button type="button" class="ed${x === p ? ' sel' : ''}" data-id="${esc(x.id)}"><img src="${esc(x.mini)}" alt="" loading="lazy"><span>${esc(x.sn)} (${esc(x.year)}) #${esc(x.cn)}</span></button>`).join('');
+  const LANGS = {es: 'Español', en: 'Inglés', otro: 'Otro…'};
+  const otro = !['es', 'en'].includes(nueva.lang);
+  chips('a-lang', LANGS, otro ? 'otro' : nueva.lang);
+  if (otro) $('a-lang').insertAdjacentHTML('beforeend', `<select id="a-lang-otro" aria-label="Otro idioma">${Object.entries(IDIOMA).filter(([k]) => !['es', 'en'].includes(k)).map(([k, t]) => `<option value="${k}"${k === nueva.lang ? ' selected' : ''}>${t}</option>`).join('')}</select>`);
+  if (p && !p.fin.includes(nueva.fin)) nueva.fin = p.fin[0];
+  chips('a-fin', ACABADO, nueva.fin, p ? Object.keys(ACABADO).filter(k => !p.fin.includes(k)) : []);
+  chips('a-est', ESTADO, nueva.est);
+  $('a-ubi').innerHTML = '<option value="">Sin ubicación</option>' + ubicaciones.map(u => `<option value="${esc(u.id)}">${esc(TIPO_UBI[u.kind])} · ${esc(u.name)}</option>`).join('');
+  $('a-cant').textContent = nueva.cant;
+}
+$('a-ed').addEventListener('click', e => { const b = e.target.closest('.ed'); if (!b) return; nueva.print = nueva.prints.find(x => x.id === b.dataset.id); pintarPaso2(); });
+$('a-lang').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  nueva.lang = b.dataset.v === 'otro' ? (['es', 'en'].includes(nueva.lang) ? 'fr' : nueva.lang) : b.dataset.v; pintarPaso2();
+});
+$('a-lang').addEventListener('change', e => { if (e.target.id === 'a-lang-otro') nueva.lang = e.target.value; });
+$('a-fin').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b && !b.disabled) { nueva.fin = b.dataset.v; pintarPaso2(); } });
+$('a-est').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { nueva.est = b.dataset.v; pintarPaso2(); } });
+$('a-menos').addEventListener('click', () => { nueva.cant = Math.max(1, nueva.cant - 1); $('a-cant').textContent = nueva.cant; });
+$('a-mas').addEventListener('click', () => { nueva.cant = Math.min(99, nueva.cant + 1); $('a-cant').textContent = nueva.cant; });
+$('a-nueva-ubi').addEventListener('click', () => { $('a-ubi-form').hidden = !$('a-ubi-form').hidden; if (!$('a-ubi-form').hidden) $('u-nombre').focus(); });
+$('u-crear').addEventListener('click', async () => {
+  const nombre = $('u-nombre').value.trim(); if (!nombre) return $('u-nombre').focus();
+  try {
+    const u = await api('POST', 'collections/locations/records', {owner: sesion.user.id, kind: $('u-tipo').value, name: nombre});
+    ubicaciones.push(u); ubicaciones.sort((a, b) => a.name.localeCompare(b.name));
+    $('u-nombre').value = ''; $('a-ubi-form').hidden = true; pintarPaso2(); $('a-ubi').value = u.id; aviso('Creada: ' + nombre);
+  } catch (err) { aviso('No se ha podido crear: ' + err.message); }
+});
+$('a-guardar').addEventListener('click', async () => {
+  const p = nueva.print; if (!p) return;
+  const ubi = $('a-ubi').value; $('a-guardar').disabled = true;
+  try {
+    // La impresión en el idioma de la copia, si Scryfall la tiene; si no, la inglesa (el idioma queda en "lang")
+    let id = p.id, d = p;
+    if (nueva.lang !== 'en') {
+      const j = await sf(`/cards/${encodeURIComponent(p.s)}/${encodeURIComponent(p.cn)}/${nueva.lang}`).catch(() => null);
+      if (j && j.id) { id = j.id; d = resumirCarta(j); }
+    }
+    cacheCartas[id] = cacheCartas[id] || {...d, t: Date.now()}; guardarCache();
+    const datos = {owner: sesion.user.id, scryfall_id: id, oracle_id: p.o, lang: nueva.lang, finish: nueva.fin, status: nueva.est,
+      location_id: ubi || '', name_en: p.n, name_es: nueva.lang === 'es' ? (d.pn || nueva.nombreEs || '') : ''};
+    for (let i = 0; i < nueva.cant; i++) copias.unshift(await api('POST', 'collections/copies/records', datos));
+    pintar(); cerrarHojas(); aviso(`Añadida: ${nombreDe(cacheCartas[id], datos)}${nueva.cant > 1 ? ' ×' + nueva.cant : ''}`);
+  } catch (err) { aviso('No se ha podido añadir: ' + err.message); }
+  $('a-guardar').disabled = false;
+});
+
+// ── Luz y motas del blanco (como en el prototipo, más ligero) ──
+(function motas() {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const cA = $('atras'), cD = $('delante'), xA = cA.getContext('2d'), xD = cD.getContext('2d');
+  let W = 0, H = 0;
+  function medir() { const dpr = Math.min(2, devicePixelRatio || 1); W = cA.clientWidth; H = cA.clientHeight; for (const c of [cA, cD]) { c.width = W * dpr; c.height = H * dpr; c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); } }
+  medir(); addEventListener('resize', medir);
+  const R = (a, b) => a + Math.random() * (b - a);
+  const nuevaMota = ini => { const fin = H * R(.3, .55); return {x: R(0, W), y: ini ? R(-20, fin) : R(-30, -5), fin, vy: R(.25, .7), ang: R(0, 6.28), r: R(.7, 2), f: R(0, 6.28), front: Math.random() < .3}; };
+  const ps = Array.from({length: reduce ? 10 : 34}, () => nuevaMota(true));
+  let ultimo = 0;
+  function bucle(t) {
+    requestAnimationFrame(bucle);
+    if (t - ultimo < 33) return; ultimo = t;               // 30 fotogramas por segundo bastan y gastan menos batería
+    xA.clearRect(0, 0, W, H); xD.clearRect(0, 0, W, H);
+    for (const p of ps) {
+      if (!reduce) { p.y += p.vy; p.ang += R(-.12, .12); p.x += Math.cos(p.ang) * .35; p.f += .05; }
+      if (p.y > p.fin) Object.assign(p, nuevaMota(false));
+      const ent = Math.min(1, (p.y + 30) / 60), sal = Math.max(0, Math.min(1, (p.fin - p.y) / (p.fin * .35)));
+      const a = ent * sal * (.6 + .35 * Math.sin(p.f)), x = p.front ? xD : xA, rr = p.r * 5;
+      const g = x.createRadialGradient(p.x, p.y, 0, p.x, p.y, rr);
+      g.addColorStop(0, `rgba(255,253,245,${a})`); g.addColorStop(.3, `rgba(240,228,200,${a * .5})`); g.addColorStop(1, 'rgba(230,215,185,0)');
+      x.fillStyle = g; x.beginPath(); x.arc(p.x, p.y, rr, 0, 6.29); x.fill();
+    }
+  }
+  requestAnimationFrame(bucle);
+})();
+
+// ── Arranque y funcionamiento sin conexión ──
+reiniciarNueva();
+entrar();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

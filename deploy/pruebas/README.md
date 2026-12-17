@@ -26,6 +26,8 @@ curl http://localhost:8089/api/health    # {"code":200,...}
 
 ## Qué hay
 
+- La dirección de pruebas abre directamente `app/coleccion/` (Mi colección). Se instala en el móvil como "Cartones (pruebas)".
+
 - `../pocketbase/Dockerfile`: PocketBase en un contenedor (versión 0.40.6).
 - `../pocketbase/pb_migrations/`: las tablas, con los nombres de `docs/NORMAS.md`. Cada usuario solo ve y cambia lo suyo (probado: otro usuario no ve, no crea ni borra copias ajenas).
 - `pb_data/` guarda los datos de prueba y **no se sube a GitHub**.
