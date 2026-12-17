@@ -82,7 +82,7 @@ input:focus,select:focus{outline:2px solid rgba(var(--rgb),.5);outline-offset:1p
 /* Pentágono de maná */
 .pentagono{position:relative;width:240px;height:240px;margin:2px auto 0;flex:none}
 .pentagono .lineas{position:absolute;inset:0;width:100%;height:100%}
-.pentagono .lineas polygon{fill:none;stroke:rgba(214,180,110,.24);stroke-width:1}.pentagono .lineas .estrella{stroke:rgba(214,180,110,.3)}
+.pentagono .lineas polygon{fill:none;stroke-linejoin:round}.pentagono .lineas .surco{stroke:#050403;stroke-width:5}.pentagono .lineas .oro{stroke:#e2bf72;stroke-width:1.6;opacity:.9}.pentagono .lineas .brillo{stroke:#f0c36a;stroke-width:4;opacity:.45;animation:resplandor 3.4s linear infinite}@keyframes resplandor{0%{opacity:.4}9%{opacity:.62}17%{opacity:.34}31%{opacity:.55}38%{opacity:.44}52%{opacity:.7}61%{opacity:.38}74%{opacity:.58}86%{opacity:.3}100%{opacity:.4}}@media (prefers-reduced-motion:reduce){.pentagono .lineas .brillo{animation:none}}
 .mana{position:absolute;left:var(--x);top:var(--y);width:60px;height:60px;margin:-30px 0 0 -30px;padding:0;border-radius:50%;border:1px solid rgba(var(--rgb),.35);background:rgba(18,15,12,.92);display:flex;align-items:center;justify-content:center;transition:transform .2s ease,border-color .2s;animation:latido 4.5s ease-in-out infinite}
 .mana img{width:40px;height:40px;display:block}
 .mana[aria-pressed=true]{transform:scale(1.12);border-color:rgb(var(--rgb));animation:latidoFuerte 1.8s ease-in-out infinite}
