@@ -15,7 +15,7 @@ canvas.capa{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 .hueco{width:44px;flex:none}
 .marca{flex:1;text-align:center;white-space:nowrap;font-family:Cinzel,serif;font-weight:700;font-size:11.5px;letter-spacing:1.6px;color:var(--oro)}
 .perfil{position:relative;isolation:isolate;width:44px;height:44px;border-radius:22px;border:1px solid #3a2f24;background:rgba(23,19,15,.85);color:var(--oro);font-family:Cinzel,serif;font-size:16px}
-.perfil::after{content:"";position:absolute;inset:0;border-radius:50%;z-index:-1;animation:vela 3.4s linear infinite}
+.perfil::after{content:"";position:absolute;inset:0;border-radius:50%;z-index:-1;box-shadow:0 0 16px 2px rgba(214,180,110,.3)}
 @keyframes vela{0%{box-shadow:0 0 14px 1px rgba(214,180,110,.26)}9%{box-shadow:0 0 20px 3px rgba(214,180,110,.38)}17%{box-shadow:0 0 12px 1px rgba(214,180,110,.22)}31%{box-shadow:0 0 18px 2px rgba(214,180,110,.34)}52%{box-shadow:0 0 22px 4px rgba(214,180,110,.42)}61%{box-shadow:0 0 13px 1px rgba(214,180,110,.24)}74%{box-shadow:0 0 19px 3px rgba(214,180,110,.36)}86%{box-shadow:0 0 11px 1px rgba(214,180,110,.2)}100%{box-shadow:0 0 14px 1px rgba(214,180,110,.26)}}
 h1{margin:0;font-family:Cinzel,serif;font-weight:500;font-size:26px;line-height:1.15;color:rgb(var(--rgb));text-shadow:0 0 22px rgba(var(--rgb),.35)}
 h2{margin:0;font-family:Cinzel,serif;font-weight:500;font-size:20px;color:#f1e6cf}
