@@ -21,7 +21,7 @@ async function api(metodo, ruta, cuerpo) {
     body: cuerpo ? JSON.stringify(cuerpo) : undefined,
   });
   const j = r.status === 204 ? {} : await r.json().catch(() => ({}));
-  if (r.status === 401) { guardarSesion(null); mostrar('entrar'); }
+  if (r.status === 401) { guardarSesion(null); ir('entrar'); }
   if (!r.ok) { const e = new Error(j.message || ('Error ' + r.status)); e.status = r.status; throw e; }
   return j;
 }
@@ -80,7 +80,10 @@ async function datosDe(ids) {
 const nombreDe = (d, copia) => (d && d.pn) || (copia && copia.lang === 'es' && copia.name_es) || (d && d.n) || (copia && copia.name_en) || 'Carta';
 
 // ── Pantallas ──
-function mostrar(p) { document.querySelectorAll('.pantalla').forEach(s => s.classList.toggle('activa', s.id === 'p-' + p)); cerrarHojas(); $('menu').hidden = true; }
+// La navegación es la del santuario (santuario.js: mostrar, ir, ruta). Aquí solo: sin sesión no se pasa de «entrar»,
+// y al cambiar de pantalla se cierran los paneles y el menú del usuario.
+window.puedeEntrar = () => !!sesion;
+window.alMostrar = m => { cerrarHojas(); $('menu').hidden = true; if (m === 'col') pintar(); };
 function aviso(t, deshacer) {
   $('toast-texto').textContent = t; $('toast-deshacer').hidden = !deshacer; aviso.deshacer = deshacer || null;
   $('toast').hidden = false; clearTimeout(aviso.t); aviso.t = setTimeout(() => $('toast').hidden = true, deshacer ? 6000 : 2600);
@@ -116,21 +119,22 @@ $('f-registro').addEventListener('submit', async e => {
 });
 
 // Menú del usuario: la inicial abre "Actualizar" y "Cerrar sesión"
-$('b-perfil').addEventListener('click', e => { e.stopPropagation(); $('menu').hidden = !$('menu').hidden; });
+// la inicial está en la cabecera de todas las pantallas
+document.addEventListener('click', e => { if (!e.target.closest('.perfil')) return; e.stopPropagation(); $('menu').hidden = !$('menu').hidden; }, true);
 document.addEventListener('click', e => { if (!e.target.closest('#menu')) $('menu').hidden = true; });
-$('m-salir').addEventListener('click', () => { guardarSesion(null); copias = []; mostrar('entrar'); });
+$('m-salir').addEventListener('click', () => { guardarSesion(null); copias = []; history.replaceState(null, '', location.pathname); ir('entrar'); });
 $('m-actualizar').addEventListener('click', () => { $('menu').hidden = true; location.reload(); });
 
 // ── Mi colección ──
 let copias = [], ubicaciones = [];
 async function entrar() {
-  if (!sesion) return mostrar('entrar');
+  if (!sesion) return ir('entrar');
   try { const j = await api('POST', 'collections/users/auth-refresh'); guardarSesion({token: j.token, user: j.record}); }
   catch (e) { if (!sesion) return; }
   const u = sesion.user || {};
   const nombre = u.display_name || u.name || (u.email || '').split('@')[0];
-  $('b-perfil').textContent = (nombre[0] || '·').toUpperCase(); $('m-nombre').textContent = nombre;
-  mostrar('col'); $('resumen').textContent = 'Cargando tu colección…';
+  document.querySelectorAll('.perfil').forEach(b => b.textContent = (nombre[0] || '·').toUpperCase()); $('m-nombre').textContent = nombre;
+  ruta(); $('resumen').textContent = 'Cargando tu colección…';   // el santuario, o la sección de la dirección (#col…)
   try { await cargar(); } catch (e) { $('resumen').textContent = 'No se ha podido cargar: ' + e.message; }
 }
 async function cargar() {
@@ -241,6 +245,8 @@ $('tipos').addEventListener('click', e => {
     pintar();
 });
 $('filtro').addEventListener('input', pintar);
+// buscador del santuario: de momento busca en tu colección (buscar en todas las cartas de Magic, más adelante)
+$('buscar-menu').addEventListener('keydown', e => { if (e.key !== 'Enter') return; $('filtro').value = e.target.value; e.target.value = ''; e.target.blur(); location.hash = '#col'; pintar(); });
 $('secciones').addEventListener('click', e => { const b = e.target.closest('.carta'); if (b) { abierta = null; abrirFicha(b.dataset.o); } });
 
 // ── Ficha de una carta: sus copias, que se pueden cambiar o quitar ──
@@ -288,9 +294,9 @@ $('f-copias').addEventListener('click', e => {
 $('f-copias').addEventListener('change', e => { const s = e.target.closest('[data-ubi]'); if (s) cambiarCopia(s.dataset.ubi, {location_id: s.value}); });
 
 // ── Hojas (paneles que suben desde abajo) ──
-function abrirHoja(id) { document.querySelectorAll('.hoja').forEach(h => h.hidden = h.id !== id); $('velo').hidden = false; }
-function cerrarHojas() { document.querySelectorAll('.hoja').forEach(h => h.hidden = true); $('velo').hidden = true; }
-$('velo').addEventListener('click', cerrarHojas);
+function abrirHoja(id) { document.querySelectorAll('.hoja').forEach(h => h.hidden = h.id !== id); $('velo-hoja').hidden = false; }
+function cerrarHojas() { document.querySelectorAll('.hoja').forEach(h => h.hidden = true); $('velo-hoja').hidden = true; }
+$('velo-hoja').addEventListener('click', cerrarHojas);
 
 // ── Añadir carta a mano ──
 const nueva = {};
@@ -616,33 +622,7 @@ $('m-exportar-csv').addEventListener('click', () => {
   aviso('CSV descargado: ' + (filas.length - 1) + ' líneas');
 });
 
-// ── Luz y motas del blanco (como en el prototipo, más ligero) ──
-(function motas() {
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const cA = $('atras'), cD = $('delante'), xA = cA.getContext('2d'), xD = cD.getContext('2d');
-  let W = 0, H = 0;
-  function medir() { const dpr = Math.min(2, devicePixelRatio || 1); W = cA.clientWidth; H = cA.clientHeight; for (const c of [cA, cD]) { c.width = W * dpr; c.height = H * dpr; c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); } }
-  medir(); addEventListener('resize', medir);
-  const R = (a, b) => a + Math.random() * (b - a);
-  const nuevaMota = ini => { const fin = H * R(.3, .55); return {x: R(0, W), y: ini ? R(-20, fin) : R(-30, -5), fin, vy: R(.25, .7), ang: R(0, 6.28), r: R(.7, 2), f: R(0, 6.28), front: Math.random() < .3}; };
-  const ps = Array.from({length: reduce ? 10 : 34}, () => nuevaMota(true));
-  let ultimo = 0;
-  function bucle(t) {
-    requestAnimationFrame(bucle);
-    if (t - ultimo < 33) return; ultimo = t;               // 30 fotogramas por segundo bastan y gastan menos batería
-    xA.clearRect(0, 0, W, H); xD.clearRect(0, 0, W, H);
-    for (const p of ps) {
-      if (!reduce) { p.y += p.vy; p.ang += R(-.12, .12); p.x += Math.cos(p.ang) * .35; p.f += .05; }
-      if (p.y > p.fin) Object.assign(p, nuevaMota(false));
-      const ent = Math.min(1, (p.y + 30) / 60), sal = Math.max(0, Math.min(1, (p.fin - p.y) / (p.fin * .35)));
-      const a = ent * sal * (.6 + .35 * Math.sin(p.f)), x = p.front ? xD : xA, rr = p.r * 5;
-      const g = x.createRadialGradient(p.x, p.y, 0, p.x, p.y, rr);
-      g.addColorStop(0, `rgba(255,253,245,${a})`); g.addColorStop(.3, `rgba(240,228,200,${a * .5})`); g.addColorStop(1, 'rgba(230,215,185,0)');
-      x.fillStyle = g; x.beginPath(); x.arc(p.x, p.y, rr, 0, 6.29); x.fill();
-    }
-  }
-  requestAnimationFrame(bucle);
-})();
+
 
 // ── Arranque y funcionamiento sin conexión ──
 reiniciarNueva(); pintarCentro();

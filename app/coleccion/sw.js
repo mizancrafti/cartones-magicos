@@ -1,7 +1,8 @@
 // Service worker de Mi colección: la app se abre aunque no haya conexión (los datos se consultan; cambiar requiere conexión).
 // Cambia VERSION cada vez que publiques una versión nueva.
-const VERSION = 'coleccion-v15';
-const SHELL = ['./', './index.html', './coleccion.css', './coleccion.js', './manifest.webmanifest'];
+const VERSION = 'coleccion-v16';
+const SHELL = ['./', './index.html', './santuario.css', './santuario.js', './coleccion.css', './coleccion.js', './manifest.webmanifest'];
+// los sonidos y los iconos se guardan la primera vez que se usan
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

@@ -10,15 +10,25 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cartones Mágicos">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Mi colección · Los Cartones Mágicos</title>
+<title>Los Cartones Mágicos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="santuario.css">
 <link rel="stylesheet" href="coleccion.css">
 </head>
 <body>
 <div id="app">
-  <div class="fondo"></div>
+  <div class="fondo" id="fondo"></div>
   <canvas class="capa" id="atras"></canvas>
+
+  <!-- MENÚ -->
+  <section class="pantalla" id="p-menu">
+    <div class="cab"><button class="perfil" aria-label="Mi perfil">M</button><div class="marca">LOS CARTONES MÁGICOS</div><span class="hueco"></span></div>
+    <h1 class="titmenu">Mi santuario</h1>
+    <div class="centro"><label class="buscar"><img src="iconos/buscar.webp" alt="" style="width:22px;height:22px"><input id="buscar-menu" placeholder="Busca una carta" aria-label="Buscar carta" enterkeyhint="search"></label>
+    <div class="lista" id="botones"></div></div>
+    <p class="aviso-fan">Los Cartones Mágicos is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p>
+  </section>
 
   <!-- ENTRAR -->
   <section class="pantalla" id="p-entrar">
@@ -45,11 +55,10 @@
       <p class="tarjeta ok" id="r-ok" hidden>Cuenta creada. El administrador del grupo tiene que aprobarla; cuando lo haga, ya podrás entrar.</p>
     </div>
   </section>
-
   <!-- MI COLECCIÓN -->
-  <section class="pantalla" id="p-col">
-    <div class="cab"><button class="perfil" id="b-perfil" aria-label="Mi perfil">·</button><span class="hueco"></span></div>
-    <div class="tituloFila"><h1><img class="ico-tit" src="iconos/seccion-coleccion.webp" alt="">Mi colección</h1></div>
+  <section class="pantalla seccion" id="p-col" style="--rgb:236,229,214">
+    <div class="cab"><button class="perfil" aria-label="Mi perfil">·</button><span class="hueco"></span></div>
+    <div class="tituloFila"><h1><img class="ico-tit" src="iconos/seccion-col.webp" alt="">Mi colección</h1><a class="volver" href="#menu"><img src="iconos/volver.webp" alt="" style="width:27px;height:27px"> Santuario</a></div>
     <label class="buscar"><img class="ico" src="iconos/buscar.webp" alt=""><input id="filtro" placeholder="Busca en tu colección" aria-label="Buscar en tu colección"></label>
     <div class="pestanas" id="vista" role="tablist">
       <button role="tab" data-v="carpeta" class="sel"><img src="iconos/carpeta.webp" alt="">Carpeta</button><button role="tab" data-v="bulk"><img src="iconos/bulk.webp" alt="">Bulk</button><button role="tab" data-v="todo"><img src="iconos/coleccion.webp" alt="">Todo</button>
@@ -75,9 +84,10 @@
     <div class="vacio" id="vacio" hidden>Aún no tienes cartas.<br>Toca <b>Añadir carta</b> para empezar.</div>
     <button class="fab" id="b-anadir"><img src="iconos/anadir.webp" alt="">Añadir carta</button>
   </section>
-
+  <div id="pantallas-secciones"></div>
   <canvas class="capa" id="delante"></canvas>
-
+  <canvas id="velo"></canvas>
+  <button id="sonido" aria-label="Sonido"></button>
   <!-- MENÚ DEL USUARIO -->
   <div class="menu" id="menu" hidden>
     <p id="m-nombre"></p>
@@ -88,7 +98,7 @@
   </div>
 
   <!-- AÑADIR CARTA -->
-  <div class="velo" id="velo" hidden></div>
+  <div class="velo" id="velo-hoja" hidden></div>
   <div class="hoja" id="h-anadir" hidden>
     <div class="asa"></div>
     <h2>Añadir cartas</h2>
@@ -165,6 +175,8 @@
 
   <div class="aviso-toast" id="toast" hidden><span id="toast-texto"></span><button id="toast-deshacer" hidden><img src="iconos/deshacer.webp" alt="">Deshacer</button></div>
 </div>
+
+<script src="santuario.js"></script>
 <script src="coleccion.js"></script>
 </body>
 </html>

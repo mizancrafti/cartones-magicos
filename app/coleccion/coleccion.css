@@ -2,25 +2,11 @@
 [hidden]{display:none!important}
 :root{--rgb:236,229,214;--oro:#d6b46e;--tinta:#ece4d6;--suave:#a99a85;--panel:rgba(21,17,13,.9);--linea:#2c241c}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:#050403;color:var(--tinta);font-family:Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
-#app{position:relative;width:100%;max-width:520px;height:100%;min-height:100dvh;margin:0 auto;overflow:hidden}
-.fondo{position:absolute;inset:0;background:radial-gradient(ellipse at 50% -8%,rgba(245,240,228,.22),transparent 62%),#0b0b0c}
-canvas.capa{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#atras{z-index:1}#delante{z-index:5}
-.pantalla{position:absolute;inset:0;z-index:2;display:none;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top) + 22px) 20px calc(env(safe-area-inset-bottom) + 84px);overflow-y:auto;overscroll-behavior:contain}
-.pantalla.activa{display:flex}
-.cab{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
 .hueco{width:44px;flex:none}
-.marca{flex:1;text-align:center;white-space:nowrap;font-family:Cinzel,serif;font-weight:700;font-size:11.5px;letter-spacing:1.6px;color:var(--oro)}
-.perfil{position:relative;isolation:isolate;width:44px;height:44px;border-radius:22px;border:1px solid #3a2f24;background:rgba(23,19,15,.85);color:var(--oro);font-family:Cinzel,serif;font-size:16px}
-.perfil::after{content:"";position:absolute;inset:0;border-radius:50%;z-index:-1;box-shadow:0 0 16px 2px rgba(214,180,110,.3)}
-@keyframes vela{0%{box-shadow:0 0 14px 1px rgba(214,180,110,.26)}9%{box-shadow:0 0 20px 3px rgba(214,180,110,.38)}17%{box-shadow:0 0 12px 1px rgba(214,180,110,.22)}31%{box-shadow:0 0 18px 2px rgba(214,180,110,.34)}52%{box-shadow:0 0 22px 4px rgba(214,180,110,.42)}61%{box-shadow:0 0 13px 1px rgba(214,180,110,.24)}74%{box-shadow:0 0 19px 3px rgba(214,180,110,.36)}86%{box-shadow:0 0 11px 1px rgba(214,180,110,.2)}100%{box-shadow:0 0 14px 1px rgba(214,180,110,.26)}}
-h1{margin:0;font-family:Cinzel,serif;font-weight:500;font-size:26px;line-height:1.15;color:rgb(var(--rgb));text-shadow:0 0 22px rgba(var(--rgb),.35)}
 h2{margin:0;font-family:Cinzel,serif;font-weight:500;font-size:20px;color:#f1e6cf}
 .sub{margin:0;font-size:13.5px;color:var(--suave)}
-.centro{margin:auto 0;display:flex;flex-direction:column;gap:18px}
 .tarjeta{padding:18px;border-radius:14px;background:var(--panel);border:1px solid var(--linea)}
 .formu{display:flex;flex-direction:column;gap:14px}
 .formu label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--suave)}
@@ -156,3 +142,9 @@ textarea{width:100%;padding:10px 12px;border-radius:10px;background:rgba(10,8,6,
 .enlace{background:none;border:0;color:var(--oro);font-size:14px;padding:6px;text-decoration:underline;text-underline-offset:3px}
 .tarjeta.ok{margin:0;color:#cfe8c8;line-height:1.5}
 @media (max-height:840px){.pentagono{transform:scale(.9);margin:-12px auto}.tipo{height:54px}}
+
+/* Mi colección dentro del santuario: sitio para el botón de añadir y sin desplazamiento si todo cabe */
+#p-col{gap:12px;padding-bottom:calc(env(safe-area-inset-bottom) + 84px)}
+#p-entrar .centro{padding-bottom:0}
+.enlace-boton{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.aviso-fan{margin:8px 0 0;font-size:10px;line-height:1.4;color:#6d6253;text-align:center}
