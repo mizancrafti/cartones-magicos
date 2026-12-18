@@ -16,6 +16,7 @@ Saber qué cartas tiene cada uno, cuántas, dónde están (mazo, carpeta, caja, 
 - Uso privado del grupo, sin cobrar (normas de Scryfall y política de contenido de fans de Wizards).
 - PWA en web (HTML + JS), aprovechando el código de Marcos. Una sola app para Android, iPhone y PC.
 - Servidor propio del equipo. Publicada con túnel de Cloudflare en un subdominio de `soroban.sarl` (o el raíz).
+- **Apps de pruebas (propuesta de Izan, 18/12/2026):** una por persona, en su subdominio (`miguel.soroban.sarl`, `marcos.soroban.sarl`), desde su rama `pruebas/<persona>` y con su propio PocketBase. La oficial, desde `main`, en el dominio principal. Instrucciones en `deploy/pruebas/README.md` (rama `pruebas/miguel`, hasta que entre en `main`).
 - Entrada con Cloudflare Access (correo + código), gratis hasta 50 usuarios.
 - Sin conexión: de momento solo consultar; editar requiere conexión.
 - El servidor descargará cada día los datos masivos de Scryfall.

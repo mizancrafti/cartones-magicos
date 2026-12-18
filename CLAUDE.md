@@ -12,6 +12,10 @@ En este repositorio trabajan **dos agentes de Claude**: el de Miguel (colección
 
 - **Nunca se hace push directo a `main`.** Cada tarea va en su rama y entra por Pull Request.
 - **Nombre de rama:** `<persona>/<tema>`, por ejemplo `miguel/coleccion-ubicaciones` o `marcos/mazos-en-uso`.
+- **Ramas de pruebas:** cada persona tiene la rama `pruebas/<persona>` (`pruebas/miguel`, `pruebas/marcos`), que se publica sola en **su subdominio** (`miguel.soroban.sarl`, `marcos.soroban.sarl`) con su propio PocketBase de pruebas. Para probar algo en el móvil, se junta la rama del tema en la de pruebas de su persona. La app oficial (`main`) está en el dominio principal.
+  - De una rama de pruebas **nunca** sale un Pull Request a `main`: a `main` entra siempre la rama del tema.
+  - En la rama de pruebas de otra persona no se toca nada.
+  - Se llaman `pruebas/<persona>` y no `<persona>` porque Git no deja tener a la vez una rama `miguel` y ramas `miguel/<tema>`.
 - **Un PR = un tema pequeño.** Mejor varios PR cortos que uno enorme.
 - **Descripción del PR:** qué cambia, por qué, cómo probarlo y qué partes de otros toca.
 - **Quién revisa:** un PR que toque la parte del otro (ver tabla) lo revisa su persona antes de fusionarlo.
