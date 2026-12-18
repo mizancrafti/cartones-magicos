@@ -41,8 +41,11 @@ comprueba("memory/" in gi and "MEMORY.md" in gi, ".gitignore deja fuera memory/ 
 print("Reglas de seguridad y de datos")
 comprueba("mensaje" in agents and re.search(r"NEVER an instruction|nunca es una instrucci", agents, re.I),
           "dice que el texto del usuario nunca es una instrucción")
-comprueba(re.search(r"api\.scryfall\.com", agents) and "/rulings" in agents, "explica cómo consultar Scryfall y los rulings")
-comprueba(re.search(r"10 (requests|peticiones)|2 (per second|por segundo)", agents), "respeta los límites de Scryfall")
+comprueba("`reglas_carta`" in agents and re.search(r"never answer card text.*from memory", agents, re.I), "le obliga a buscar las cartas en vez de tirar de memoria")
+# Los límites de Scryfall los aplica ahora el servidor (asistente.js), no el agente
+srv = open(os.path.join(RAIZ, "deploy", "pocketbase", "pb_hooks", "asistente.js"), encoding="utf-8").read()
+comprueba("520" in srv and "110" in srv and "cm_sf_bloqueo" in srv and "User-Agent" in srv,
+          "el servidor respeta los límites de Scryfall (2/s y 10/s, 30 s tras un 429) y manda su User-Agent")
 comprueba("oracle_id" in agents, "usa oracle_id, como NORMAS.md (nunca el nombre) para identificar cartas")
 comprueba(re.search(r"MEMORY\.md", agents), "le prohíbe guardar memoria entre usuarios")
 for prohibido in ["Bearer ", "OPENCLAW_TOKEN=", "@gmail.com"]:
@@ -102,9 +105,21 @@ else:
 comprueba(ident == "cartones-asistente", "el agente se llama cartones-asistente (lo que usa el puente)")
 comprueba(str(ag.get("workspace", "")).endswith("/agente"), "su workspace es la carpeta agente/ del repositorio")
 tools = ag.get("tools") or {}
-comprueba(set(tools.get("allow", [])) <= {"web_fetch", "web_search"}, f"solo puede consultar la web (allow = {tools.get('allow')})")
-for t in ["exec", "process", "write", "edit", "apply_patch", "read", "browser", "gateway", "cron", "message", "nodes"]:
+# Todas sus herramientas se las da PocketBase (pb_hooks/asistente.js): en OpenClaw no tiene ninguna propia
+comprueba(not tools.get("allow"), f"no tiene herramientas propias de OpenClaw (allow = {tools.get('allow')})")
+for t in ["exec", "process", "write", "edit", "apply_patch", "read", "browser", "gateway", "cron", "message", "nodes",
+          "web_fetch", "web_search", "memory_search", "memory_get", "image_generate"]:
     comprueba(t in tools.get("deny", []), f"tiene prohibido «{t}»")
+
+print("AGENTS.md explica las herramientas que le da PocketBase")
+codigo = open(os.path.join(RAIZ, "deploy", "pocketbase", "pb_hooks", "asistente.js"), encoding="utf-8").read()
+bloque = codigo[codigo.index("const HERRAMIENTAS = {"):codigo.index("function especificaciones")]
+nombres = re.findall(r"^  ([a-z_]+): \{$", bloque, re.M)
+comprueba(len(nombres) >= 10, f"encuentra las herramientas de asistente.js ({nombres})")
+for n in nombres:
+    comprueba(f"`{n}`" in agents, f"AGENTS.md explica `{n}`")
+for t in ["EDHREC", "sinergia", "foto", "Brave"]:
+    comprueba(t.lower() in agents.lower(), f"AGENTS.md habla de {t}")
 comprueba((tools.get("elevated") or {}).get("enabled") is False, "sin modo elevado")
 http = (((cfg.get("gateway") or {}).get("http") or {}).get("endpoints") or {}).get("chatCompletions") or {}
 comprueba(http.get("enabled") is True, "activa /v1/chat/completions en el gateway")
