@@ -77,7 +77,9 @@
   <div class="velo" id="velo" hidden></div>
   <div class="hoja" id="h-anadir" hidden>
     <div class="asa"></div>
-    <h2>Añadir carta</h2>
+    <h2>Añadir cartas</h2>
+    <div class="pestanas" id="a-modo" role="tablist"><button role="tab" data-v="una" class="sel"><img src="iconos/anadir.webp" alt="">Una carta</button><button role="tab" data-v="lista"><img src="iconos/importar.webp" alt="">Pegar una lista</button></div>
+    <div id="a-una">
     <label class="buscar"><img class="ico" src="iconos/buscar.webp" alt=""><input id="a-nombre" placeholder="Nombre en español o inglés" autocomplete="off" aria-label="Nombre de la carta"></label>
     <ul class="sugerencias" id="a-sug"></ul>
     <div id="a-paso2" hidden>
@@ -99,6 +101,24 @@
       <p class="etq">Cuántas</p>
       <div class="cantidad"><button type="button" id="a-menos" aria-label="Una menos"><img src="iconos/menos.webp" alt=""></button><span id="a-cant">1</span><button type="button" id="a-mas" aria-label="Una más"><img src="iconos/anadir.webp" alt=""></button></div>
       <button class="principal" id="a-guardar">Añadir</button>
+    </div>
+    </div>
+    <!-- Pegar una lista: la de un mazo exportado de Moxfield o ManaBox, o escrita a mano -->
+    <div id="a-lista" hidden>
+      <p class="sub">Pega la lista tal cual la exporta Moxfield o ManaBox, o escríbela tú: una carta por línea, por ejemplo <b>1 Sol Ring (CMM) 410 *F*</b> o <b>4 Bosque</b>.</p>
+      <textarea id="l-texto" rows="7" placeholder="1 Sol Ring (CMM) 410&#10;1 Arcane Signet (M3C) 283 *F*&#10;1 Anillo solar" aria-label="Lista de cartas"></textarea>
+      <button class="secundario" id="l-leer" type="button">Leer la lista</button>
+      <div id="l-paso2" hidden>
+        <p class="etq" id="l-resumen"></p>
+        <ul class="leidas" id="l-leidas"></ul>
+        <p class="etq">Idioma de estas cartas</p>
+        <div class="chips" id="l-lang"></div>
+        <p class="etq">Estado</p>
+        <div class="chips" id="l-est"></div>
+        <p class="etq">Dónde las guardas</p>
+        <select id="l-ubi" aria-label="Ubicación"></select>
+        <button class="principal" id="l-guardar">Añadir</button>
+      </div>
     </div>
   </div>
 

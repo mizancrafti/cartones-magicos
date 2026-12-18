@@ -274,6 +274,7 @@ const nueva = {};
 function reiniciarNueva() { Object.assign(nueva, {nombre: null, nombreEs: '', prints: [], print: null, lang: 'es', fin: 'nonfoil', est: 'undecided', cant: 1}); }
 $('b-anadir').addEventListener('click', () => {
   reiniciarNueva(); $('a-nombre').value = ''; $('a-sug').innerHTML = ''; $('a-paso2').hidden = true; $('a-ubi-form').hidden = true;
+  $('a-modo').firstElementChild.click();
   abrirHoja('h-anadir'); setTimeout(() => $('a-nombre').focus(), 50);
 });
 let tSug = 0, nSug = 0;
@@ -361,6 +362,95 @@ $('a-guardar').addEventListener('click', async () => {
     pintar(); cerrarHojas(); aviso(`Añadida: ${nombreDe(cacheCartas[id], datos)}${nueva.cant > 1 ? ' ×' + nueva.cant : ''}`);
   } catch (err) { aviso('No se ha podido añadir: ' + err.message); }
   $('a-guardar').disabled = false;
+});
+
+// ── Pegar una lista (la exportación de Moxfield o ManaBox, o escrita a mano) ──
+$('a-modo').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  [...$('a-modo').children].forEach(x => x.classList.toggle('sel', x === b));
+  $('a-una').hidden = b.dataset.v !== 'una'; $('a-lista').hidden = b.dataset.v !== 'lista';
+});
+const lista = {lineas: [], lang: 'es', est: 'undecided'};
+// "1 Sol Ring (CMM) 410 *F*", "4x Forest", "Anillo solar"... Se saltan las líneas de título ("Commander", "Sideboard:", etc.)
+const RE_LINEA = /^(?:(\d+)\s*x?\s+)?(.+?)(?:\s+\(([A-Za-z0-9]{2,6})\)(?:\s+([^\s*]+))?)?((?:\s+\*[A-Za-z]+\*)*)\s*$/;
+const TITULOS = /^(commander|comandante|deck|mazo|sideboard|banquillo|maybeboard|companion|compañero|about|name .*|creatures?|criaturas?|lands?|tierras?)\s*:?\s*$/i;
+function leerLineas(texto) {
+  const out = [];
+  for (let l of texto.split(/\r?\n/)) {
+    l = l.replace(/\s+#.*$/, '').trim();
+    if (!l || l.startsWith('//') || l.endsWith(':') || TITULOS.test(l)) continue;
+    const m = l.match(RE_LINEA); if (!m) continue;
+    const marcas = (m[5] || '').toUpperCase();
+    out.push({texto: l, cant: Math.max(1, Math.min(99, +(m[1] || 1))), nombre: m[2].trim(), set: m[3] ? m[3].toLowerCase() : '', num: m[4] || '',
+      fin: marcas.includes('*E*') ? 'etched' : marcas.includes('*F*') ? 'foil' : 'nonfoil', carta: null});
+  }
+  return out;
+}
+$('l-leer').addEventListener('click', async () => {
+  const ls = leerLineas($('l-texto').value);
+  if (!ls.length) return aviso('No encuentro ninguna carta en la lista');
+  $('l-leer').disabled = true; $('l-leer').textContent = 'Buscando ' + ls.length + ' cartas…';
+  try {
+    // 1) De golpe, de 75 en 75: por edición y número si los trae; si no, por nombre en inglés
+    for (let i = 0; i < ls.length; i += 75) {
+      const trozo = ls.slice(i, i + 75);
+      const j = await sf('/cards/collection', {body: JSON.stringify({identifiers: trozo.map(x => x.set && x.num ? {set: x.set, collector_number: x.num} : {name: x.nombre})})});
+      for (const c of (j && j.data) || []) {
+        const nombres = [c.name, ...(c.card_faces || []).map(f => f.name)].map(norm);
+        for (const x of trozo) if (!x.carta && (x.set && x.num ? x.set === c.set && x.num === c.collector_number : nombres.includes(norm(x.nombre)))) x.carta = c;
+      }
+    }
+    // 2) Las que no aparecen: puede que estén en español
+    for (const x of ls.filter(x => !x.carta)) {
+      const j = await sf('/cards/search?include_multilingual=true&unique=prints&q=' + encodeURIComponent(x.nombre + ' lang:es')).catch(() => null);
+      const c = ((j && j.data) || []).find(c => norm(c.printed_name || ((c.card_faces || [])[0] || {}).printed_name) === norm(x.nombre));
+      if (c) { x.carta = c; x.nombreEs = c.printed_name || ''; }
+    }
+    lista.lineas = ls; pintarLista();
+  } catch (err) { aviso('No se ha podido leer: ' + err.message); }
+  $('l-leer').disabled = false; $('l-leer').textContent = 'Leer la lista';
+});
+function pintarLista() {
+  const bien = lista.lineas.filter(x => x.carta), mal = lista.lineas.filter(x => !x.carta);
+  const total = bien.reduce((n, x) => n + x.cant, 0);
+  $('l-resumen').textContent = `${total} ${total === 1 ? 'carta' : 'cartas'} reconocidas` + (mal.length ? ` · ${mal.length} sin reconocer` : '');
+  const tengo = o => copias.filter(c => c.oracle_id === o && !borrando.has(c.id)).length;
+  $('l-leidas').innerHTML = [...mal, ...bien].map(x => {
+    if (!x.carta) return `<li class="mal"><span class="cant">${x.cant}</span><span class="nom">${esc(x.texto)}<small> · no la encuentro</small></span></li>`;
+    const c = x.carta, o = c.oracle_id || ((c.card_faces || [])[0] || {}).oracle_id, ya = tengo(o);
+    return `<li><span class="cant">${x.cant}</span><span class="nom">${esc(x.nombreEs || c.printed_name || c.name)} <small>${esc((c.set || '').toUpperCase())} #${esc(c.collector_number)}${x.fin !== 'nonfoil' ? ' · ' + esc(ACABADO[x.fin]) : ''}</small></span>${ya ? `<span class="ya">ya tienes ${ya}</span>` : ''}</li>`;
+  }).join('');
+  chips('l-lang', {es: 'Español', en: 'Inglés'}, lista.lang); chips('l-est', ESTADO, lista.est);
+  $('l-ubi').innerHTML = '<option value="">Sin ubicación</option>' + ubicaciones.map(u => `<option value="${esc(u.id)}">${esc(TIPO_UBI[u.kind])} · ${esc(u.name)}</option>`).join('');
+  $('l-guardar').textContent = `Añadir ${total} ${total === 1 ? 'carta' : 'cartas'}`; $('l-guardar').disabled = !total;
+  $('l-paso2').hidden = false;
+}
+$('l-lang').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { lista.lang = b.dataset.v; chips('l-lang', {es: 'Español', en: 'Inglés'}, lista.lang); } });
+$('l-est').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { lista.est = b.dataset.v; chips('l-est', ESTADO, lista.est); } });
+$('l-guardar').addEventListener('click', async () => {
+  const bien = lista.lineas.filter(x => x.carta), total = bien.reduce((n, x) => n + x.cant, 0), ubi = $('l-ubi').value;
+  let hechas = 0; $('l-guardar').disabled = true;
+  try {
+    for (const x of bien) {
+      let c = x.carta;
+      // la impresión en el idioma elegido, si Scryfall la tiene
+      if (c.lang !== lista.lang) {
+        const j = await sf(`/cards/${encodeURIComponent(c.set)}/${encodeURIComponent(c.collector_number)}/${lista.lang}`).catch(() => null);
+        if (j && j.id) c = j;
+      }
+      const d = resumirCarta(c); cacheCartas[c.id] = d;
+      const fin = (d.fin || []).includes(x.fin) ? x.fin : (d.fin || ['nonfoil'])[0];
+      const datos = {owner: sesion.user.id, scryfall_id: c.id, oracle_id: d.o, lang: lista.lang, finish: fin, status: lista.est, location_id: ubi,
+        name_en: x.carta.name, name_es: lista.lang === 'es' ? (d.pn || x.nombreEs || '') : ''};
+      for (let i = 0; i < x.cant; i++) {
+        copias.unshift(await api('POST', 'collections/copies/records', datos));
+        $('l-guardar').textContent = `Añadiendo ${++hechas} de ${total}…`;
+      }
+    }
+    guardarCache(); pintar(); cerrarHojas(); aviso(`Añadidas ${hechas} cartas`);
+    $('l-texto').value = ''; $('l-paso2').hidden = true; lista.lineas = [];
+  } catch (err) { pintar(); aviso(`Se han añadido ${hechas}; ha fallado una: ${err.message}`); $('l-guardar').textContent = 'Reintentar'; }
+  $('l-guardar').disabled = false;
 });
 
 // ── Luz y motas del blanco (como en el prototipo, más ligero) ──

@@ -126,3 +126,14 @@ input:focus,select:focus{outline:2px solid rgba(var(--rgb),.5);outline-offset:1p
 .carta .mazo-ico,.carta .candado{width:28px;height:28px;padding:3px;border-radius:14px;background:rgba(14,11,9,.92);border:1px solid rgba(214,180,110,.5)}
 .carta .mazo-ico img,.carta .candado img{width:100%;height:100%}
 .tituloFila h1{display:flex;align-items:center;gap:8px}.ico-tit{width:42px;height:42px;flex:none;object-fit:contain}
+
+/* Pegar una lista */
+textarea{width:100%;padding:10px 12px;border-radius:10px;background:rgba(10,8,6,.85);border:1px solid #3a2f24;font:14px/1.45 Inter,system-ui,sans-serif;color:inherit;resize:vertical}
+.leidas{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;max-height:240px;overflow-y:auto}
+.leidas li{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:rgba(21,17,13,.9);font-size:13.5px}
+.leidas .cant{min-width:26px;color:var(--oro);font-weight:600}
+.leidas .nom{flex:1}
+.leidas small{color:var(--suave)}
+.leidas li.mal{background:rgba(90,31,21,.35);color:#ffb4a3}
+.leidas .ya{font-size:11.5px;color:#9cc4f0;white-space:nowrap}
+#h-anadir .pestanas{margin-bottom:2px}
