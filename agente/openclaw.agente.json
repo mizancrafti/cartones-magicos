@@ -12,8 +12,9 @@
         "name": "Asistente de Los Cartones Mágicos",
         "workspace": "~/git/cartones-izan/agente",
         "tools": {
-          "allow": ["web_fetch", "web_search"],
-          "deny": ["exec", "process", "read", "write", "edit", "apply_patch", "browser", "canvas", "nodes", "cron", "gateway", "message", "sessions_send", "sessions_spawn", "memory_search", "memory_get"],
+          "deny": ["exec", "process", "read", "write", "edit", "apply_patch", "browser", "canvas", "nodes", "cron", "gateway", "message",
+                   "sessions_list", "sessions_history", "sessions_send", "sessions_spawn", "memory_search", "memory_get",
+                   "web_fetch", "web_search", "image_generate"],
           "elevated": { "enabled": false }
         }
       }
