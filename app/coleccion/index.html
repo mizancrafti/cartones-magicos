@@ -78,7 +78,7 @@
   <div class="hoja" id="h-anadir" hidden>
     <div class="asa"></div>
     <h2>Añadir cartas</h2>
-    <div class="pestanas" id="a-modo" role="tablist"><button role="tab" data-v="una" class="sel"><img src="iconos/anadir.webp" alt="">Una carta</button><button role="tab" data-v="lista"><img src="iconos/importar.webp" alt="">Pegar una lista</button></div>
+    <div class="pestanas" id="a-modo" role="tablist"><button role="tab" data-v="una" class="sel"><img src="iconos/anadir.webp" alt="">Una carta</button><button role="tab" data-v="lista"><img src="iconos/importar.webp" alt="">Lista</button><button role="tab" data-v="manabox"><img src="iconos/bulk.webp" alt="">ManaBox</button></div>
     <div id="a-una">
     <label class="buscar"><img class="ico" src="iconos/buscar.webp" alt=""><input id="a-nombre" placeholder="Nombre en español o inglés" autocomplete="off" aria-label="Nombre de la carta"></label>
     <ul class="sugerencias" id="a-sug"></ul>
@@ -104,6 +104,25 @@
     </div>
     </div>
     <!-- Pegar una lista: la de un mazo exportado de Moxfield o ManaBox, o escrita a mano -->
+    <!-- Importar el archivo CSV que exporta ManaBox -->
+    <div id="a-manabox" hidden>
+      <p class="sub">En ManaBox, exporta tu colección como archivo CSV y elígelo aquí. Se respeta todo lo que guardaste allí: edición, idioma, foil y conservación.</p>
+      <label class="secundario archivo"><img src="iconos/importar.webp" alt="">Elegir el archivo de ManaBox<input type="file" id="m-archivo" accept=".csv,text/csv" hidden></label>
+      <div id="m-paso2" hidden>
+        <p class="etq" id="m-resumen"></p>
+        <p class="sub" id="m-aviso"></p>
+        <p class="etq">Estado</p>
+        <div class="chips" id="m-est"></div>
+        <p class="etq">Dónde las guardas</p>
+        <div class="chips" id="m-modo"></div>
+        <div id="m-uno"><select id="m-ubi" aria-label="Ubicación"></select></div>
+        <div id="m-reparto" hidden>
+          <p class="sub" id="m-caras"></p><select id="m-ubi-caras" aria-label="Ubicación de las de 1 € o más"></select>
+          <p class="sub" id="m-baratas"></p><select id="m-ubi-baratas" aria-label="Ubicación de las de menos de 1 €"></select>
+        </div>
+        <button class="principal" id="m-importar">Importar</button>
+      </div>
+    </div>
     <div id="a-lista" hidden>
       <p class="sub">Pega la lista tal cual la exporta Moxfield o ManaBox, o escríbela tú: una carta por línea, por ejemplo <b>1 Sol Ring (CMM) 410 *F*</b> o <b>4 Bosque</b>.</p>
       <textarea id="l-texto" rows="7" placeholder="1 Sol Ring (CMM) 410&#10;1 Arcane Signet (M3C) 283 *F*&#10;1 Anillo solar" aria-label="Lista de cartas"></textarea>

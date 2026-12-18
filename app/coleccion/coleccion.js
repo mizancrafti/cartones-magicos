@@ -53,7 +53,7 @@ async function sf(ruta, opciones = {}) {
 // Datos de cada impresión, guardados 24 h en el móvil (Scryfall pide guardar al menos 24 h)
 const DIA = 864e5;
 let cacheCartas = {};
-const CACHE_V = 2;   // súbelo si cambia lo que se guarda de cada carta
+const CACHE_V = 3;   // súbelo si cambia lo que se guarda de cada carta
 try { cacheCartas = JSON.parse(localStorage.getItem('cm_cartas') || '{}'); } catch (e) {}
 for (const k in cacheCartas) if (cacheCartas[k].v !== CACHE_V) delete cacheCartas[k];
 function resumirCarta(c) {
@@ -65,7 +65,8 @@ function resumirCarta(c) {
     te: cara.type_line || c.type_line || '',                       // tipo en inglés, para ordenar
     col: c.colors || cara.colors || [], ci: c.color_identity || [], cmc: c.cmc || 0, pm: c.produced_mana || [],
     tx: c.printed_text || cara.printed_text || c.oracle_text || cara.oracle_text || '',
-    img: img.normal || '', mini: img.small || img.normal || '', fin: c.finishes || ['nonfoil']};
+    img: img.normal || '', mini: img.small || img.normal || '', fin: c.finishes || ['nonfoil'],
+    eur: c.prices && c.prices.eur != null ? +c.prices.eur : (c.prices && c.prices.eur_foil != null ? +c.prices.eur_foil : null)};
 }
 function guardarCache() { try { localStorage.setItem('cm_cartas', JSON.stringify(cacheCartas)); } catch (e) {} }
 async function datosDe(ids) {
@@ -368,7 +369,7 @@ $('a-guardar').addEventListener('click', async () => {
 $('a-modo').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   [...$('a-modo').children].forEach(x => x.classList.toggle('sel', x === b));
-  $('a-una').hidden = b.dataset.v !== 'una'; $('a-lista').hidden = b.dataset.v !== 'lista';
+  $('a-una').hidden = b.dataset.v !== 'una'; $('a-lista').hidden = b.dataset.v !== 'lista'; $('a-manabox').hidden = b.dataset.v !== 'manabox';
 });
 const lista = {lineas: [], lang: 'es', est: 'undecided'};
 // "1 Sol Ring (CMM) 410 *F*", "4x Forest", "Anillo solar"... Se saltan las líneas de título ("Commander", "Sideboard:", etc.)
@@ -452,6 +453,90 @@ $('l-guardar').addEventListener('click', async () => {
   } catch (err) { pintar(); aviso(`Se han añadido ${hechas}; ha fallado una: ${err.message}`); $('l-guardar').textContent = 'Reintentar'; }
   $('l-guardar').disabled = false;
 });
+
+// ── Importar ManaBox (archivo CSV con el Scryfall ID de cada carta) ──
+function leerCSV(texto) {   // CSV sencillo con comillas
+  const filas = []; let fila = [], campo = '', comillas = false;
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+    if (comillas) { if (c === '"') { if (texto[i + 1] === '"') { campo += '"'; i++; } else comillas = false; } else campo += c; }
+    else if (c === '"') comillas = true;
+    else if (c === ',') { fila.push(campo); campo = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && texto[i + 1] === '\n') i++; fila.push(campo); filas.push(fila); fila = []; campo = ''; }
+    else campo += c;
+  }
+  if (campo || fila.length) { fila.push(campo); filas.push(fila); }
+  const cab = (filas.shift() || []).map(x => x.trim());
+  return filas.filter(f => f.length > 1).map(f => Object.fromEntries(cab.map((k, j) => [k, (f[j] || '').trim()])));
+}
+const IDIOMA_MB = {zh_CN: 'zhs', zh_TW: 'zht'};
+const mb = {filas: [], est: 'undecided', modo: 'reparto'};
+$('m-archivo').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return; mb.pendientes = null;
+  const filas = leerCSV(await f.text()).filter(x => x['Scryfall ID']);
+  if (!filas.length) return aviso('Este archivo no parece una exportación de ManaBox');
+  const proxies = filas.filter(x => x['Proxy'] === 'true').length;
+  mb.filas = filas.filter(x => x['Proxy'] !== 'true');
+  $('m-paso2').hidden = false; $('m-resumen').textContent = 'Leyendo las cartas en Scryfall…'; $('m-importar').disabled = true;
+  try {
+    await datosDe(mb.filas.map(x => x['Scryfall ID']));   // también deja guardados nombres e imágenes en el móvil
+    // precio actual (de Cardmarket, vía Scryfall) para repartir carpeta / bulk; si no lo hay, el que guardó ManaBox
+    for (const x of mb.filas) {
+      const d = cacheCartas[x['Scryfall ID']];
+      x.precio = d && d.eur != null ? d.eur : parseFloat(x['Purchase price']) || 0;
+      x.foil = x['Foil'] === 'foil' ? 'foil' : x['Foil'] === 'etched' ? 'etched' : 'nonfoil';
+      x.cant = Math.max(1, parseInt(x['Quantity']) || 1);
+    }
+  } catch (err) { $('m-resumen').textContent = 'No se ha podido leer: ' + err.message; return; }
+  const total = mb.filas.reduce((n, x) => n + x.cant, 0), sinDatos = mb.filas.filter(x => !cacheCartas[x['Scryfall ID']]).length;
+  const ids = new Set(mb.filas.map(x => x['Scryfall ID'])), ya = copias.filter(c => ids.has(c.scryfall_id)).length;
+  $('m-resumen').textContent = `${total.toLocaleString('es')} cartas · ${new Set(mb.filas.map(x => x['Name'])).size.toLocaleString('es')} distintas`;
+  $('m-aviso').textContent = [proxies ? `${proxies} proxies que no se importan.` : '', sinDatos ? `${sinDatos} que Scryfall no reconoce y no se importan.` : '',
+    ya ? `Ojo: ya tienes ${ya} copias de estas cartas en tu colección; si importas, se suman.` : ''].filter(Boolean).join(' ');
+  pintarMB();
+});
+function pintarMB() {
+  const caras = mb.filas.filter(x => x.precio >= 1).reduce((n, x) => n + x.cant, 0), baratas = mb.filas.filter(x => x.precio < 1).reduce((n, x) => n + x.cant, 0);
+  chips('m-est', ESTADO, mb.est); chips('m-modo', {reparto: 'Repartir por precio', uno: 'Todas al mismo sitio'}, mb.modo);
+  $('m-uno').hidden = mb.modo !== 'uno'; $('m-reparto').hidden = mb.modo !== 'reparto';
+  $('m-caras').textContent = `Las de 1 € o más (${caras}):`; $('m-baratas').textContent = `Las de menos de 1 € (${baratas}):`;
+  const ops = sel => '<option value="">Sin ubicación</option>' + ubicaciones.map(u => `<option value="${esc(u.id)}"${u.id === sel ? ' selected' : ''}>${esc(TIPO_UBI[u.kind])} · ${esc(u.name)}</option>`).join('');
+  const carpeta = (ubicaciones.find(u => u.kind === 'binder') || {}).id, bulk = (ubicaciones.find(u => u.kind === 'bulk' || u.kind === 'box') || {}).id;
+  $('m-ubi').innerHTML = ops($('m-ubi').value); $('m-ubi-caras').innerHTML = ops($('m-ubi-caras').value || carpeta); $('m-ubi-baratas').innerHTML = ops($('m-ubi-baratas').value || bulk);
+  const total = caras + baratas; $('m-importar').textContent = `Importar ${total.toLocaleString('es')} cartas`; $('m-importar').disabled = !total;
+}
+$('m-est').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { mb.est = b.dataset.v; pintarMB(); } });
+$('m-modo').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { mb.modo = b.dataset.v; pintarMB(); } });
+$('m-importar').addEventListener('click', async () => {
+  if (mb.pendientes) return importarLotes();   // reintento: solo lo que faltaba
+  const peticiones = [];
+  for (const x of mb.filas) {
+    const d = cacheCartas[x['Scryfall ID']]; if (!d) continue;
+    const lang = IDIOMA_MB[x['Language']] || x['Language'] || 'en';
+    const ubi = mb.modo === 'uno' ? $('m-ubi').value : (x.precio >= 1 ? $('m-ubi-caras').value : $('m-ubi-baratas').value);
+    const cond = ['near_mint', 'excellent', 'good', 'light_played', 'played', 'poor'].includes(x['Condition']) ? x['Condition'] : '';
+    const body = {owner: sesion.user.id, scryfall_id: x['Scryfall ID'], oracle_id: d.o, lang: IDIOMA[lang] ? lang : 'en',
+      finish: (d.fin || []).includes(x.foil) ? x.foil : 'nonfoil', condition: cond, status: mb.est, location_id: ubi,
+      name_en: x['Name'] || d.n, name_es: lang === 'es' ? (d.pn || '') : ''};
+    for (let i = 0; i < x.cant; i++) peticiones.push({method: 'POST', url: '/api/collections/copies/records', body});
+  }
+  mb.pendientes = peticiones; mb.total = peticiones.length; mb.hechas = 0; importarLotes();
+});
+async function importarLotes() {
+  $('m-importar').disabled = true;
+  try {
+    while (mb.pendientes.length) {                              // de 100 en 100 (lotes de PocketBase)
+      const lote = mb.pendientes.slice(0, 100);
+      const r = await api('POST', 'batch', {requests: lote});
+      for (const x of r) if (x.status < 300) copias.unshift(x.body);
+      mb.pendientes = mb.pendientes.slice(lote.length); mb.hechas += lote.length;
+      $('m-importar').textContent = `Importando ${mb.hechas.toLocaleString('es')} de ${mb.total.toLocaleString('es')}…`;
+    }
+    pintar(); cerrarHojas(); aviso(`Importadas ${mb.hechas.toLocaleString('es')} cartas de ManaBox`);
+    $('m-paso2').hidden = true; $('m-archivo').value = ''; mb.filas = []; mb.pendientes = null;
+  } catch (err) { pintar(); aviso(`Importadas ${mb.hechas}; ha fallado un lote: ${err.message}`); $('m-importar').textContent = `Reintentar las ${mb.pendientes.length} que faltan`; }
+  $('m-importar').disabled = false;
+}
 
 // ── Luz y motas del blanco (como en el prototipo, más ligero) ──
 (function motas() {

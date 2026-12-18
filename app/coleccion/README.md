@@ -2,7 +2,7 @@
 
 Fase 1. Página propia dentro de `app/`, con su service worker y su manifest (alcance `/coleccion/`), para no tocar *Mis mazos*.
 
-- `coleccion.js`: entrar con la cuenta de PocketBase; ver la colección como una carpeta (colores blanco, azul, negro, rojo y verde; multicolor por número de colores; incoloras; tierras según el maná que dan; dentro, por tipo y coste); pestañas Carpeta, Bulk y Todo; pentágono de maná y tipos de carta para filtrar; añadir copias a mano; cambiar estado y ubicación de una copia; quitarla con «Deshacer»; pegar una lista (la exportación de Moxfield o ManaBox: cantidad, nombre, edición, número y *F* de foil; nombres en español o inglés) y añadirla de golpe, avisando de las que ya tienes.
+- `coleccion.js`: entrar con la cuenta de PocketBase; ver la colección como una carpeta (colores blanco, azul, negro, rojo y verde; multicolor por número de colores; incoloras; tierras según el maná que dan; dentro, por tipo y coste); pestañas Carpeta, Bulk y Todo; pentágono de maná y tipos de carta para filtrar; añadir copias a mano; cambiar estado y ubicación de una copia; quitarla con «Deshacer»; pegar una lista (la exportación de Moxfield o ManaBox: cantidad, nombre, edición, número y *F* de foil; nombres en español o inglés) y añadirla de golpe, avisando de las que ya tienes; importar el CSV de ManaBox (con su Scryfall ID, idioma, foil y conservación), repartiendo por precio entre carpeta (1 € o más) y bulk, en lotes de 100 (`/api/batch`).
 - Datos: tablas `copies` y `locations` de PocketBase (`deploy/pocketbase/pb_migrations/`), con los nombres de `docs/NORMAS.md`.
 - Scryfall: `sf()` respeta los límites de `CLAUDE.md`; los datos de cada impresión se guardan 24 h en el móvil.
 - Estilo: el del prototipo «Santuario» (sección blanca).
