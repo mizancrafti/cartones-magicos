@@ -135,6 +135,7 @@ async function entrar() {
   const nombre = u.display_name || u.name || (u.email || '').split('@')[0];
   document.querySelectorAll('.perfil').forEach(b => b.textContent = (nombre[0] || '·').toUpperCase()); $('m-nombre').textContent = nombre;
   ruta(); $('resumen').textContent = 'Cargando tu colección…';   // el santuario, o la sección de la dirección (#col…)
+  cargarImportaciones();
   try { await cargar(); } catch (e) { $('resumen').textContent = 'No se ha podido cargar: ' + e.message; }
 }
 async function cargar() {
@@ -398,8 +399,9 @@ $('a-modo').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   [...$('a-modo').children].forEach(x => x.classList.toggle('sel', x === b));
   $('a-una').hidden = b.dataset.v !== 'una'; $('a-lista').hidden = b.dataset.v !== 'lista'; $('a-manabox').hidden = b.dataset.v !== 'manabox';
+  if (b.dataset.v === 'lista') pintarOpcionesLista();
 });
-const lista = {lineas: [], lang: 'es', est: 'undecided'};
+const lista = {lang: 'es', est: 'undecided'};
 // "1 Sol Ring (CMM) 410 *F*", "4x Forest", "Anillo solar"... Se saltan las líneas de título ("Commander", "Sideboard:", etc.)
 const RE_LINEA = /^(?:(\d+)\s*x?\s+)?(.+?)(?:\s+\(([A-Za-z0-9]{2,6})\)(?:\s+([^\s*]+))?)?((?:\s+\*[A-Za-z]+\*)*)\s*$/;
 const TITULOS = /^(commander|comandante|deck|mazo|sideboard|banquillo|maybeboard|companion|compañero|about|name .*|creatures?|criaturas?|lands?|tierras?)\s*:?\s*$/i;
@@ -415,82 +417,27 @@ function leerLineas(texto) {
   }
   return out;
 }
-$('l-leer').addEventListener('click', async () => {
-  const ls = leerLineas($('l-texto').value);
-  if (!ls.length) return aviso('No encuentro ninguna carta en la lista');
-  $('l-leer').disabled = true; $('l-leer').textContent = 'Buscando ' + ls.length + ' cartas…';
-  try {
-    // 1) De golpe, de 75 en 75: por edición y número si los trae; si no, por nombre en inglés
-    for (let i = 0; i < ls.length; i += 75) {
-      const trozo = ls.slice(i, i + 75);
-      const j = await sf('/cards/collection', {body: JSON.stringify({identifiers: trozo.map(x => x.set && x.num ? {set: x.set, collector_number: x.num} : {name: x.nombre.replace(/\s+\/\s+/, ' // ')})})});
-      for (const c of (j && j.data) || []) {
-        const nombres = [c.name, ...(c.card_faces || []).map(f => f.name)].map(norm);
-        if (c.digital) continue;   // MTGO o Arena: no son cartas de papel
-        for (const x of trozo) if (!x.carta && (x.set && x.num ? x.set === c.set && x.num === c.collector_number : nombres.includes(norm(x.nombre.replace(/\s+\/\s+/, ' // '))))) x.carta = c;
-      }
-    }
-    // 1b) Las que traían edición y número pero no aparecen (o son de MTGO, que no es papel): por nombre, en inglés
-    const sinEd = ls.filter(x => !x.carta && x.set);
-    for (let i = 0; i < sinEd.length; i += 75) {
-      const trozo = sinEd.slice(i, i + 75);
-      const j = await sf('/cards/collection', {body: JSON.stringify({identifiers: trozo.map(x => ({name: x.nombre.replace(/\s+\/\s+/, ' // ')}))})});
-      for (const c of (j && j.data) || []) {
-        const nombres = [c.name, ...(c.card_faces || []).map(f => f.name)].map(norm);
-        for (const x of trozo) if (!x.carta && (nombres.includes(norm(x.nombre)) || norm(c.name) === norm(x.nombre.replace(/\s+\/\s+/, ' // ')))) { x.carta = c; x.otraEd = true; }
-      }
-    }
-    // 2) Las que no aparecen: puede que estén en español
-    for (const x of ls.filter(x => !x.carta)) {
-      const j = await sf('/cards/search?include_multilingual=true&unique=prints&q=' + encodeURIComponent(x.nombre + ' lang:es')).catch(() => null);
-      const c = ((j && j.data) || []).find(c => norm(c.printed_name || ((c.card_faces || [])[0] || {}).printed_name) === norm(x.nombre));
-      if (c) { x.carta = c; x.nombreEs = c.printed_name || ''; }
-    }
-    lista.lineas = ls; pintarLista();
-  } catch (err) { aviso('No se ha podido leer: ' + err.message); }
-  $('l-leer').disabled = false; $('l-leer').textContent = 'Leer la lista';
-});
-function pintarLista() {
-  const bien = lista.lineas.filter(x => x.carta), mal = lista.lineas.filter(x => !x.carta);
-  const total = bien.reduce((n, x) => n + x.cant, 0);
-  $('l-resumen').textContent = `${total} ${total === 1 ? 'carta' : 'cartas'} reconocidas` + (mal.length ? ` · ${mal.length} sin reconocer` : '');
-  const tengo = o => copias.filter(c => c.oracle_id === o && !borrando.has(c.id)).length;
-  $('l-leidas').innerHTML = [...mal, ...bien].map(x => {
-    if (!x.carta) return `<li class="mal"><span class="cant">${x.cant}</span><span class="nom">${esc(x.texto)}<small> · no la encuentro</small></span></li>`;
-    const c = x.carta, o = c.oracle_id || ((c.card_faces || [])[0] || {}).oracle_id, ya = tengo(o);
-    return `<li><span class="cant">${x.cant}</span><span class="nom">${esc(x.nombreEs || c.printed_name || c.name)} <small>${esc((c.set || '').toUpperCase())} #${esc(c.collector_number)}${x.fin !== 'nonfoil' ? ' · ' + esc(ACABADO[x.fin]) : ''}${x.otraEd ? ' · <span class="ya">otra edición</span>' : ''}</small></span>${ya ? `<span class="ya">ya tienes ${ya}</span>` : ''}</li>`;
-  }).join('');
+// Contar en el móvil solo sirve para el botón; las cartas las busca el servidor (pb_hooks/importar.js)
+const cartasEnLista = () => leerLineas($('l-texto').value).reduce((n, x) => n + x.cant, 0);
+function pintarOpcionesLista() {
   chips('l-lang', {es: 'Español', en: 'Inglés'}, lista.lang); chips('l-est', ESTADO, lista.est);
-  $('l-ubi').innerHTML = '<option value="">Sin ubicación</option>' + ubicaciones.map(u => `<option value="${esc(u.id)}">${esc(TIPO_UBI[u.kind])} · ${esc(u.name)}</option>`).join('');
-  $('l-guardar').textContent = `Añadir ${total} ${total === 1 ? 'carta' : 'cartas'}`; $('l-guardar').disabled = !total;
-  $('l-paso2').hidden = false;
+  const antes = $('l-ubi').value;
+  $('l-ubi').innerHTML = '<option value="">Sin ubicación</option>' + ubicaciones.map(u => `<option value="${esc(u.id)}"${u.id === antes ? ' selected' : ''}>${esc(TIPO_UBI[u.kind])} · ${esc(u.name)}</option>`).join('');
+  const n = cartasEnLista();
+  $('l-guardar').textContent = n ? `Añadir ${n.toLocaleString('es')} ${n === 1 ? 'carta' : 'cartas'}` : 'Añadir'; $('l-guardar').disabled = !n;
 }
-$('l-lang').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { lista.lang = b.dataset.v; chips('l-lang', {es: 'Español', en: 'Inglés'}, lista.lang); } });
-$('l-est').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { lista.est = b.dataset.v; chips('l-est', ESTADO, lista.est); } });
+$('l-texto').addEventListener('input', () => { clearTimeout(pintarOpcionesLista.t); pintarOpcionesLista.t = setTimeout(pintarOpcionesLista, 250); });
+$('l-lang').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { lista.lang = b.dataset.v; pintarOpcionesLista(); } });
+$('l-est').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { lista.est = b.dataset.v; pintarOpcionesLista(); } });
 $('l-guardar').addEventListener('click', async () => {
-  const bien = lista.lineas.filter(x => x.carta), total = bien.reduce((n, x) => n + x.cant, 0), ubi = $('l-ubi').value;
-  let hechas = 0; $('l-guardar').disabled = true;
+  const texto = $('l-texto').value.trim(), n = cartasEnLista();
+  if (!n) return aviso('No encuentro ninguna carta en la lista');
+  $('l-guardar').disabled = true;
   try {
-    for (const x of bien) {
-      let c = x.carta;
-      // la impresión en el idioma elegido, si Scryfall la tiene
-      if (c.lang !== lista.lang) {
-        const j = await sf(`/cards/${encodeURIComponent(c.set)}/${encodeURIComponent(c.collector_number)}/${lista.lang}`).catch(() => null);
-        if (j && j.id) c = j;
-      }
-      const d = resumirCarta(c); cacheCartas[c.id] = d;
-      const fin = (d.fin || []).includes(x.fin) ? x.fin : (d.fin || ['nonfoil'])[0];
-      const datos = {owner: sesion.user.id, scryfall_id: c.id, oracle_id: d.o, lang: lista.lang, finish: fin, status: lista.est, location_id: ubi,
-        name_en: x.carta.name, name_es: lista.lang === 'es' ? (d.pn || x.nombreEs || '') : ''};
-      for (let i = 0; i < x.cant; i++) {
-        copias.unshift(await api('POST', 'collections/copies/records', datos));
-        $('l-guardar').textContent = `Añadiendo ${++hechas} de ${total}…`;
-      }
-    }
-    guardarCache(); pintar(); cerrarHojas(); aviso(`Añadidas ${hechas} cartas`);
-    $('l-texto').value = ''; $('l-paso2').hidden = true; lista.lineas = [];
-  } catch (err) { pintar(); aviso(`Se han añadido ${hechas}; ha fallado una: ${err.message}`); $('l-guardar').textContent = 'Reintentar'; }
-  $('l-guardar').disabled = false;
+    await crearImportacion('list', texto, {lang: lista.lang, status: lista.est, location_id: $('l-ubi').value});
+    $('l-texto').value = ''; cerrarHojas(); aviso(`Lista enviada. La termina el servidor aunque cierres la app.`);
+  } catch (err) { aviso('No se ha podido enviar: ' + err.message); }
+  pintarOpcionesLista();
 });
 
 // ── Importar ManaBox (archivo CSV con el Scryfall ID de cada carta) ──
@@ -509,73 +456,104 @@ function leerCSV(texto) {   // CSV sencillo con comillas
   return filas.filter(f => f.length > 1).map(f => Object.fromEntries(cab.map((k, j) => [k, (f[j] || '').trim()])));
 }
 const IDIOMA_MB = {zh_CN: 'zhs', zh_TW: 'zht'};
-const mb = {filas: [], est: 'undecided', modo: 'reparto'};
+const mb = {texto: '', est: 'undecided', modo: 'reparto'};
 $('m-archivo').addEventListener('change', async e => {
-  const f = e.target.files[0]; if (!f) return; mb.pendientes = null;
-  const filas = leerCSV(await f.text()).filter(x => x['Scryfall ID']);
+  const f = e.target.files[0]; if (!f) return;
+  const texto = await f.text(), filas = leerCSV(texto).filter(x => x['Scryfall ID']);
   if (!filas.length) return aviso('Este archivo no parece una exportación de ManaBox');
-  const proxies = filas.filter(x => x['Proxy'] === 'true').length;
-  mb.filas = filas.filter(x => x['Proxy'] !== 'true');
-  $('m-paso2').hidden = false; $('m-resumen').textContent = 'Leyendo las cartas en Scryfall…'; $('m-importar').disabled = true;
-  try {
-    await datosDe(mb.filas.map(x => x['Scryfall ID']));   // también deja guardados nombres e imágenes en el móvil
-    // precio actual (de Cardmarket, vía Scryfall) para repartir carpeta / bulk; si no lo hay, el que guardó ManaBox
-    for (const x of mb.filas) {
-      const d = cacheCartas[x['Scryfall ID']];
-      x.precio = d && d.eur != null ? d.eur : parseFloat(x['Purchase price']) || 0;
-      x.foil = x['Foil'] === 'foil' ? 'foil' : x['Foil'] === 'etched' ? 'etched' : 'nonfoil';
-      x.cant = Math.max(1, parseInt(x['Quantity']) || 1);
-    }
-  } catch (err) { $('m-resumen').textContent = 'No se ha podido leer: ' + err.message; return; }
-  const total = mb.filas.reduce((n, x) => n + x.cant, 0), sinDatos = mb.filas.filter(x => !cacheCartas[x['Scryfall ID']]).length;
-  const ids = new Set(mb.filas.map(x => x['Scryfall ID'])), ya = copias.filter(c => ids.has(c.scryfall_id)).length;
-  $('m-resumen').textContent = `${total.toLocaleString('es')} cartas · ${new Set(mb.filas.map(x => x['Name'])).size.toLocaleString('es')} distintas`;
-  $('m-aviso').textContent = [proxies ? `${proxies} proxies que no se importan.` : '', sinDatos ? `${sinDatos} que Scryfall no reconoce y no se importan.` : '',
+  const buenas = filas.filter(x => x['Proxy'] !== 'true'), proxies = filas.length - buenas.length;
+  const total = buenas.reduce((n, x) => n + Math.max(1, parseInt(x['Quantity']) || 1), 0);
+  const ids = new Set(buenas.map(x => x['Scryfall ID'])), ya = copias.filter(c => ids.has(c.scryfall_id)).length;
+  mb.texto = texto; mb.total = total;
+  $('m-resumen').textContent = `${total.toLocaleString('es')} cartas · ${new Set(buenas.map(x => x['Name'])).size.toLocaleString('es')} distintas`;
+  $('m-aviso').textContent = [proxies ? `${proxies} proxies que no se importan.` : '',
     ya ? `Ojo: ya tienes ${ya} copias de estas cartas en tu colección; si importas, se suman.` : ''].filter(Boolean).join(' ');
-  pintarMB();
+  $('m-paso2').hidden = false; pintarMB();
 });
 function pintarMB() {
-  const caras = mb.filas.filter(x => x.precio >= 1).reduce((n, x) => n + x.cant, 0), baratas = mb.filas.filter(x => x.precio < 1).reduce((n, x) => n + x.cant, 0);
   chips('m-est', ESTADO, mb.est); chips('m-modo', {reparto: 'Repartir por precio', uno: 'Todas al mismo sitio'}, mb.modo);
   $('m-uno').hidden = mb.modo !== 'uno'; $('m-reparto').hidden = mb.modo !== 'reparto';
-  $('m-caras').textContent = `Las de 1 € o más (${caras}):`; $('m-baratas').textContent = `Las de menos de 1 € (${baratas}):`;
+  $('m-caras').textContent = 'Las de 1 € o más (precio de Cardmarket):'; $('m-baratas').textContent = 'Las de menos de 1 €:';
   const ops = sel => '<option value="">Sin ubicación</option>' + ubicaciones.map(u => `<option value="${esc(u.id)}"${u.id === sel ? ' selected' : ''}>${esc(TIPO_UBI[u.kind])} · ${esc(u.name)}</option>`).join('');
   const carpeta = (ubicaciones.find(u => u.kind === 'binder') || {}).id, bulk = (ubicaciones.find(u => u.kind === 'bulk' || u.kind === 'box') || {}).id;
   $('m-ubi').innerHTML = ops($('m-ubi').value); $('m-ubi-caras').innerHTML = ops($('m-ubi-caras').value || carpeta); $('m-ubi-baratas').innerHTML = ops($('m-ubi-baratas').value || bulk);
-  const total = caras + baratas; $('m-importar').textContent = `Importar ${total.toLocaleString('es')} cartas`; $('m-importar').disabled = !total;
+  $('m-importar').textContent = `Importar ${(mb.total || 0).toLocaleString('es')} cartas`; $('m-importar').disabled = !mb.total;
 }
 $('m-est').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { mb.est = b.dataset.v; pintarMB(); } });
 $('m-modo').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { mb.modo = b.dataset.v; pintarMB(); } });
 $('m-importar').addEventListener('click', async () => {
-  if (mb.pendientes) return importarLotes();   // reintento: solo lo que faltaba
-  const peticiones = [];
-  for (const x of mb.filas) {
-    const d = cacheCartas[x['Scryfall ID']]; if (!d) continue;
-    const lang = IDIOMA_MB[x['Language']] || x['Language'] || 'en';
-    const ubi = mb.modo === 'uno' ? $('m-ubi').value : (x.precio >= 1 ? $('m-ubi-caras').value : $('m-ubi-baratas').value);
-    const cond = ['near_mint', 'excellent', 'good', 'light_played', 'played', 'poor'].includes(x['Condition']) ? x['Condition'] : '';
-    const body = {owner: sesion.user.id, scryfall_id: x['Scryfall ID'], oracle_id: d.o, lang: IDIOMA[lang] ? lang : 'en',
-      finish: (d.fin || []).includes(x.foil) ? x.foil : 'nonfoil', condition: cond, status: mb.est, location_id: ubi,
-      name_en: x['Name'] || d.n, name_es: lang === 'es' ? (d.pn || '') : ''};
-    for (let i = 0; i < x.cant; i++) peticiones.push({method: 'POST', url: '/api/collections/copies/records', body});
-  }
-  mb.pendientes = peticiones; mb.total = peticiones.length; mb.hechas = 0; importarLotes();
-});
-async function importarLotes() {
   $('m-importar').disabled = true;
   try {
-    while (mb.pendientes.length) {                              // de 100 en 100 (lotes de PocketBase)
-      const lote = mb.pendientes.slice(0, 100);
-      const r = await api('POST', 'batch', {requests: lote});
-      for (const x of r) if (x.status < 300) copias.unshift(x.body);
-      mb.pendientes = mb.pendientes.slice(lote.length); mb.hechas += lote.length;
-      $('m-importar').textContent = `Importando ${mb.hechas.toLocaleString('es')} de ${mb.total.toLocaleString('es')}…`;
-    }
-    pintar(); cerrarHojas(); aviso(`Importadas ${mb.hechas.toLocaleString('es')} cartas de ManaBox`);
-    $('m-paso2').hidden = true; $('m-archivo').value = ''; mb.filas = []; mb.pendientes = null;
-  } catch (err) { pintar(); aviso(`Importadas ${mb.hechas}; ha fallado un lote: ${err.message}`); $('m-importar').textContent = `Reintentar las ${mb.pendientes.length} que faltan`; }
+    await crearImportacion('manabox', mb.texto, {status: mb.est, mode: mb.modo, location_id: $('m-ubi').value,
+      location_expensive: $('m-ubi-caras').value, location_cheap: $('m-ubi-baratas').value});
+    $('m-paso2').hidden = true; $('m-archivo').value = ''; mb.texto = ''; mb.total = 0; cerrarHojas();
+    aviso('Archivo enviado. Lo termina el servidor aunque cierres la app.');
+  } catch (err) { aviso('No se ha podido enviar: ' + err.message); }
   $('m-importar').disabled = false;
+});
+
+// ── Importaciones en el servidor: el móvil sube el texto y el servidor busca las cartas y las guarda ──
+// Mientras haya alguna en marcha, se mira cómo va cada 3 s (solo con la app a la vista).
+let importaciones = [], tImp = 0;
+const enMarcha = imp => !imp.state || imp.state === 'pending' || imp.state === 'working';
+async function crearImportacion(kind, source, options) {
+  const r = await api('POST', 'collections/imports/records?fields=id,kind,state,progress,result,options', {owner: sesion.user.id, kind, source, options});
+  importaciones.unshift(r); pintarImportaciones(); vigilar();
 }
+async function cargarImportaciones() {
+  const antes = new Map(importaciones.map(i => [i.id, i.state]));
+  try { importaciones = await todos('imports', '&sort=-created&fields=id,kind,state,progress,result,options'); } catch (e) { return; }
+  const acabadas = importaciones.filter(i => i.state === 'done' && antes.has(i.id) && antes.get(i.id) !== 'done');
+  pintarImportaciones();
+  if (acabadas.length) {
+    const n = acabadas.reduce((t, i) => t + ((i.result || {}).added || 0), 0);
+    aviso(`Importación terminada: ${n.toLocaleString('es')} cartas añadidas`);
+    cargar().catch(() => {});
+  }
+  vigilar();
+}
+function vigilar() {
+  clearTimeout(tImp);
+  if (importaciones.some(enMarcha) && !document.hidden) tImp = setTimeout(cargarImportaciones, 3000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && sesion) cargarImportaciones(); });
+function pintarImportaciones() {
+  const n = x => Number(x || 0).toLocaleString('es');
+  $('importaciones').innerHTML = importaciones.map(imp => {
+    const p = imp.progress || {}, r = imp.result || {};
+    const tit = `<b>${imp.kind === 'manabox' ? 'Importación de ManaBox' : 'Lista pegada'}</b>`;
+    if (enMarcha(imp)) {
+      const txt = imp.state === 'working'
+        ? (p.phase === 'guardando' ? `Guardando ${n(p.total)} cartas…` : `Buscando las cartas… ${n(p.done)} de ${n(p.total)}`)
+        : (p.phase === 'esperando' ? 'Scryfall ha pedido esperar un poco; sigue sola en un minuto.' : 'En cola: empieza en menos de un minuto. Puedes cerrar la app.');
+      const pct = imp.state !== 'working' ? 0 : p.phase === 'guardando' ? 100 : p.total ? Math.round(100 * p.done / p.total) : 0;
+      return `<div class="importacion">${tit}<span>${esc(txt)}</span><div class="barra"><i style="width:${pct}%"></i></div></div>`;
+    }
+    if (imp.state === 'error') return `<div class="importacion error">${tit}<span>No se ha podido terminar y no se ha añadido nada: ${esc(r.error || 'error desconocido')}</span><div class="botones"><button data-quitar="${esc(imp.id)}">Quitar aviso</button></div></div>`;
+    const partes = [r.added === 1 ? 'Añadida <b>1</b> carta a tu colección.' : `Añadidas <b>${n(r.added)}</b> cartas a tu colección.`];
+    if (imp.kind === 'manabox' && (imp.options || {}).mode !== 'uno' && r.added) partes.push(`${n(r.expensive)} de 1 € o más y ${n(r.cheap)} de menos.`);
+    if (r.other_edition) partes.push(`${n(r.other_edition)} con otra edición, porque no encontré la que ponía la lista.`);
+    if (r.proxies) partes.push(r.proxies === 1 ? '1 proxy sin importar.' : `${n(r.proxies)} proxies sin importar.`);
+    if (r.foreign_location) partes.push('La ubicación elegida ya no existe: han quedado sin ubicación.');
+    const nf = r.not_found || [], unk = r.unknown_names || [];
+    let fallos = '';
+    if (nf.length) fallos += `<span>No he encontrado ${n(nf.length)}:</span><ul>${nf.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`;
+    if (r.unknown) fallos += `<span>${n(r.unknown)} que Scryfall no reconoce:</span><ul>${unk.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`;
+    return `<div class="importacion">${tit}<span>${partes.join(' ')}</span>${fallos}<div class="botones">${nf.length ? `<button data-corregir="${esc(imp.id)}">Corregirlas</button>` : ''}<button data-quitar="${esc(imp.id)}">Vale</button></div></div>`;
+  }).join('');
+}
+$('importaciones').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const id = b.dataset.quitar || b.dataset.corregir, imp = importaciones.find(i => i.id === id); if (!imp) return;
+  if (b.dataset.corregir) {   // las que no encontró, a la pestaña Lista para arreglarlas y volver a enviarlas
+    const op = imp.options || {};
+    $('b-anadir').click(); $('a-modo').querySelector('[data-v="lista"]').click();
+    $('l-texto').value = ((imp.result || {}).not_found || []).join('\n');
+    lista.lang = op.lang || lista.lang; lista.est = op.status || lista.est; pintarOpcionesLista(); $('l-ubi').value = op.location_id || '';
+  }
+  importaciones = importaciones.filter(i => i !== imp); pintarImportaciones();
+  api('DELETE', `collections/imports/records/${encodeURIComponent(id)}`).catch(() => {});
+});
 
 // ── Brillo foil que se mueve al inclinar el móvil ──
 let sensor = false, pedido = false, cuadroFoil = 0;

@@ -14,6 +14,7 @@ services:
     volumes:
       - ./pb_data:/pb/pb_data                    # datos de prueba; no se suben a GitHub
       - ../pocketbase/pb_migrations:/pb/pb_migrations:ro
+      - ../pocketbase/pb_hooks:/pb/pb_hooks:ro      # tareas del servidor (importaciones)
   web:
     image: nginx:1.27-alpine
     restart: unless-stopped

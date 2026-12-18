@@ -115,13 +115,6 @@ input:focus,select:focus{outline:2px solid rgba(var(--rgb),.5);outline-offset:1p
 
 /* Pegar una lista */
 textarea{width:100%;padding:10px 12px;border-radius:10px;background:rgba(10,8,6,.85);border:1px solid #3a2f24;font:14px/1.45 Inter,system-ui,sans-serif;color:inherit;resize:vertical}
-.leidas{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;max-height:240px;overflow-y:auto}
-.leidas li{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:rgba(21,17,13,.9);font-size:13.5px}
-.leidas .cant{min-width:26px;color:var(--oro);font-weight:600}
-.leidas .nom{flex:1}
-.leidas small{color:var(--suave)}
-.leidas li.mal{background:rgba(90,31,21,.35);color:#ffb4a3}
-.leidas .ya{font-size:11.5px;color:#9cc4f0;white-space:nowrap}
 #h-anadir .pestanas{margin-bottom:2px}
 .archivo{display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}.archivo img{width:20px;height:20px}
 #a-modo button{font-size:13.5px;gap:5px}#a-modo img{width:18px;height:18px}
@@ -148,3 +141,15 @@ textarea{width:100%;padding:10px 12px;border-radius:10px;background:rgba(10,8,6,
 #p-entrar .centro{padding-bottom:0}
 .enlace-boton{display:flex;align-items:center;justify-content:center;text-decoration:none}
 .aviso-fan{margin:8px 0 0;font-size:10px;line-height:1.4;color:#6d6253;text-align:center}
+
+/* Importaciones que hace el servidor (lista pegada o CSV de ManaBox) */
+#importaciones{display:flex;flex-direction:column;gap:8px}
+#importaciones:empty{display:none}
+.importacion{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;border:1px solid rgba(var(--rgb),.35);background:rgba(21,17,13,.92);font-size:13.5px}
+.importacion b{color:var(--oro)}
+.importacion.error{border-color:rgba(255,120,90,.55)}
+.importacion .barra{height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
+.importacion .barra i{display:block;height:100%;background:rgba(var(--rgb),.85);box-shadow:0 0 8px rgba(var(--rgb),.6);transition:width .6s}
+.importacion ul{margin:0;padding-left:18px;color:#ffb4a3;max-height:120px;overflow-y:auto}
+.importacion .botones{display:flex;gap:8px;justify-content:flex-end}
+.importacion button{height:34px;padding:0 12px;border-radius:9px;border:1px solid #3a2f24;background:rgba(23,19,15,.85);color:inherit}

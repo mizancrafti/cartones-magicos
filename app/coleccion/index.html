@@ -60,6 +60,7 @@
     <div class="cab"><button class="perfil" aria-label="Mi perfil">·</button><span class="hueco"></span></div>
     <div class="tituloFila"><h1><img class="ico-tit" src="iconos/seccion-col.webp" alt="">Mi colección</h1><a class="volver" href="#menu"><img src="iconos/volver.webp" alt="" style="width:27px;height:27px"> Santuario</a></div>
     <label class="buscar"><img class="ico" src="iconos/buscar.webp" alt=""><input id="filtro" placeholder="Busca en tu colección" aria-label="Buscar en tu colección"></label>
+    <div id="importaciones" aria-live="polite"></div>
     <div class="pestanas" id="vista" role="tablist">
       <button role="tab" data-v="carpeta" class="sel"><img src="iconos/carpeta.webp" alt="">Carpeta</button><button role="tab" data-v="bulk"><img src="iconos/bulk.webp" alt="">Bulk</button><button role="tab" data-v="todo"><img src="iconos/coleccion.webp" alt="">Todo</button>
     </div>
@@ -130,7 +131,7 @@
     <!-- Pegar una lista: la de un mazo exportado de Moxfield o ManaBox, o escrita a mano -->
     <!-- Importar el archivo CSV que exporta ManaBox -->
     <div id="a-manabox" hidden>
-      <p class="sub">En ManaBox, exporta tu colección como archivo CSV y elígelo aquí. Se respeta todo lo que guardaste allí: edición, idioma, foil y conservación.</p>
+      <p class="sub">En ManaBox, exporta tu colección como archivo CSV y elígelo aquí. Se respeta todo lo que guardaste allí: edición, idioma, foil y conservación. Lo importa el servidor, así que puedes cerrar la app mientras tanto.</p>
       <label class="secundario archivo"><img src="iconos/importar.webp" alt="">Elegir el archivo de ManaBox<input type="file" id="m-archivo" accept=".csv,text/csv" hidden></label>
       <div id="m-paso2" hidden>
         <p class="etq" id="m-resumen"></p>
@@ -150,18 +151,14 @@
     <div id="a-lista" hidden>
       <p class="sub">Pega la lista tal cual la exporta Moxfield o ManaBox, o escríbela tú: una carta por línea, por ejemplo <b>1 Sol Ring (CMM) 410 *F*</b> o <b>4 Bosque</b>.</p>
       <textarea id="l-texto" rows="7" placeholder="1 Sol Ring (CMM) 410&#10;1 Arcane Signet (M3C) 283 *F*&#10;1 Anillo solar" aria-label="Lista de cartas"></textarea>
-      <button class="secundario" id="l-leer" type="button">Leer la lista</button>
-      <div id="l-paso2" hidden>
-        <p class="etq" id="l-resumen"></p>
-        <ul class="leidas" id="l-leidas"></ul>
-        <p class="etq">Idioma de estas cartas</p>
-        <div class="chips" id="l-lang"></div>
-        <p class="etq">Estado</p>
-        <div class="chips" id="l-est"></div>
-        <p class="etq">Dónde las guardas</p>
-        <select id="l-ubi" aria-label="Ubicación"></select>
-        <button class="principal" id="l-guardar">Añadir</button>
-      </div>
+      <p class="etq">Idioma de estas cartas</p>
+      <div class="chips" id="l-lang"></div>
+      <p class="etq">Estado</p>
+      <div class="chips" id="l-est"></div>
+      <p class="etq">Dónde las guardas</p>
+      <select id="l-ubi" aria-label="Ubicación"></select>
+      <button class="principal" id="l-guardar" disabled>Añadir</button>
+      <p class="sub">Las busca el servidor: puedes cerrar la app y ver el resultado al volver. Las que no encuentre te las enseña para corregirlas.</p>
     </div>
   </div>
 
