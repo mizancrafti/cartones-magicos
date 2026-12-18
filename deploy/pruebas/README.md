@@ -23,7 +23,7 @@ curl -I http://localhost:8089                 # 302 a /coleccion/
 curl http://localhost:8089/api/health         # {"code":200,...}
 ```
 
-1. **Administrador de PocketBase:** abrir `http://localhost:8091/_/` en el portátil y crearlo. El panel no sale por el túnel.
+1. **Administrador de PocketBase:** abrir `http://localhost:8091/_/` en el portátil, o `http://IP-del-portátil:8091/_/` desde otro equipo de casa (con `PB_ESCUCHA=0.0.0.0` en el `.env`), y crearlo. El panel no sale por el túnel. Ojo: si el portátil se conecta a redes ajenas (wifi pública), pon `PB_ESCUCHA=127.0.0.1` o usa una contraseña de administrador fuerte.
 2. **Usuarios de prueba:** en el panel, colección `users` → crear el de la persona (correo, contraseña y `display_name`). La contraseña, por privado; nunca en el repositorio.
 3. **Túnel:** `miguel.soroban.sarl` → `http://localhost:8089`.
 4. **Actualización automática**, con systemd de usuario (sin `sudo`), una vez:

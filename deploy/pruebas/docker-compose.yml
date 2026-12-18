@@ -10,7 +10,7 @@ services:
     build: ../pocketbase
     restart: unless-stopped
     ports:
-      - "127.0.0.1:${PUERTO_PB:-8091}:8090"     # panel de PocketBase, solo desde el portátil
+      - "${PB_ESCUCHA:-127.0.0.1}:${PUERTO_PB:-8091}:8090"   # panel de PocketBase: solo el portátil o, con PB_ESCUCHA=0.0.0.0, la red de casa (nunca por el túnel)
     volumes:
       - ./pb_data:/pb/pb_data                    # datos de prueba; no se suben a GitHub
       - ../pocketbase/pb_migrations:/pb/pb_migrations:ro
