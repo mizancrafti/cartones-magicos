@@ -15,8 +15,8 @@ server {
     client_max_body_size 10m;
   }
 
-  # En la app de pruebas se entra directamente a la colección
-  location = / { return 302 /coleccion/; }
+  # Qué se abre al entrar (INICIO, en el .env): la colección para Miguel, Mis mazos para Marcos
+  location = / { return 302 ${INICIO}; }
 
   location ~ /sw\.js$ { add_header Cache-Control "no-cache"; }
   location / { try_files $uri $uri/ /index.html; }
