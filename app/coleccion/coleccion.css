@@ -9,7 +9,7 @@ button{cursor:pointer}
 .fondo{position:absolute;inset:0;background:radial-gradient(ellipse at 50% -8%,rgba(245,240,228,.22),transparent 62%),#0b0b0c}
 canvas.capa{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #atras{z-index:1}#delante{z-index:5}
-.pantalla{position:absolute;inset:0;z-index:2;display:none;flex-direction:column;gap:16px;padding:calc(env(safe-area-inset-top) + 26px) 20px calc(env(safe-area-inset-bottom) + 100px);overflow-y:auto}
+.pantalla{position:absolute;inset:0;z-index:2;display:none;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top) + 22px) 20px calc(env(safe-area-inset-bottom) + 84px);overflow-y:auto;overscroll-behavior:contain}
 .pantalla.activa{display:flex}
 .cab{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
 .hueco{width:44px;flex:none}
@@ -37,7 +37,7 @@ input:focus,select:focus{outline:2px solid rgba(var(--rgb),.5);outline-offset:1p
 .carta img{width:100%;height:100%;object-fit:contain;border-radius:5px;display:block;box-shadow:0 3px 10px rgba(0,0,0,.6);background:#15110d}
 .carta .num{position:absolute;right:-5px;top:-6px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#f1e6cf;color:#17120d;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.5)}
 .carta .sin-img{display:flex;align-items:center;justify-content:center;height:100%;padding:8px;text-align:center;font-size:12px;border:1px solid #3a2f24;border-radius:5px;background:#15110d}
-.vacio{margin:40px 0;text-align:center;color:var(--suave);line-height:1.6}
+.vacio{margin:4px 0 0;text-align:center;color:var(--suave);line-height:1.6}
 .fab{position:absolute;right:20px;bottom:calc(env(safe-area-inset-bottom) + 24px);z-index:6;display:flex;align-items:center;gap:8px;height:52px;padding:0 20px;border-radius:26px;border:1px solid rgba(var(--rgb),.6);background:rgba(25,22,18,.95);color:#fff;font-weight:600;box-shadow:0 0 22px rgba(var(--rgb),.22),0 6px 18px rgba(0,0,0,.6)}
 .menu{position:absolute;left:20px;top:calc(env(safe-area-inset-top) + 78px);z-index:30;min-width:200px;padding:8px;border-radius:14px;background:#17130f;border:1px solid #3a2f24;box-shadow:0 10px 30px rgba(0,0,0,.7);display:flex;flex-direction:column}
 .menu p{margin:6px 10px 8px;font-family:Cinzel,serif;color:var(--oro)}
@@ -155,3 +155,4 @@ textarea{width:100%;padding:10px 12px;border-radius:10px;background:rgba(10,8,6,
 .carta .num,.carta .mazo-ico,.carta .candado{z-index:2}
 .enlace{background:none;border:0;color:var(--oro);font-size:14px;padding:6px;text-decoration:underline;text-underline-offset:3px}
 .tarjeta.ok{margin:0;color:#cfe8c8;line-height:1.5}
+@media (max-height:840px){.pentagono{transform:scale(.9);margin:-12px auto}.tipo{height:54px}}
