@@ -1,15 +1,17 @@
 // Asistente (rama izan/agente): chat con el agente de OpenClaw a través de PocketBase (/api/cm/asistente).
-// Resuelve dudas de cartas, reglas y novedades de Magic, y de cómo se usa la app. La clave de OpenClaw nunca
-// llega al móvil: la pone el servidor. Usa api(), esc(), aviso(), abrirHoja(), sesion y fichaOracle de coleccion.js.
+// Dudas de cartas, reglas y novedades de Magic, de las colecciones del grupo y de la app; también con una foto.
+// Cada pregunta es un «run» en el servidor (assistant_runs): la app ve en vivo lo que va haciendo el agente
+// con el realtime de PocketBase (y, si falla, preguntando cada 2 s). La conversación vive en el servidor.
+// Usa api(), esc(), aviso(), abrirHoja(), sesion, copias, cacheCartas, nombreDe y fichaOracle de coleccion.js.
 'use strict';
-const AS = {msgs: [], conv: '', carta: null, esperando: false};
-const AS_MAX = 60;                       // mensajes que se guardan en el móvil
-const asClave = () => 'cm_asistente_' + (sesion && sesion.user ? sesion.user.id : 'nadie');
-function asCargar() {
-  try { const g = JSON.parse(localStorage.getItem(asClave()) || 'null'); if (g) { AS.msgs = g.msgs || []; AS.conv = g.conv || ''; return; } } catch (e) {}
-  AS.msgs = []; AS.conv = '';
+const AS = {runs: [], conv: '', carta: null, foto: null, esperando: false, cargada: false};
+const AS_ABC = 'abcdefghijklmnopqrstuvwxyz0123456789';
+const asId = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => AS_ABC[b % AS_ABC.length]).join('');
+const asClave = () => 'cm_asistente_conv_' + (sesion && sesion.user ? sesion.user.id : 'nadie');
+function asConv() {
+  try { AS.conv = localStorage.getItem(asClave()) || ''; } catch (e) { AS.conv = ''; }
+  if (!AS.conv) { AS.conv = asId(8); try { localStorage.setItem(asClave(), AS.conv); } catch (e) {} }
 }
-function asGuardar() { try { localStorage.setItem(asClave(), JSON.stringify({msgs: AS.msgs.slice(-AS_MAX), conv: AS.conv})); } catch (e) {} }
 
 // ── Markdown sencillo y seguro: primero se escapa todo, luego se aplica el formato ──
 // Los símbolos {W} {2/U} {T}… se pintan con los oficiales de Scryfall.
@@ -23,15 +25,15 @@ function asEnLinea(t) {
     .replace(/https:\/\/(?:[\w-]+\.)?(?:scryfall\.com|wizards\.com|edhrec\.com)\/[^\s<)]*/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u.replace(/^https:\/\//, '').slice(0, 48)}</a>`);
 }
 function asMarkdown(texto) {
-  const lineas = esc(texto).split(/\r?\n/), out = [];
+  const out = [];
   let lista = null;
   const cerrar = () => { if (lista) { out.push(`</${lista}>`); lista = null; } };
-  for (const l of lineas) {
+  for (const l of esc(texto).split(/\r?\n/)) {
     let m;
     if ((m = l.match(/^\s*[-•]\s+(.*)/))) { if (lista !== 'ul') { cerrar(); out.push('<ul>'); lista = 'ul'; } out.push(`<li>${asEnLinea(m[1])}</li>`); }
     else if ((m = l.match(/^\s*\d+[.)]\s+(.*)/))) { if (lista !== 'ol') { cerrar(); out.push('<ol>'); lista = 'ol'; } out.push(`<li>${asEnLinea(m[1])}</li>`); }
     else if ((m = l.match(/^#{1,3}\s+(.*)/))) { cerrar(); out.push(`<h4>${asEnLinea(m[1])}</h4>`); }
-    else if (!l.trim()) { cerrar(); }
+    else if (!l.trim()) cerrar();
     else { cerrar(); out.push(`<p>${asEnLinea(l)}</p>`); }
   }
   cerrar();
@@ -39,22 +41,44 @@ function asMarkdown(texto) {
 }
 
 // ── Pantalla ──
+const asPasos = pasos => (pasos || []).length ? `<ul class="as-pasos">${pasos.map(p => `<li class="${p.hecho ? 'hecho' : ''}">${esc(p.texto)}</li>`).join('')}</ul>` : '';
+function asBurbujas(r) {
+  const u = `<div class="as-msg u">${r.thumb ? `<img class="as-foto" src="${esc(r.thumb)}" alt="Foto adjunta">` : ''}<p>${esc(r.question)}</p></div>`;
+  if (r.state === 'working') return u + `<div class="as-msg a trabajando">${asPasos(r.steps)}<div class="pensando"><span></span><span></span><span></span></div></div>`;
+  if (r.state === 'error') return u + `<div class="as-msg a err"><p>${esc(r.error || 'No he podido responder.')}</p></div>`;
+  const pasos = (r.steps || []).length ? `<details class="as-hecho"><summary>Lo que he hecho (${r.steps.length})</summary>${asPasos(r.steps)}</details>` : '';
+  return u + `<div class="as-msg a">${asMarkdown(r.reply || '')}${pasos}</div>`;
+}
 function asPintar() {
-  const log = $('as-log');
-  const saludo = `<div class="as-msg a"><p>¡Hola! Pregúntame lo que quieras de cualquier carta, de las reglas o de cómo funciona la app.</p></div>`;
-  log.innerHTML = saludo + AS.msgs.map(m => `<div class="as-msg ${m.r}${m.err ? ' err' : ''}">${m.r === 'u' ? `<p>${esc(m.t)}</p>` : asMarkdown(m.t)}</div>`).join('')
-    + (AS.esperando ? '<div class="as-msg a pensando"><span></span><span></span><span></span></div>' : '');
+  const log = $('as-log'), abajo = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+  log.innerHTML = `<div class="as-msg a"><p>¡Hola! Pregúntame lo que quieras de cualquier carta, de las reglas, de las colecciones del grupo o de cómo funciona la app. También puedes mandarme una foto de una carta.</p></div>`
+    + (AS.cargada ? '' : '<p class="as-cargando">Cargando la conversación…</p>') + AS.runs.map(asBurbujas).join('');
   $('as-carta').hidden = !AS.carta;
   if (AS.carta) $('as-carta-nombre').textContent = AS.carta.nombre;
+  $('as-foto-previa').hidden = !AS.foto;
+  if (AS.foto) $('as-foto-mini').src = AS.foto.mini;
   $('as-enviar').disabled = AS.esperando;
-  $('as-sugerencias').hidden = AS.msgs.length > 0;
-  requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+  $('as-sugerencias').hidden = AS.runs.length > 0 || !AS.cargada;
+  if (abajo || AS.esperando) requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+}
+async function asCargar() {
+  AS.cargada = false; asPintar();
+  try {
+    const f = encodeURIComponent(`conversation='${AS.conv}'`);
+    const j = await api('GET', `collections/assistant_runs/records?filter=${f}&sort=-created&perPage=40&fields=id,question,thumb,state,steps,reply,error,updated`);
+    AS.runs = j.items.reverse();
+    // Una pregunta que se quedó a medias (se cerró la app): si es reciente, se sigue esperando
+    const pend = AS.runs.find(r => r.state === 'working' && Date.now() - new Date(r.updated.replace(' ', 'T')).getTime() < 5 * 60000);
+    if (pend && !AS.esperando) asSeguir(pend);
+  } catch (e) { AS.runs = []; }
+  AS.cargada = true; asPintar();
 }
 function abrirAsistente(carta) {
   $('menu').hidden = true;
-  asCargar();
+  asConv();
   AS.carta = carta || null;
-  abrirHoja('h-asistente'); asPintar();
+  abrirHoja('h-asistente');
+  asCargar();
   setTimeout(() => $('as-texto').focus(), 60);
 }
 function asContexto() {
@@ -64,21 +88,88 @@ function asContexto() {
   if (AS.carta) ctx.carta = AS.carta;
   return ctx;
 }
+
+// ── Seguir un run en vivo: realtime de PocketBase y, por si acaso, consultarlo cada 2 s ──
+function asEscuchar(id, alCambiar) {
+  let es = null, parado = false, t = 0;
+  const consultar = async () => {
+    if (parado) return;
+    try { alCambiar(await api('GET', 'collections/assistant_runs/records/' + id + '?fields=id,question,thumb,state,steps,reply,error,updated')); } catch (e) {}
+    if (!parado) t = setTimeout(consultar, es && es.readyState === 1 ? 4000 : 2000);
+  };
+  try {
+    es = new EventSource('/api/realtime');
+    es.addEventListener('PB_CONNECT', ev => {
+      const clientId = JSON.parse(ev.data).clientId;
+      fetch('/api/realtime', {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: sesion.token},
+        body: JSON.stringify({clientId, subscriptions: ['assistant_runs/' + id]})}).catch(() => {});
+    });
+    es.addEventListener('assistant_runs/' + id, ev => { try { alCambiar(JSON.parse(ev.data).record); } catch (e) {} });
+  } catch (e) { es = null; }
+  t = setTimeout(consultar, 1500);
+  return () => { parado = true; clearTimeout(t); if (es) es.close(); };
+}
+function asSeguir(r) {
+  AS.esperando = true;
+  let parar = null;
+  const fin = () => { if (parar) parar(); clearTimeout(limite); AS.esperando = false; asPintar(); };
+  const limite = setTimeout(() => { if (r.state === 'working') { r.state = 'error'; r.error = 'El asistente está tardando demasiado. Prueba otra vez.'; } fin(); }, 5 * 60000);
+  parar = asEscuchar(r.id, rec => {
+    if (!rec || rec.id !== r.id) return;
+    Object.assign(r, rec);
+    if (rec.state !== 'working') fin(); else asPintar();
+  });
+  return {r, fin};
+}
 async function asEnviar(texto) {
   texto = String(texto || '').trim();
   if (!texto || AS.esperando) return;
   if (!navigator.onLine) return aviso('Sin conexión: el asistente necesita internet.');
-  AS.msgs.push({r: 'u', t: texto}); AS.esperando = true; $('as-texto').value = ''; asAjustar(); asPintar();
+  const foto = AS.foto;
+  const r = {id: asId(15), question: texto, thumb: foto ? foto.mini : '', state: 'working', steps: []};
+  AS.runs.push(r); AS.foto = null; $('as-texto').value = ''; asAjustar();
+  const seg = asSeguir(r); asPintar();
   try {
-    const j = await api('POST', 'cm/asistente', {message: texto, contexto: asContexto(), conversacion: AS.conv});
-    AS.msgs.push({r: 'a', t: j.reply || 'No he recibido respuesta. Prueba otra vez.'});
+    const j = await api('POST', 'cm/asistente', {message: texto, contexto: asContexto(), conversacion: AS.conv, run: r.id,
+      ...(foto ? {imagen: foto.grande, miniatura: foto.mini} : {})});
+    if (r.state === 'working') { r.state = 'done'; r.reply = j.reply; }
+    seg.fin();
   } catch (err) {
-    AS.msgs.push({r: 'a', err: true, t: err.status === 401 ? 'La sesión ha caducado. Vuelve a entrar.' : (err.message || 'No he podido hablar con el asistente.')});
+    // Conexión cortada (sin respuesta o el túnel cortando a los 100 s): el servidor sigue y la respuesta llega por el run.
+    if (!err.status || err.status === 502 && !err.message.includes('asistente') || err.status === 504 || err.status === 524) return;
+    if (r.state === 'working') { r.state = 'error'; r.error = err.status === 401 ? 'La sesión ha caducado. Vuelve a entrar.' : err.message; }
+    seg.fin();
   }
-  AS.esperando = false; asGuardar(); asPintar();
 }
 // El cuadro de texto crece con lo que escribes (hasta 5 líneas)
 function asAjustar() { const t = $('as-texto'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 132) + 'px'; }
+
+// ── Foto: se reduce en el móvil (1280 px para el asistente y una miniatura para la conversación) ──
+function asReducir(img, lado, calidad) {
+  const k = Math.min(1, lado / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', calidad);
+}
+$('as-archivo').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (!/^image\//.test(f.type)) return aviso('Eso no es una foto');
+  const url = URL.createObjectURL(f), img = new Image();
+  img.onload = () => {
+    URL.revokeObjectURL(url);
+    let grande = asReducir(img, 1280, .85);
+    if (grande.length > 3400000) grande = asReducir(img, 1024, .7);
+    AS.foto = {grande, mini: asReducir(img, 240, .7)};
+    if (!$('as-texto').value) $('as-texto').value = '¿Qué carta es esta? Explícamela.';
+    asPintar(); $('as-texto').focus();
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); aviso('No he podido abrir la foto'); };
+  img.src = url;
+});
+$('as-camara').addEventListener('click', () => $('as-archivo').click());
+$('as-quitar-foto').addEventListener('click', () => { AS.foto = null; asPintar(); });
 
 $('m-asistente').addEventListener('click', () => abrirAsistente(null));
 $('f-preguntar').addEventListener('click', () => {
@@ -92,7 +183,7 @@ $('as-texto').addEventListener('input', asAjustar);
 $('as-texto').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); asEnviar($('as-texto').value); } });
 $('as-sugerencias').addEventListener('click', e => { const b = e.target.closest('button'); if (b) asEnviar(b.textContent); });
 $('as-nueva').addEventListener('click', () => {
-  if (!AS.msgs.length) return;
-  AS.msgs = []; AS.conv = Math.random().toString(36).slice(2, 10); asGuardar(); asPintar();
-  aviso('Conversación nueva');
+  if (!AS.runs.length || AS.esperando) return;
+  AS.conv = asId(8); try { localStorage.setItem(asClave(), AS.conv); } catch (e) {}
+  AS.runs = []; asPintar(); aviso('Conversación nueva');
 });

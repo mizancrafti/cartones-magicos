@@ -182,9 +182,12 @@
     <div id="as-sugerencias">
       <button type="button">¿Está baneada Sol Ring en Commander?</button>
       <button type="button">¿Cómo funciona arrollar con toque mortal?</button>
-      <button type="button">¿Cómo importo mi colección de ManaBox?</button>
+      <button type="button">¿Quién del grupo tiene Doubling Season?</button>
+      <button type="button">¿Qué cartas de mi colección van bien con Atraxa?</button>
     </div>
-    <form id="as-form"><textarea id="as-texto" rows="1" maxlength="1000" placeholder="Pregunta sobre una carta, una regla o la app" aria-label="Tu pregunta"></textarea><button id="as-enviar" aria-label="Enviar">➤</button></form>
+    <div class="as-foto-previa" id="as-foto-previa" hidden><img id="as-foto-mini" alt="Foto que vas a enviar"><span>Foto adjunta</span><button id="as-quitar-foto" type="button" aria-label="Quitar la foto">×</button></div>
+    <input type="file" id="as-archivo" accept="image/*" hidden>
+    <form id="as-form"><button type="button" id="as-camara" aria-label="Adjuntar una foto de una carta"><img src="iconos/escanear.webp" alt=""></button><textarea id="as-texto" rows="1" maxlength="1000" placeholder="Pregunta por una carta, una regla, el grupo o la app" aria-label="Tu pregunta"></textarea><button id="as-enviar" aria-label="Enviar">➤</button></form>
     <p class="as-pie">Puede equivocarse: en las reglas, comprueba lo importante.</p>
   </div>
 

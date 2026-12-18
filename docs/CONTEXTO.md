@@ -45,7 +45,7 @@ Aire de las cartas de los 90 (pergamino, piedra, madera, colores de maná apagad
 5. **Escáner.**
 
 ## Pendiente
-- **Asistente de OpenClaw (rama `izan/agente`, 18/12):** chat en la app que resuelve dudas de cartas, reglas y novedades de Magic, y de la app. App → PocketBase (`/api/cm/asistente`) → OpenClaw en el portátil de Izan; la clave nunca sale del servidor. Detalles y puesta en marcha en `agente/README.md`. Antes de juntarlo en `main`: añadir «asistente» al glosario de `docs/NORMAS.md` (PR aprobado por los dos).
+- **Asistente de OpenClaw (rama `izan/agente`, 18/12):** chat en la app que resuelve dudas de cartas (también con foto), reglas y novedades de Magic, ve las colecciones de todo el grupo (quién tiene qué) y recomienda cartas para los mazos con EDHREC y lo que ya tiene el grupo. App → PocketBase (`/api/cm/asistente`, que ejecuta todas las herramientas y enseña los pasos en vivo por realtime) → OpenClaw en el portátil de Izan; las claves nunca salen del servidor. Detalles en `agente/README.md`. Antes de juntarlo en `main`: añadir «asistente», `assistant_runs` y `card_cache` a `docs/NORMAS.md` (PR aprobado por los dos).
 - Fase 0: limpiar `soroban.sarl`, publicar `app/` y probar (ver `deploy/README.md`).
 - **Imágenes de cartas (revisado):** se pueden mostrar. Lo que decía *Mis mazos* era demasiado estricto.
   - La Fan Content Policy incluye el arte en el contenido de fans permitido; su FAQ contesta «Yes!» a usar el arte de Wizards.
