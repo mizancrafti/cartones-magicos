@@ -25,3 +25,4 @@ deploy/.env
 
 # Datos de PocketBase (nunca al repositorio)
 pb_data/
+.actualizando.lock

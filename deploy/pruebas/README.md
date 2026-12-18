@@ -26,7 +26,20 @@ curl http://localhost:8089/api/health         # {"code":200,...}
 1. **Administrador de PocketBase:** abrir `http://localhost:8091/_/` en el portátil y crearlo. El panel no sale por el túnel.
 2. **Usuarios de prueba:** en el panel, colección `users` → crear el de la persona (correo, contraseña y `display_name`). La contraseña, por privado; nunca en el repositorio.
 3. **Túnel:** `miguel.soroban.sarl` → `http://localhost:8089`.
-4. **Actualización automática:** el mismo temporizador que la oficial, pero en esta carpeta y ejecutando `deploy/pruebas/actualizar.sh`: baja los cambios de la rama y, si cambian las tablas (`deploy/pocketbase/`), reinicia PocketBase para aplicarlas. Los cambios de `app/` no necesitan nada.
+4. **Actualización automática**, con systemd de usuario (sin `sudo`), una vez:
+
+   ```bash
+   mkdir -p ~/.config/systemd/user
+   cp ~/cartones-miguel/deploy/pruebas/systemd/cartones-pruebas@.* ~/.config/systemd/user/
+   systemctl --user daemon-reload
+   systemctl --user enable --now cartones-pruebas@miguel.timer
+   loginctl enable-linger "$USER"      # para que funcione aunque no tengas la sesión abierta
+   ```
+
+   Para Marcos, lo mismo con `cartones-pruebas@marcos.timer` (la plantilla vale para todos; los archivos solo se copian una vez).
+   - Ver si va: `systemctl --user list-timers | grep cartones` y `journalctl --user -u cartones-pruebas@miguel -n 20`.
+   - Qué hace `actualizar.sh`: cada minuto mira la rama; si hay cambios, deja la carpeta igual que la rama (sin tocar `.env` ni `pb_data`) y, si cambió algo de `deploy/` (tablas de PocketBase, docker-compose o nginx), reconstruye y reinicia los contenedores. Los cambios de `app/` se ven al momento, sin reiniciar nada.
+   - Usa el usuario del portátil, que tiene que poder usar Docker (estar en el grupo `docker`).
 
 ## Qué hay
 

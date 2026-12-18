@@ -1,10 +1,23 @@
 #!/bin/sh
-# Baja los cambios de la rama de pruebas y reinicia PocketBase si hay tablas nuevas.
-# Pensado para el temporizador de systemd, como la app oficial.
-set -e
+# Actualiza una app de pruebas con lo último de su rama (pruebas/<persona>).
+# Lo lanza cada minuto el temporizador de systemd (deploy/pruebas/systemd/).
+# - Cambios en app/: no hace falta nada, nginx sirve los archivos directamente.
+# - Cambios en deploy/ (tablas de PocketBase, docker-compose, nginx): reconstruye y reinicia lo que haga falta.
+set -eu
 cd "$(dirname "$0")/../.."
+exec 9>.actualizando.lock; flock -n 9 || exit 0      # que no se pisen dos ejecuciones
+
+rama=$(git rev-parse --abbrev-ref HEAD)
 antes=$(git rev-parse HEAD)
-git pull --ff-only -q
-if [ "$antes" != "$(git rev-parse HEAD)" ] && git diff --name-only "$antes" HEAD | grep -q '^deploy/pocketbase/'; then
-  cd deploy/pruebas && docker compose up -d --build pb
+git fetch -q origin "$rama"
+ahora=$(git rev-parse "origin/$rama")
+[ "$antes" = "$ahora" ] && exit 0
+
+# Esta carpeta solo sirve la web: se deja igual que la rama (.env y pb_data no se tocan: git los ignora)
+git reset -q --hard "origin/$rama"
+echo "$(date '+%F %T') $rama: $antes -> $ahora"
+
+if git diff --name-only "$antes" "$ahora" | grep -q '^deploy/'; then
+  cd deploy/pruebas && docker compose up -d --build
+  echo "$(date '+%F %T') contenedores actualizados"
 fi

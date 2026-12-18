@@ -1,0 +1,11 @@
+# Cada minuto, mira si hay cambios en la rama pruebas/%i y los publica.
+[Unit]
+Description=Mirar cada minuto si hay cambios para la app de pruebas de %i
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,10 @@
+# Actualiza la app de pruebas de una persona. %i = persona (miguel, marcos…)
+# Espera que la carpeta sea ~/cartones-%i (clonada de la rama pruebas/%i).
+[Unit]
+Description=Actualizar la app de pruebas de %i (Cartones Mágicos)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/cartones-%i/deploy/pruebas/actualizar.sh
