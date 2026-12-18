@@ -1,6 +1,6 @@
 // Service worker de Mi colección: la app se abre aunque no haya conexión (los datos se consultan; cambiar requiere conexión).
 // Cambia VERSION cada vez que publiques una versión nueva.
-const VERSION = 'coleccion-v11';
+const VERSION = 'coleccion-v12';
 const SHELL = ['./', './index.html', './coleccion.css', './coleccion.js', './manifest.webmanifest'];
 
 self.addEventListener('install', e => {

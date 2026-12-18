@@ -395,10 +395,21 @@ $('l-leer').addEventListener('click', async () => {
     // 1) De golpe, de 75 en 75: por edición y número si los trae; si no, por nombre en inglés
     for (let i = 0; i < ls.length; i += 75) {
       const trozo = ls.slice(i, i + 75);
-      const j = await sf('/cards/collection', {body: JSON.stringify({identifiers: trozo.map(x => x.set && x.num ? {set: x.set, collector_number: x.num} : {name: x.nombre})})});
+      const j = await sf('/cards/collection', {body: JSON.stringify({identifiers: trozo.map(x => x.set && x.num ? {set: x.set, collector_number: x.num} : {name: x.nombre.replace(/\s+\/\s+/, ' // ')})})});
       for (const c of (j && j.data) || []) {
         const nombres = [c.name, ...(c.card_faces || []).map(f => f.name)].map(norm);
-        for (const x of trozo) if (!x.carta && (x.set && x.num ? x.set === c.set && x.num === c.collector_number : nombres.includes(norm(x.nombre)))) x.carta = c;
+        if (c.digital) continue;   // MTGO o Arena: no son cartas de papel
+        for (const x of trozo) if (!x.carta && (x.set && x.num ? x.set === c.set && x.num === c.collector_number : nombres.includes(norm(x.nombre.replace(/\s+\/\s+/, ' // '))))) x.carta = c;
+      }
+    }
+    // 1b) Las que traían edición y número pero no aparecen (o son de MTGO, que no es papel): por nombre, en inglés
+    const sinEd = ls.filter(x => !x.carta && x.set);
+    for (let i = 0; i < sinEd.length; i += 75) {
+      const trozo = sinEd.slice(i, i + 75);
+      const j = await sf('/cards/collection', {body: JSON.stringify({identifiers: trozo.map(x => ({name: x.nombre.replace(/\s+\/\s+/, ' // ')}))})});
+      for (const c of (j && j.data) || []) {
+        const nombres = [c.name, ...(c.card_faces || []).map(f => f.name)].map(norm);
+        for (const x of trozo) if (!x.carta && (nombres.includes(norm(x.nombre)) || norm(c.name) === norm(x.nombre.replace(/\s+\/\s+/, ' // ')))) { x.carta = c; x.otraEd = true; }
       }
     }
     // 2) Las que no aparecen: puede que estén en español
@@ -419,7 +430,7 @@ function pintarLista() {
   $('l-leidas').innerHTML = [...mal, ...bien].map(x => {
     if (!x.carta) return `<li class="mal"><span class="cant">${x.cant}</span><span class="nom">${esc(x.texto)}<small> · no la encuentro</small></span></li>`;
     const c = x.carta, o = c.oracle_id || ((c.card_faces || [])[0] || {}).oracle_id, ya = tengo(o);
-    return `<li><span class="cant">${x.cant}</span><span class="nom">${esc(x.nombreEs || c.printed_name || c.name)} <small>${esc((c.set || '').toUpperCase())} #${esc(c.collector_number)}${x.fin !== 'nonfoil' ? ' · ' + esc(ACABADO[x.fin]) : ''}</small></span>${ya ? `<span class="ya">ya tienes ${ya}</span>` : ''}</li>`;
+    return `<li><span class="cant">${x.cant}</span><span class="nom">${esc(x.nombreEs || c.printed_name || c.name)} <small>${esc((c.set || '').toUpperCase())} #${esc(c.collector_number)}${x.fin !== 'nonfoil' ? ' · ' + esc(ACABADO[x.fin]) : ''}${x.otraEd ? ' · <span class="ya">otra edición</span>' : ''}</small></span>${ya ? `<span class="ya">ya tienes ${ya}</span>` : ''}</li>`;
   }).join('');
   chips('l-lang', {es: 'Español', en: 'Inglés'}, lista.lang); chips('l-est', ESTADO, lista.est);
   $('l-ubi').innerHTML = '<option value="">Sin ubicación</option>' + ubicaciones.map(u => `<option value="${esc(u.id)}">${esc(TIPO_UBI[u.kind])} · ${esc(u.name)}</option>`).join('');
