@@ -69,6 +69,8 @@
   <!-- MENÚ DEL USUARIO -->
   <div class="menu" id="menu" hidden>
     <p id="m-nombre"></p>
+    <button id="m-exportar-lista"><img src="iconos/importar.webp" alt="">Exportar lista (Moxfield)</button>
+    <button id="m-exportar-csv"><img src="iconos/importar.webp" alt="">Exportar CSV (ManaBox)</button>
     <button id="m-actualizar"><img src="iconos/actualizar.webp" alt="">Actualizar</button>
     <button id="m-salir"><img src="iconos/salir.webp" alt="">Cerrar sesión</button>
   </div>
@@ -144,7 +146,7 @@
   <!-- FICHA DE UNA CARTA DE MI COLECCIÓN -->
   <div class="hoja" id="h-ficha" hidden>
     <div class="asa"></div>
-    <div class="ficha-cab"><img id="f-img" alt=""><div><h2 id="f-nombre"></h2><p class="sub" id="f-tipo"></p><p class="texto-carta" id="f-texto"></p></div></div>
+    <div class="ficha-cab"><span class="marco-img" id="f-marco"><img id="f-img" alt=""></span><div><h2 id="f-nombre"></h2><p class="sub" id="f-tipo"></p><p class="texto-carta" id="f-texto"></p></div></div>
     <p class="etq">Tus copias</p>
     <ul class="copias" id="f-copias"></ul>
   </div>

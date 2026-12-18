@@ -65,7 +65,7 @@ input:focus,select:focus{outline:2px solid rgba(var(--rgb),.5);outline-offset:1p
 .cantidad button{width:46px;height:46px;border-radius:23px;border:1px solid #3a2f24;background:rgba(23,19,15,.85);font-size:22px}
 .cantidad span{min-width:24px;text-align:center;font-size:20px;font-weight:600}
 .ficha-cab{display:flex;gap:14px;align-items:flex-start}
-.ficha-cab img{width:42%;max-width:200px;border-radius:7px;box-shadow:0 4px 14px rgba(0,0,0,.6)}
+.ficha-cab .marco-img{position:relative;width:42%;max-width:200px;flex:none;border-radius:7px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.6)}.ficha-cab .marco-img img{width:100%;display:block}
 .copias{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .copias li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--linea);font-size:14px}
 .copias .datos{flex:1;display:flex;flex-direction:column;gap:2px}
@@ -139,3 +139,17 @@ textarea{width:100%;padding:10px 12px;border-radius:10px;background:rgba(10,8,6,
 #h-anadir .pestanas{margin-bottom:2px}
 .archivo{display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}.archivo img{width:20px;height:20px}
 #a-modo button{font-size:13.5px;gap:5px}#a-modo img{width:18px;height:18px}
+
+/* Foil: una franja de arco iris translúcida en diagonal, sin apagar la carta. Se mueve al inclinar el móvil;
+   si el móvil no lo permite, pasa sola despacio. */
+:root{--brillo:50%}
+.foil{position:relative;overflow:hidden}
+.foil::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1;mix-blend-mode:screen;opacity:.55;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,60,60,.55) 38%,rgba(255,170,40,.55) 42%,rgba(255,240,80,.5) 46%,rgba(80,255,140,.5) 50%,rgba(60,200,255,.55) 54%,rgba(120,90,255,.55) 58%,rgba(230,80,255,.5) 62%,transparent 70%);
+  background-size:300% 300%;background-position:var(--brillo) var(--brillo)}
+.foil.sola::after{animation:foil 6s ease-in-out infinite}
+@keyframes foil{0%,100%{background-position:0% 0%}50%{background-position:100% 100%}}
+@media (prefers-reduced-motion:reduce){.foil.sola::after{animation:none}}
+.carta.foil{overflow:visible}.carta.foil img{position:relative}
+.carta.foil::after{border-radius:5px;bottom:0;top:0}
+.carta .num,.carta .mazo-ico,.carta .candado{z-index:2}

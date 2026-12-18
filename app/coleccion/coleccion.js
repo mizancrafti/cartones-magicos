@@ -175,7 +175,8 @@ function pintar() {
     const c = it.cs[0], d = it.d;
     const img = d && d.mini ? `<img src="${esc(d.mini)}" alt="${esc(nombreDe(d, c))}" loading="lazy">` : `<span class="sin-img">${esc(nombreDe(d, c))}</span>`;
     const enMazo = it.cs.some(x => x.deck_id), privada = it.cs.some(x => x.status === 'private');
-    html += `<button class="carta" data-o="${esc(c.oracle_id)}">${img}${it.cs.length > 1 ? `<span class="num">×${it.cs.length}</span>` : ''}${enMazo ? `<span class="mazo-ico" title="En un mazo">${ICONO.mazo}</span>` : ''}${privada ? `<span class="candado" title="Colección privada">${ICONO.candado}</span>` : ''}</button>`;
+    const esFoil = it.cs.some(x => x.finish !== 'nonfoil');
+    html += `<button class="carta${esFoil ? ' foil' + (sensor ? '' : ' sola') : ''}" data-o="${esc(c.oracle_id)}">${img}${it.cs.length > 1 ? `<span class="num">×${it.cs.length}</span>` : ''}${enMazo ? `<span class="mazo-ico" title="En un mazo">${ICONO.mazo}</span>` : ''}${privada ? `<span class="candado" title="Colección privada">${ICONO.candado}</span>` : ''}</button>`;
   }
   if (clave !== null) html += '</div></section>';
   $('secciones').innerHTML = html || (total ? '<p class="vacio">No hay cartas con este filtro.</p>' : '');
@@ -230,6 +231,7 @@ function abrirFicha(oracle) {
   const cs = copias.filter(c => c.oracle_id === oracle && !borrando.has(c.id)); if (!cs.length) return cerrarHojas();
   const d = cacheCartas[cs[0].scryfall_id] || {};
   $('f-img').src = d.img || ''; $('f-img').alt = nombreDe(d, cs[0]);
+  const fo = cs.some(x => x.finish !== 'nonfoil'); $('f-marco').className = 'marco-img' + (fo ? ' foil' + (sensor ? '' : ' sola') : ''); if (fo) pedirSensor();
   $('f-nombre').textContent = nombreDe(d, cs[0]); $('f-tipo').textContent = d.tl || ''; $('f-texto').textContent = d.tx || '';
   const ubi = id => { const u = ubicaciones.find(x => x.id === id); return u ? u.name : 'Sin ubicación'; };
   $('f-copias').innerHTML = cs.map(c => {
@@ -316,7 +318,7 @@ function chips(cont, valores, actual, desact = []) {
 }
 function pintarPaso2() {
   const p = nueva.print;
-  $('a-ed').innerHTML = nueva.prints.map(x => `<button type="button" class="ed${x === p ? ' sel' : ''}" data-id="${esc(x.id)}"><img src="${esc(x.mini)}" alt="" loading="lazy"><span>${esc(x.sn)} (${esc(x.year)}) #${esc(x.cn)}</span></button>`).join('');
+  $('a-ed').innerHTML = nueva.prints.map(x => `<button type="button" class="ed${x === p ? ' sel' : ''}${x === p && nueva.fin !== 'nonfoil' ? ' foil' + (sensor ? '' : ' sola') : ''}" data-id="${esc(x.id)}"><img src="${esc(x.mini)}" alt="" loading="lazy"><span>${esc(x.sn)} (${esc(x.year)}) #${esc(x.cn)}</span></button>`).join('');
   const LANGS = {es: 'Español', en: 'Inglés', otro: 'Otro…'};
   const otro = !['es', 'en'].includes(nueva.lang);
   chips('a-lang', LANGS, otro ? 'otro' : nueva.lang);
@@ -548,6 +550,51 @@ async function importarLotes() {
   } catch (err) { pintar(); aviso(`Importadas ${mb.hechas}; ha fallado un lote: ${err.message}`); $('m-importar').textContent = `Reintentar las ${mb.pendientes.length} que faltan`; }
   $('m-importar').disabled = false;
 }
+
+// ── Brillo foil que se mueve al inclinar el móvil ──
+let sensor = false, pedido = false, cuadroFoil = 0;
+function alInclinar(e) {
+  if (e.gamma == null) return;
+  if (!sensor) { sensor = true; document.querySelectorAll('.foil.sola').forEach(x => x.classList.remove('sola')); }
+  cancelAnimationFrame(cuadroFoil);
+  cuadroFoil = requestAnimationFrame(() => {
+    const v = Math.max(0, Math.min(100, 50 + e.gamma * 1.4 + ((e.beta || 45) - 45) * .6));
+    document.documentElement.style.setProperty('--brillo', v.toFixed(1) + '%');
+  });
+}
+function pedirSensor() {   // en iPhone hay que pedir permiso tras un toque; en Android no
+  if (pedido) return; pedido = true;
+  const D = window.DeviceOrientationEvent;
+  if (D && typeof D.requestPermission === 'function') D.requestPermission().then(r => { if (r === 'granted') addEventListener('deviceorientation', alInclinar); }).catch(() => {});
+}
+if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== 'function') addEventListener('deviceorientation', alInclinar);
+
+// ── Exportar la colección para llevarla a otra app ──
+function descargar(nombre, texto, tipo) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([texto], {type: tipo})); a.download = nombre;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function agrupadas() {   // copias iguales (misma impresión, idioma, acabado y conservación) juntas, con su cantidad
+  const g = new Map();
+  for (const c of copias) { if (borrando.has(c.id)) continue; const k = [c.scryfall_id, c.lang, c.finish, c.condition].join('|'); g.set(k, [...(g.get(k) || []), c]); }
+  return [...g.values()];
+}
+$('m-exportar-lista').addEventListener('click', () => {
+  $('menu').hidden = true;
+  const lineas = agrupadas().map(cs => { const c = cs[0], d = cacheCartas[c.scryfall_id] || {};
+    return `${cs.length} ${(d.n || c.name_en || '').replace(' // ', ' / ')}${d.s ? ` (${d.s.toUpperCase()}) ${d.cn}` : ''}${c.finish === 'foil' ? ' *F*' : c.finish === 'etched' ? ' *E*' : ''}`; });
+  descargar('mi-coleccion.txt', lineas.join('\n') + '\n', 'text/plain;charset=utf-8');
+  aviso('Lista descargada: ' + lineas.length + ' líneas');
+});
+$('m-exportar-csv').addEventListener('click', () => {
+  $('menu').hidden = true;
+  const q = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
+  const filas = [['Name', 'Set code', 'Set name', 'Collector number', 'Foil', 'Quantity', 'Scryfall ID', 'Condition', 'Language']];
+  for (const cs of agrupadas()) { const c = cs[0], d = cacheCartas[c.scryfall_id] || {};
+    filas.push([d.n || c.name_en || '', (d.s || '').toUpperCase(), d.sn || '', d.cn || '', c.finish === 'nonfoil' ? 'normal' : c.finish, cs.length, c.scryfall_id, c.condition || 'near_mint', c.lang]); }
+  descargar('mi-coleccion.csv', '\ufeff' + filas.map(f => f.map(q).join(',')).join('\n') + '\n', 'text/csv;charset=utf-8');
+  aviso('CSV descargado: ' + (filas.length - 1) + ' líneas');
+});
 
 // ── Luz y motas del blanco (como en el prototipo, más ligero) ──
 (function motas() {
