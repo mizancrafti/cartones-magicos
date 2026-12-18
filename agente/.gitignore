@@ -1,0 +1,5 @@
+# Lo que OpenClaw escriba en el workspace no se sube nunca
+memory/
+MEMORY.md
+.openclaw/
+*.sqlite

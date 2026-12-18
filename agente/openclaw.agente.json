@@ -1,0 +1,22 @@
+{
+  "gateway": {
+    "http": {
+      "endpoints": {
+        "chatCompletions": { "enabled": true }
+      }
+    }
+  },
+  "agents": {
+    "entries": {
+      "cartones-asistente": {
+        "name": "Asistente de Los Cartones Mágicos",
+        "workspace": "~/git/cartones-izan/agente",
+        "tools": {
+          "allow": ["web_fetch", "web_search"],
+          "deny": ["exec", "process", "read", "write", "edit", "apply_patch", "browser", "canvas", "nodes", "cron", "gateway", "message", "sessions_send", "sessions_spawn", "memory_search", "memory_get"],
+          "elevated": { "enabled": false }
+        }
+      }
+    }
+  }
+}
