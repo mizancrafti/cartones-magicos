@@ -14,7 +14,14 @@ services:
     volumes:
       - ./pb_data:/pb/pb_data                    # datos de prueba; no se suben a GitHub
       - ../pocketbase/pb_migrations:/pb/pb_migrations:ro
-      - ../pocketbase/pb_hooks:/pb/pb_hooks:ro      # tareas del servidor (importaciones)
+      - ../pocketbase/pb_hooks:/pb/pb_hooks:ro      # tareas del servidor (importaciones, asistente)
+    environment:                                 # asistente: los valores salen del .env (ver .env.ejemplo)
+      - OPENCLAW_TOKEN=${OPENCLAW_TOKEN:-}
+      - OPENCLAW_URL=${OPENCLAW_URL:-http://host.docker.internal:18789}
+      - OPENCLAW_AGENT=${OPENCLAW_AGENT:-cartones-asistente}
+      - ASISTENTE_MAX_POR_MINUTO=${ASISTENTE_MAX_POR_MINUTO:-6}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"     # para llegar a OpenClaw, que corre en el portátil (fuera de Docker)
   web:
     image: nginx:1.27-alpine
     restart: unless-stopped
