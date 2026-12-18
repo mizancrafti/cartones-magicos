@@ -92,7 +92,27 @@ $('f-entrar').addEventListener('submit', async e => {
   try {
     const j = await api('POST', 'collections/users/auth-with-password', {identity: $('e-correo').value.trim(), password: $('e-clave').value});
     guardarSesion({token: j.token, user: j.record}); $('e-clave').value = ''; entrar();
-  } catch (err) { $('e-error').textContent = err.status === 400 ? 'Correo o contraseña incorrectos.' : 'No se puede conectar con el servidor.'; $('e-error').hidden = false; }
+  } catch (err) {
+    $('e-error').textContent = err.status === 400 ? 'Correo o contraseña incorrectos.'
+      : err.status === 403 ? 'Tu cuenta aún no está aprobada. Avisa al administrador del grupo.' : 'No se puede conectar con el servidor.';
+    $('e-error').hidden = false;
+  }
+});
+
+// Crear cuenta: se registra con verified = false y no puede entrar hasta que el administrador la apruebe
+$('e-a-registro').addEventListener('click', () => { $('f-entrar').hidden = true; $('f-registro').hidden = false; $('r-ok').hidden = true; $('r-nombre').focus(); });
+$('r-a-entrar').addEventListener('click', () => { $('f-registro').hidden = true; $('f-entrar').hidden = false; });
+$('f-registro').addEventListener('submit', async e => {
+  e.preventDefault(); const err = $('r-error'); err.hidden = true;
+  if ($('r-clave').value !== $('r-clave2').value) { err.textContent = 'Las dos contraseñas no coinciden.'; err.hidden = false; return; }
+  try {
+    await api('POST', 'collections/users/records', {display_name: $('r-nombre').value.trim(), email: $('r-correo').value.trim(), password: $('r-clave').value, passwordConfirm: $('r-clave2').value});
+    $('f-registro').hidden = true; $('f-entrar').hidden = false; $('r-ok').hidden = false;
+    $('e-correo').value = $('r-correo').value.trim(); ['r-clave', 'r-clave2'].forEach(id => $(id).value = '');
+  } catch (e2) {
+    err.textContent = e2.status === 400 ? 'No se ha podido crear: puede que ese correo ya tenga cuenta o que la contraseña sea muy corta.' : 'No se puede conectar con el servidor.';
+    err.hidden = false;
+  }
 });
 
 // Menú del usuario: la inicial abre "Actualizar" y "Cerrar sesión"

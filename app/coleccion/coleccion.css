@@ -153,3 +153,5 @@ textarea{width:100%;padding:10px 12px;border-radius:10px;background:rgba(10,8,6,
 .carta.foil{overflow:visible}.carta.foil img{position:relative}
 .carta.foil::after{border-radius:5px;bottom:0;top:0}
 .carta .num,.carta .mazo-ico,.carta .candado{z-index:2}
+.enlace{background:none;border:0;color:var(--oro);font-size:14px;padding:6px;text-decoration:underline;text-underline-offset:3px}
+.tarjeta.ok{margin:0;color:#cfe8c8;line-height:1.5}
