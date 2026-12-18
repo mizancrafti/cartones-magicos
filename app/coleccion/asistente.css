@@ -1,0 +1,37 @@
+/* Asistente (rama izan/agente): hoja de chat con el estilo del santuario */
+#h-asistente{display:flex;flex-direction:column;gap:10px;height:86%;max-height:86%;overflow:hidden}
+#h-asistente[hidden]{display:none}
+.as-cab{display:flex;align-items:center;gap:10px;flex:none}
+.as-cab h2{flex:1;margin:0;font-family:Cinzel,serif;font-size:19px;color:var(--oro);display:flex;align-items:center;gap:8px}
+.as-cab h2 img{width:26px;height:26px}
+.as-cab button{height:36px;padding:0 12px;border-radius:9px;border:1px solid #3a2f24;background:rgba(23,19,15,.85);color:var(--suave);font-size:13px}
+.as-carta{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:10px;border:1px solid rgba(var(--rgb),.35);background:rgba(var(--rgb),.07);font-size:13px;color:var(--suave);flex:none}
+.as-carta b{color:var(--tinta);font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.as-carta button{width:30px;height:30px;border:0;background:none;color:var(--suave);font-size:18px;line-height:1}
+.as-carta[hidden]{display:none}
+#as-log{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:2px 2px 6px;overscroll-behavior:contain}
+.as-msg{max-width:88%;padding:10px 13px;border-radius:14px;font-size:14.5px;line-height:1.5;word-wrap:break-word}
+.as-msg p,.as-msg ul,.as-msg ol{margin:0 0 6px}.as-msg>:last-child{margin-bottom:0}
+.as-msg ul,.as-msg ol{padding-left:20px}
+.as-msg h4{margin:4px 0 6px;font-family:Cinzel,serif;font-size:15px;color:var(--oro)}
+.as-msg b{color:#fff}
+.as-msg code{font-size:13px;padding:1px 5px;border-radius:5px;background:rgba(255,255,255,.07)}
+.as-msg a{color:var(--oro);text-underline-offset:2px}
+.as-msg.u{align-self:flex-end;background:rgba(var(--rgb),.13);border:1px solid rgba(var(--rgb),.4);border-bottom-right-radius:4px;color:#fff}
+.as-msg.a{align-self:flex-start;background:var(--panel);border:1px solid var(--linea);border-bottom-left-radius:4px}
+.as-msg.err{border-color:#6b3a2c;color:#f0c9b8}
+.simbolo{width:1.05em;height:1.05em;vertical-align:-.15em;margin:0 1px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
+.pensando{display:flex;gap:5px;padding:14px 16px}
+.pensando span{width:7px;height:7px;border-radius:50%;background:var(--oro);opacity:.3;animation:asPunto 1.2s infinite ease-in-out}
+.pensando span:nth-child(2){animation-delay:.2s}.pensando span:nth-child(3){animation-delay:.4s}
+@keyframes asPunto{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+#as-sugerencias{display:flex;flex-wrap:wrap;gap:8px;flex:none}
+#as-sugerencias[hidden]{display:none}
+#as-sugerencias button{padding:8px 12px;border-radius:16px;border:1px solid #3a2f24;background:rgba(23,19,15,.85);color:var(--suave);font-size:13px;text-align:left}
+#as-form{display:flex;gap:8px;align-items:flex-end;flex:none}
+#as-texto{flex:1;min-height:46px;max-height:132px;resize:none;border-radius:12px;font-size:15px}
+#as-enviar{width:48px;height:46px;flex:none;border-radius:12px;border:1px solid rgba(var(--rgb),.6);background:rgba(var(--rgb),.14);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center}
+#as-enviar:disabled{opacity:.45}
+.as-pie{margin:0;font-size:11.5px;color:var(--suave);text-align:center;flex:none}
+.ficha-preguntar{margin-top:12px}
+@media (prefers-reduced-motion:reduce){.pensando span{animation:none;opacity:.7}}

@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="santuario.css">
 <link rel="stylesheet" href="coleccion.css">
+<link rel="stylesheet" href="asistente.css">
 </head>
 <body>
 <div id="app">
@@ -94,6 +95,7 @@
     <p id="m-nombre"></p>
     <button id="m-exportar-lista"><img src="iconos/importar.webp" alt="">Exportar lista (Moxfield)</button>
     <button id="m-exportar-csv"><img src="iconos/importar.webp" alt="">Exportar CSV (ManaBox)</button>
+    <button id="m-asistente"><img src="iconos/mensajes.webp" alt="">Asistente</button>
     <button id="m-actualizar"><img src="iconos/actualizar.webp" alt="">Actualizar</button>
     <button id="m-salir"><img src="iconos/salir.webp" alt="">Cerrar sesión</button>
   </div>
@@ -168,6 +170,22 @@
     <div class="ficha-cab"><span class="marco-img" id="f-marco"><img id="f-img" alt=""></span><div><h2 id="f-nombre"></h2><p class="sub" id="f-tipo"></p><p class="texto-carta" id="f-texto"></p></div></div>
     <p class="etq">Tus copias</p>
     <ul class="copias" id="f-copias"></ul>
+    <button class="principal ficha-preguntar" id="f-preguntar">Preguntar al asistente por esta carta</button>
+  </div>
+
+  <!-- ASISTENTE (rama izan/agente): dudas de cartas, reglas y de la app -->
+  <div class="hoja" id="h-asistente" hidden>
+    <div class="asa"></div>
+    <div class="as-cab"><h2><img src="iconos/mensajes.webp" alt="">Asistente</h2><button id="as-nueva" type="button">Nueva conversación</button></div>
+    <div class="as-carta" id="as-carta" hidden>Sobre <b id="as-carta-nombre"></b><button id="as-quitar-carta" type="button" aria-label="Preguntar sin esta carta">×</button></div>
+    <div id="as-log" aria-live="polite"></div>
+    <div id="as-sugerencias">
+      <button type="button">¿Está baneada Sol Ring en Commander?</button>
+      <button type="button">¿Cómo funciona arrollar con toque mortal?</button>
+      <button type="button">¿Cómo importo mi colección de ManaBox?</button>
+    </div>
+    <form id="as-form"><textarea id="as-texto" rows="1" maxlength="1000" placeholder="Pregunta sobre una carta, una regla o la app" aria-label="Tu pregunta"></textarea><button id="as-enviar" aria-label="Enviar">➤</button></form>
+    <p class="as-pie">Puede equivocarse: en las reglas, comprueba lo importante.</p>
   </div>
 
   <div class="aviso-toast" id="toast" hidden><span id="toast-texto"></span><button id="toast-deshacer" hidden><img src="iconos/deshacer.webp" alt="">Deshacer</button></div>
@@ -175,5 +193,6 @@
 
 <script src="santuario.js"></script>
 <script src="coleccion.js"></script>
+<script src="asistente.js"></script>
 </body>
 </html>
