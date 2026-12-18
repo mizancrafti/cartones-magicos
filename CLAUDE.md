@@ -16,7 +16,7 @@ En este repositorio trabajan **dos agentes de Claude**: el de Miguel (colección
   - De una rama de pruebas **nunca** sale un Pull Request a `main`: a `main` entra siempre la rama del tema.
   - En la rama de pruebas de otra persona no se toca nada.
   - Se llaman `pruebas/<persona>` y no `<persona>` porque Git no deja tener a la vez una rama `miguel` y ramas `miguel/<tema>`.
-  - **Se actualizan solas:** en el portátil de Izan, cada app de pruebas está en `~/cartones-<persona>` y un temporizador de systemd (`cartones-pruebas@<persona>.timer`) ejecuta cada minuto `deploy/pruebas/actualizar.sh`. El script baja lo último de la rama y, si cambia algo de `deploy/` (tablas de PocketBase, Docker o nginx), reconstruye los contenedores. Lo que se sube a `pruebas/<persona>` se ve en su subdominio en un minuto, sin que nadie haga nada.
+  - **Se actualizan solas:** en el portátil de Izan, cada app de pruebas está en `~/git/cartones-<persona>` y un temporizador de systemd (`cartones-pruebas@<persona>.timer`) ejecuta cada minuto `deploy/pruebas/actualizar.sh`. El script baja lo último de la rama y, si cambia algo de `deploy/` (tablas de PocketBase, Docker o nginx), reconstruye los contenedores. Lo que se sube a `pruebas/<persona>` se ve en su subdominio en un minuto, sin que nadie haga nada.
   - **Persona nueva:** se crea su rama `pruebas/<persona>` desde `main` (o desde la de otra persona, mientras `deploy/pruebas/` no esté en `main`), e Izan la monta siguiendo `deploy/pruebas/README.md`: clonar, `.env` con sus puertos, túnel y `systemctl --user enable --now cartones-pruebas@<persona>.timer`.
   - Cambios en `deploy/pruebas/` o en el script: avisando a Izan, como todo `deploy/`.
 - **Un PR = un tema pequeño.** Mejor varios PR cortos que uno enorme.
