@@ -15,6 +15,30 @@ server {
     client_max_body_size 10m;
   }
 
+  # Asistente: una pregunta con varias búsquedas puede tardar más de los 60 s de serie. Lleva fotos (hasta 2,5 MB).
+  # (El túnel de Cloudflare corta a los 100 s, pero da igual: la app sigue la respuesta por realtime.)
+  location = /api/cm/asistente {
+    proxy_pass http://pb:8090;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_read_timeout 300s;
+    client_max_body_size 4m;
+  }
+
+  # Realtime de PocketBase (SSE): sin búfer, para que los pasos del asistente lleguen al momento
+  location /api/realtime {
+    proxy_pass http://pb:8090;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_buffering off;
+    proxy_cache off;
+    proxy_read_timeout 1h;
+  }
+
   # Qué se abre al entrar (INICIO, en el .env): la colección para Miguel, Mis mazos para Marcos
   location = / { return 302 ${INICIO}; }
 

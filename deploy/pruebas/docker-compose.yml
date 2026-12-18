@@ -20,6 +20,7 @@ services:
       - OPENCLAW_URL=${OPENCLAW_URL:-http://host.docker.internal:18789}
       - OPENCLAW_AGENT=${OPENCLAW_AGENT:-cartones-asistente}
       - ASISTENTE_MAX_POR_MINUTO=${ASISTENTE_MAX_POR_MINUTO:-6}
+      - BRAVE_API_KEY=${BRAVE_API_KEY:-}
     extra_hosts:
       - "host.docker.internal:host-gateway"     # para llegar a OpenClaw, que corre en el portátil (fuera de Docker)
   web:
