@@ -68,7 +68,7 @@ h1{margin:0;font-family:Cinzel,serif;font-weight:500;font-size:30px;line-height:
 #velo{position:absolute;inset:0;z-index:10;pointer-events:none;opacity:0}
 .aviso{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:3;text-align:center;font-size:11px;color:#6d6253;padding:0 16px}
 @media (prefers-reduced-motion: reduce){.op,.op::after{animation:none}}
-.perfil,#sonido{isolation:isolate}.perfil{position:relative}.perfil::after,#sonido::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:-1;animation:vela 3.4s linear infinite}#sonido::after{animation-duration:2.9s;animation-delay:-1.3s}@keyframes vela{0%{box-shadow:0 0 14px 1px rgba(214,180,110,.26)}9%{box-shadow:0 0 20px 3px rgba(214,180,110,.38)}17%{box-shadow:0 0 12px 1px rgba(214,180,110,.22)}31%{box-shadow:0 0 18px 2px rgba(214,180,110,.34)}38%{box-shadow:0 0 15px 2px rgba(214,180,110,.28)}52%{box-shadow:0 0 22px 4px rgba(214,180,110,.42)}61%{box-shadow:0 0 13px 1px rgba(214,180,110,.24)}74%{box-shadow:0 0 19px 3px rgba(214,180,110,.36)}86%{box-shadow:0 0 11px 1px rgba(214,180,110,.2)}100%{box-shadow:0 0 14px 1px rgba(214,180,110,.26)}}@media (prefers-reduced-motion:reduce){.perfil::after,#sonido::after{animation:none;box-shadow:0 0 16px 2px rgba(214,180,110,.3)}}</style></head>
+.perfil,#sonido{isolation:isolate}.perfil{position:relative}.perfil::after,#sonido::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:-1}.perfil::after{box-shadow:0 0 16px 2px rgba(214,180,110,.3)}#sonido::after{box-shadow:0 0 0 0 rgba(214,180,110,0);transition:box-shadow .6s ease}#sonido.toque::after{box-shadow:0 0 22px 4px rgba(214,180,110,.5);transition:box-shadow .08s ease}@keyframes vela{0%{box-shadow:0 0 14px 1px rgba(214,180,110,.26)}9%{box-shadow:0 0 20px 3px rgba(214,180,110,.38)}17%{box-shadow:0 0 12px 1px rgba(214,180,110,.22)}31%{box-shadow:0 0 18px 2px rgba(214,180,110,.34)}38%{box-shadow:0 0 15px 2px rgba(214,180,110,.28)}52%{box-shadow:0 0 22px 4px rgba(214,180,110,.42)}61%{box-shadow:0 0 13px 1px rgba(214,180,110,.24)}74%{box-shadow:0 0 19px 3px rgba(214,180,110,.36)}86%{box-shadow:0 0 11px 1px rgba(214,180,110,.2)}100%{box-shadow:0 0 14px 1px rgba(214,180,110,.26)}}@media (prefers-reduced-motion:reduce){.perfil::after,#sonido::after{animation:none;box-shadow:0 0 16px 2px rgba(214,180,110,.3)}}</style></head>
 <body>
 <div id="app">
   <div class="fondo" id="fondo"></div>
@@ -274,12 +274,23 @@ const SONIDO={col:'blanco',maz:'azul',lis:'negro',par:'rojo',gru:'verde'};
 const VOL={boton:.5,blanco:.42,azul:1.3,negro:.88,rojo:.7,verde:.5};
 function sonar(k){if(!AC||!sonOn)return;if(AC.state==='suspended')AC.resume();tocar(k,VOL[k]??1)}
 /* al tocar: piedra-runa y, si hace más de un minuto que no entrabas, la atmósfera de la sección */
+/* Reglas (Miguel):
+   - Al entrar: suena la atmósfera de esa sección, salvo que haya sonado hace menos de un minuto.
+     Entrar en otra sección distinta sí suena (es otro sonido).
+   - Al salir: suena (al 60 %) solo si has estado dentro un minuto o más.
+   - La piedra de los botones suena siempre.
+   - Si empieza una atmósfera y aún suena otra, la anterior se apaga en un momento, para que no se amontonen. */
+const ESPERA=60000,ultimaVez={};let entradaEn=0,atmos=null;
+function atmosfera(k,factor=1){const n=SONIDO[k];if(!n||!AC||!sonOn)return;if(AC.state==='suspended')AC.resume();
+ if(atmos){try{atmos.g.gain.setTargetAtTime(0,AC.currentTime,.12);atmos.s.stop(AC.currentTime+.6)}catch(e){}}
+ atmos=tocar(n,(VOL[n]??1)*factor)}
 document.addEventListener('click',e=>{const a=e.target.closest('.op');if(!a)return;iniciarAudio().then(()=>{
- sonar('boton');const k=a.getAttribute('href').slice(1);if(SONIDO[k])sonar(SONIDO[k])})},true);
-document.addEventListener('click',e=>{if(!e.target.closest('.volver'))return;const k=modo;iniciarAudio().then(()=>{
- if(!AC||!sonOn)return;if(AC.state==='suspended')AC.resume();tocar('boton',VOL.boton);if(SONIDO[k])tocar(SONIDO[k],(VOL[SONIDO[k]]??1)*.6)})},true);
+ sonar('boton');const k=a.getAttribute('href').slice(1),ahora=Date.now();entradaEn=ahora;
+ if(SONIDO[k]&&ahora-(ultimaVez[k]||0)>=ESPERA){ultimaVez[k]=ahora;atmosfera(k)}})},true);
+document.addEventListener('click',e=>{if(!e.target.closest('.volver'))return;const k=modo,dentro=Date.now()-entradaEn;iniciarAudio().then(()=>{
+ sonar('boton');if(dentro>=ESPERA)atmosfera(k,.6)})},true);
 document.addEventListener('pointerdown',()=>iniciarAudio(),{once:true,capture:true});
-bSon.addEventListener('click',async()=>{sonOn=!sonOn;await iniciarAudio();if(AC&&AC.state==='suspended')AC.resume();try{localStorage.setItem('cm_sonido2',sonOn?'1':'0')}catch(e){}
+bSon.addEventListener('click',async()=>{bSon.classList.add('toque');setTimeout(()=>bSon.classList.remove('toque'),350);sonOn=!sonOn;await iniciarAudio();if(AC&&AC.state==='suspended')AC.resume();try{localStorage.setItem('cm_sonido2',sonOn?'1':'0')}catch(e){}
  if(MAS)MAS.gain.setTargetAtTime(sonOn?1:0,AC.currentTime,.1);if(sonOn){tocar('boton',VOL.boton);coroYa(.15)}else clearTimeout(tCoro);pintarBoton()});
 
 function mostrar(m){document.querySelectorAll('.pantalla').forEach(p=>p.classList.toggle('activa',p.id==='p-'+m));modo=m;entrada=0;pintarFondo(m);poblar(m)}
