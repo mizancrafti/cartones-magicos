@@ -10,7 +10,7 @@
     "entries": {
       "cartones-asistente": {
         "name": "Asistente de Los Cartones Mágicos",
-        "workspace": "~/git/cartones-izan/agente",
+        "workspace": "~/git/cartones/cartones-izan/agente",
         "tools": {
           "deny": ["exec", "process", "read", "write", "edit", "apply_patch", "browser", "canvas", "nodes", "cron", "gateway", "message",
                    "sessions_list", "sessions_history", "sessions_send", "sessions_spawn", "memory_search", "memory_get",

@@ -5,8 +5,8 @@ Cada persona tiene una **rama de pruebas** que se publica sola en **su subdomini
 | | Rama | Dirección | Carpeta en el portátil | Puertos (web / PocketBase) | Se abre en |
 |---|---|---|---|---|---|
 | Oficial | `main` | `soroban.sarl` | la actual | 8088 / — | `/` |
-| Miguel | `pruebas/miguel` | `miguel.soroban.sarl` | `~/git/cartones-miguel` | 8089 / 8091 | `/coleccion/` |
-| Marcos | `pruebas/marcos` | `marcos.soroban.sarl` | `~/git/cartones-marcos` | 8092 / 8093 | `/index.html` |
+| Miguel | `pruebas/miguel` | `miguel.soroban.sarl` | `~/git/cartones/cartones-miguel` | 8089 / 8091 | `/coleccion/` |
+| Marcos | `pruebas/marcos` | `marcos.soroban.sarl` | `~/git/cartones/cartones-marcos` | 8092 / 8093 | `/index.html` |
 
 > Las ramas de pruebas se llaman `pruebas/<persona>` y no `<persona>` a secas porque Git no deja tener a la vez una rama `miguel` y ramas `miguel/coleccion`.
 
@@ -15,8 +15,8 @@ Cada app de pruebas tiene **su propio PocketBase**, con datos de prueba que no s
 ## Poner en marcha una (una vez por persona)
 
 ```bash
-git clone -b pruebas/miguel https://github.com/mizancrafti/cartones-magicos.git ~/git/cartones-miguel
-cd ~/git/cartones-miguel/deploy/pruebas
+git clone -b pruebas/miguel https://github.com/mizancrafti/cartones-magicos.git ~/git/cartones/cartones-miguel
+cd ~/git/cartones/cartones-miguel/deploy/pruebas
 cp .env.ejemplo .env           # PERSONA, puertos e INICIO de la tabla
 docker compose up -d --build
 curl -I http://localhost:8089                 # 302 a /coleccion/
@@ -30,7 +30,7 @@ curl http://localhost:8089/api/health         # {"code":200,...}
 
    ```bash
    mkdir -p ~/.config/systemd/user
-   cp ~/git/cartones-miguel/deploy/pruebas/systemd/cartones-pruebas@.* ~/.config/systemd/user/
+   cp ~/git/cartones/cartones-miguel/deploy/pruebas/systemd/cartones-pruebas@.* ~/.config/systemd/user/
    systemctl --user daemon-reload
    systemctl --user enable --now cartones-pruebas@miguel.timer
    loginctl enable-linger "$USER"      # para que funcione aunque no tengas la sesión abierta

@@ -38,7 +38,7 @@ App (asistente.js) ──► PocketBase /api/cm/asistente ──► OpenClaw /v1
 
 ## Ponerlo en marcha (Izan)
 
-1. **Workspace:** la carpeta `agente/` del repositorio en el portátil (en el ejemplo, `~/git/cartones-izan/agente`). Cada `git pull` lo actualiza. El `.gitignore` deja fuera lo que OpenClaw escriba.
+1. **Workspace:** la carpeta `agente/` del repositorio en el portátil (en el ejemplo, `~/git/cartones/cartones-izan/agente`). Cada `git pull` lo actualiza. El `.gitignore` deja fuera lo que OpenClaw escriba.
 2. **OpenClaw:** junta `openclaw.agente.json` con tu `~/.openclaw/openclaw.json` (`agents.entries`; si tu versión usa `agents.list`, es lo mismo con `"id": "cartones-asistente"`). Reinicia y comprueba con `openclaw agents list`.
 3. **Fotos:** Nemotron 3 Ultra no ve imágenes. Pon un modelo con visión en `agents.defaults.imageModel` (por ejemplo `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`, del mismo proveedor de NVIDIA) o en `openclaw models set-image`. Sin él, OpenClaw no podrá describir la foto.
 4. **`.env`** de la app de pruebas (ver `deploy/pruebas/.env.ejemplo`): `OPENCLAW_TOKEN`, `OPENCLAW_URL`, `OPENCLAW_AGENT=cartones-asistente` y `BRAVE_API_KEY` (la búsqueda la hace PocketBase, no OpenClaw). Después, `docker compose up -d --build`. Comprueba nginx con `docker compose exec web nginx -t` (aquí no he podido probar la plantilla con nginx de verdad).
