@@ -233,6 +233,18 @@ function procesarUna(app, rec, ctx) {
   }
 }
 
+// Reserva una importación en la propia base, en una sola orden: el cerrojo de $app.store() solo vale dentro de un PocketBase,
+// y puede haber dos con la misma carpeta de datos. Solo hay una «working» a la vez, para no pasar el límite de Scryfall.
+function reservar(app, id) {
+  const limite = fecha(Date.now() - CADUCA)
+  const r = app.nonconcurrentDB().newQuery(
+    "UPDATE imports SET state = 'working', updated = {:ahora} WHERE id = {:id}" +
+    " AND (state IN ('pending', '') OR (state = 'working' AND updated < {:limite}))" +
+    " AND NOT EXISTS (SELECT 1 FROM imports WHERE state = 'working' AND updated >= {:limite})"
+  ).bind({ id, limite, ahora: fecha(Date.now()) }).execute()
+  return r.rowsAffected() > 0
+}
+
 // Recoge las pendientes (y las que se quedaron «working» sin moverse) y las hace una detrás de otra.
 function procesar(app) {
   const store = app.store()
@@ -245,6 +257,7 @@ function procesar(app) {
     for (;;) {
       const recs = app.findRecordsByFilter("imports", "state = 'pending' || state = '' || (state = 'working' && updated < {:limite})", "created", 1, 0, { limite: fecha(Date.now() - CADUCA) })
       if (!recs || !recs.length) break
+      if (!reservar(app, recs[0].id)) { if (!hechas) return { busy: true, done: 0 }; break }   // la lleva el otro PocketBase
       store.set(CERROJO, Date.now())
       const r = procesarUna(app, recs[0], ctx)
       copias += r.copias; hechas++

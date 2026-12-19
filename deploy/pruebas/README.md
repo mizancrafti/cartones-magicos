@@ -50,3 +50,7 @@ curl http://localhost:8089/api/health         # {"code":200,...}
 - `../pocketbase/Dockerfile`: PocketBase 0.40.6 (`linux_amd64`; en ARM, cambiar a `linux_arm64`).
 - `../pocketbase/pb_migrations/`: las tablas, con los nombres de `docs/NORMAS.md`. Cada usuario solo ve y cambia lo suyo (probado, también en lotes).
 - `pb_data/` y `.env` no se suben a GitHub.
+- **Base compartida (Miguel e Izan):** en sus dos apps, `deploy/pruebas/pb_data` es un enlace a `~/git/cartones/datos-compartidos/pb_data`. Cada app sigue con su PocketBase, pero los datos son los mismos: lo que se cambia o se borra en una se ve en la otra (al recargar; el tiempo real no pasa de una a otra).
+  - Una migración nueva de cualquiera de las dos ramas cambia las tablas para las dos: hay que avisar antes.
+  - Las tareas del servidor que no deban hacerse dos veces se reservan en la base, no con `$app.store()` (ver `reservar` en `importar.js`). Prueba: `deploy/pocketbase/pruebas/prueba_base_compartida.py`.
+  - Las dos apps tienen que usar la misma versión de PocketBase (`deploy/pocketbase/Dockerfile`).
