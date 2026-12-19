@@ -74,7 +74,7 @@ function noEncontrada(texto) { return { error: "No encuentro ninguna carta llama
 function jugadoresMap(app) {
   const m = {}
   for (const u of app.findAllRecords("users")) {
-    m[u.id] = u.getString("display_name") || (u.email() || "jugador").split("@")[0]
+    m[u.id] = nombreDe(u)
   }
   return m
 }
@@ -95,10 +95,11 @@ function buscarJugador(app, yo, nombre) {
   const n = norm(nombre)
   if (!n || ["yo", "mi", "mia", "mio", "me"].indexOf(n) >= 0) return yo
   const usuarios = app.findAllRecords("users")
-  const nom = u => norm(u.getString("display_name") || (u.email() || "").split("@")[0])
+  const nom = u => norm(nombreDe(u))
   return usuarios.find(u => nom(u) === n) || usuarios.find(u => nom(u).indexOf(n) === 0) || null
 }
-const nombreDe = u => u.getString("display_name") || (u.email() || "jugador").split("@")[0]
+// El nombre de usuario. Nunca el correo, ni un trozo: lo que sale de aquí lo lee el asistente y lo ve el grupo
+const nombreDe = u => u.getString("display_name") || "jugador"
 
 // ── Caché de Scryfall en card_cache (24 h) ──
 function asegurarCache(app, ids, avisar) {

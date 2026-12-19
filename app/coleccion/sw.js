@@ -1,6 +1,6 @@
 // Service worker de Mi colección: la app se abre aunque no haya conexión (los datos se consultan; cambiar requiere conexión).
 // Cambia VERSION cada vez que publiques una versión nueva.
-const VERSION = 'coleccion-v21';
+const VERSION = 'coleccion-v22';
 const SHELL = ['./', './index.html', './santuario.css', './santuario.js', './coleccion.css', './coleccion.js', './asistente.css?v=21', './asistente.js?v=21', './manifest.webmanifest'];
 // los sonidos y los iconos se guardan la primera vez que se usan
 

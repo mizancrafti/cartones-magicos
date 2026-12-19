@@ -22,7 +22,7 @@ async function api(metodo, ruta, cuerpo) {
   });
   const j = r.status === 204 ? {} : await r.json().catch(() => ({}));
   if (r.status === 401) { guardarSesion(null); ir('entrar'); }
-  if (!r.ok) { const e = new Error(j.message || ('Error ' + r.status)); e.status = r.status; throw e; }
+  if (!r.ok) { const e = new Error(j.message || ('Error ' + r.status)); e.status = r.status; e.campos = j.data || {}; throw e; }
   return j;
 }
 async function todos(coleccion, extra = '') {
@@ -113,7 +113,9 @@ $('f-registro').addEventListener('submit', async e => {
     $('f-registro').hidden = true; $('f-entrar').hidden = false; $('r-ok').hidden = false;
     $('e-correo').value = $('r-correo').value.trim(); ['r-clave', 'r-clave2'].forEach(id => $(id).value = '');
   } catch (e2) {
-    err.textContent = e2.status === 400 ? 'No se ha podido crear: puede que ese correo ya tenga cuenta o que la contraseña sea muy corta.' : 'No se puede conectar con el servidor.';
+    const n = (e2.campos || {}).display_name;
+    err.textContent = n ? (n.code === 'validation_not_unique' ? 'Ese nombre de usuario ya está cogido. Prueba con otro.' : 'El nombre de usuario tiene que tener de 2 a 40 caracteres, sin @.')
+      : e2.status === 400 ? 'No se ha podido crear: puede que ese correo ya tenga cuenta o que la contraseña sea muy corta.' : 'No se puede conectar con el servidor.';
     err.hidden = false;
   }
 });

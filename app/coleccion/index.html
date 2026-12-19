@@ -45,7 +45,7 @@
       </form>
       <!-- Crear cuenta: queda pendiente hasta que el administrador la apruebe -->
       <form id="f-registro" class="tarjeta formu" autocomplete="on" hidden>
-        <label>Tu nombre<input id="r-nombre" autocomplete="nickname" maxlength="40" required></label>
+        <label>Nombre de usuario (así te verá el grupo)<input id="r-nombre" autocomplete="nickname" minlength="2" maxlength="40" pattern="[^@]+" title="De 2 a 40 caracteres, sin @" required></label>
         <label>Correo<input id="r-correo" type="email" autocomplete="email" required></label>
         <label>Contraseña (8 o más caracteres)<input id="r-clave" type="password" autocomplete="new-password" minlength="8" required></label>
         <label>Repite la contraseña<input id="r-clave2" type="password" autocomplete="new-password" minlength="8" required></label>
