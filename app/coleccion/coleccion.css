@@ -1,0 +1,101 @@
+/* Mi colección: mismo estilo que el prototipo «Santuario» (sección blanca) */
+.rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px}
+.carta{position:relative;padding:0;border:0;background:none;border-radius:6px;aspect-ratio:488/680;overflow:visible}
+.carta img{width:100%;height:100%;object-fit:contain;border-radius:5px;display:block;box-shadow:0 3px 10px rgba(0,0,0,.6);background:#15110d}
+.carta .num{position:absolute;right:-5px;top:-6px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#f1e6cf;color:#17120d;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.carta .sin-img{display:flex;align-items:center;justify-content:center;height:100%;padding:8px;text-align:center;font-size:12px;border:1px solid #3a2f24;border-radius:5px;background:#15110d}
+.fab{position:absolute;right:20px;bottom:calc(env(safe-area-inset-bottom) + 24px);z-index:6;display:flex;align-items:center;gap:8px;height:52px;padding:0 20px;border-radius:26px;border:1px solid rgba(var(--rgb),.6);background:rgba(25,22,18,.95);color:#fff;font-weight:600;box-shadow:0 0 22px rgba(var(--rgb),.22),0 6px 18px rgba(0,0,0,.6)}
+.sugerencias{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.sugerencias button{width:100%;min-height:46px;text-align:left;padding:8px 10px;border:0;border-bottom:1px solid #241d16;background:none}
+.sugerencias small{display:block;color:var(--suave);font-size:12.5px}
+.ediciones{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;scroll-snap-type:x mandatory}
+.ed{flex:none;width:104px;padding:0;border:2px solid transparent;border-radius:8px;background:none;scroll-snap-align:start;text-align:left}
+.ed img{width:100%;aspect-ratio:488/680;object-fit:contain;border-radius:5px;display:block;background:#15110d}
+.ed span{display:block;font-size:11.5px;line-height:1.25;color:var(--suave);padding:4px 2px 0}
+.ed.sel{border-color:rgb(var(--rgb));box-shadow:0 0 14px rgba(var(--rgb),.35)}
+.nueva-ubi select{flex:0 0 130px}
+.cantidad{display:flex;align-items:center;gap:16px}
+.cantidad button{width:46px;height:46px;border-radius:23px;border:1px solid #3a2f24;background:rgba(23,19,15,.85);font-size:22px}
+.cantidad span{min-width:24px;text-align:center;font-size:20px;font-weight:600}
+.ficha-cab{display:flex;gap:14px;align-items:flex-start}
+.ficha-cab .marco-img{position:relative;width:42%;max-width:200px;flex:none;border-radius:7px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.6)}.ficha-cab .marco-img img{width:100%;display:block}
+.copias{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.copias li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--linea);font-size:14px}
+.copias .datos{flex:1;display:flex;flex-direction:column;gap:2px}
+.copias small{color:var(--suave)}
+.idioma{font-size:11px;font-weight:700;letter-spacing:.5px;padding:2px 6px;border-radius:5px;border:1px solid #4a3d2f;color:var(--oro)}
+.borrar{height:36px;padding:0 12px;border-radius:9px;border:1px solid #4a2a22;background:none;color:#ff9b85;font-size:13px;flex:none}
+.borrar.seguro{background:#5a1f15;color:#fff}
+/* Carpeta / Bulk / Todo */
+/* Pentágono de maná */
+.pentagono{position:relative;width:240px;height:240px;margin:2px auto 0;flex:none}
+.pentagono .lineas{position:absolute;inset:0;width:100%;height:100%}
+.pentagono .lineas polygon{fill:none;stroke-linejoin:round}.pentagono .lineas .surco{stroke:#050403;stroke-width:3;opacity:.55}.pentagono .lineas .oro{stroke:#c9945a;stroke-width:.9;opacity:.32}.pentagono .lineas .brillo{stroke:#f2a24e;stroke-width:5;opacity:.22;animation:resplandor 3.4s linear infinite}@keyframes resplandor{0%{opacity:.16}9%{opacity:.3}17%{opacity:.12}31%{opacity:.26}38%{opacity:.18}52%{opacity:.36}61%{opacity:.14}74%{opacity:.28}86%{opacity:.1}100%{opacity:.16}}@media (prefers-reduced-motion:reduce){.pentagono .lineas .brillo{animation:none}}
+.mana{position:absolute;left:var(--x);top:var(--y);width:60px;height:60px;margin:-30px 0 0 -30px;padding:0;border-radius:50%;border:1px solid rgba(var(--rgb),.35);background:rgba(18,15,12,.92);display:flex;align-items:center;justify-content:center;transition:transform .2s ease,border-color .2s;animation:latido 4.5s ease-in-out infinite}
+.mana img{width:40px;height:40px;display:block}
+.mana[aria-pressed=true]{transform:scale(1.12);border-color:rgb(var(--rgb));animation:latidoFuerte 1.8s ease-in-out infinite}
+@keyframes latido{0%,100%{box-shadow:0 0 0 0 rgba(var(--rgb),0)}50%{box-shadow:0 0 16px 1px rgba(var(--rgb),.3)}}
+@keyframes latidoFuerte{0%,100%{box-shadow:0 0 14px 2px rgba(var(--rgb),.45)}50%{box-shadow:0 0 28px 6px rgba(var(--rgb),.7)}}
+.centro-p{position:absolute;left:120px;top:126px;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;border:1px solid rgba(214,180,110,.45);background:radial-gradient(circle,#211b15,#120f0c);color:#f1e6cf;font-family:Cinzel,serif;font-size:11.5px;box-shadow:0 0 18px rgba(214,180,110,.2);transition:background .35s ease}
+.centro-p span{text-shadow:0 1px 3px #000,0 0 6px #000}
+/* Tipos de carta */
+.tipos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:none}
+.tipo{height:54px;padding:4px 2px;border-radius:10px;border:1px solid #3a2f24;background:rgba(23,19,15,.85);color:var(--suave);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}.tipo span{font-size:10px;line-height:1;letter-spacing:-.2px;white-space:nowrap}
+.tipo svg{width:22px;height:22px}
+.tipo.sel{color:#fff;border-color:rgb(var(--rgb));background:rgba(var(--rgb),.16)}
+/* Secciones como en una carpeta, con «dónde estás» fijo arriba */
+.seccion{display:flex;flex-direction:column;gap:10px}
+.seccion h3{position:sticky;top:-1px;z-index:3;margin:0 -20px;padding:10px 20px 8px;background:linear-gradient(#0b0b0c 75%,rgba(11,11,12,0));font-family:Cinzel,serif;font-weight:500;font-size:15px;color:#f1e6cf;display:flex;align-items:center;gap:8px}
+.seccion h3 img{width:18px;height:18px}
+.seccion h3 small{font-family:Inter,sans-serif;font-size:12px;color:var(--suave)}
+.carta .mazo-ico{position:absolute;left:-5px;top:-6px;width:24px;height:24px;border-radius:12px;background:#1f2a3a;border:1px solid #86b7e6;display:flex;align-items:center;justify-content:center;color:#cfe3ff}
+.carta .candado{position:absolute;left:-5px;bottom:-6px;width:22px;height:22px;border-radius:11px;background:#2a2118;border:1px solid var(--oro);display:flex;align-items:center;justify-content:center;color:var(--oro)}
+.texto-carta{margin:8px 0 0;font-size:13px;line-height:1.45;color:#cfc6b6;white-space:pre-line}
+.copias li{flex-wrap:wrap}
+.editar{flex-basis:100%;display:flex;flex-direction:column;gap:8px;padding-top:8px;border-top:1px solid #2a221a}
+.en-mazo{color:#9cc4f0}
+@media (max-width:370px){.tipo span{font-size:9px}}
+
+/* Iconos de pan de oro (iconos/) */
+.fab img{width:24px;height:24px}
+.tipo img{width:28px;height:28px;opacity:.8}.tipo.sel img{opacity:1}
+.tipo{height:60px}
+.cantidad button{display:flex;align-items:center;justify-content:center}.cantidad img{width:24px;height:24px}
+.mini-ico{width:16px;height:16px;vertical-align:-3px;margin-right:4px}
+.borrar{display:inline-flex;align-items:center}
+.carta .mazo-ico,.carta .candado{width:28px;height:28px;padding:3px;border-radius:14px;background:rgba(14,11,9,.92);border:1px solid rgba(214,180,110,.5)}
+.carta .mazo-ico img,.carta .candado img{width:100%;height:100%}
+
+/* Pegar una lista */
+#h-anadir .pestanas{margin-bottom:2px}
+#a-modo button{font-size:13.5px;gap:5px}#a-modo img{width:18px;height:18px}
+
+/* Foil: una franja de arco iris translúcida en diagonal, sin apagar la carta. Se mueve al inclinar el móvil;
+   si el móvil no lo permite, pasa sola despacio. */
+:root{--brillo:50%}
+.foil{position:relative;overflow:hidden}
+.foil::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1;mix-blend-mode:screen;opacity:.55;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,60,60,.55) 38%,rgba(255,170,40,.55) 42%,rgba(255,240,80,.5) 46%,rgba(80,255,140,.5) 50%,rgba(60,200,255,.55) 54%,rgba(120,90,255,.55) 58%,rgba(230,80,255,.5) 62%,transparent 70%);
+  background-size:300% 300%;background-position:var(--brillo) var(--brillo)}
+.foil.sola::after{animation:foil 6s ease-in-out infinite}
+@keyframes foil{0%,100%{background-position:0% 0%}50%{background-position:100% 100%}}
+@media (prefers-reduced-motion:reduce){.foil.sola::after{animation:none}}
+.carta.foil{overflow:visible}.carta.foil img{position:relative}
+.carta.foil::after{border-radius:5px;bottom:0;top:0}
+.carta .num,.carta .mazo-ico,.carta .candado{z-index:2}
+@media (max-height:840px){.pentagono{transform:scale(.9);margin:-12px auto}.tipo{height:54px}}
+
+/* Mi colección dentro del santuario: sitio para el botón de añadir y sin desplazamiento si todo cabe */
+#p-col{gap:12px;padding-bottom:calc(env(safe-area-inset-bottom) + 84px)}
+
+/* Importaciones que hace el servidor (lista pegada o CSV de ManaBox) */
+#importaciones{display:flex;flex-direction:column;gap:8px}
+#importaciones:empty{display:none}
+.importacion{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;border:1px solid rgba(var(--rgb),.35);background:rgba(21,17,13,.92);font-size:13.5px}
+.importacion b{color:var(--oro)}
+.importacion.error{border-color:rgba(255,120,90,.55)}
+.importacion .barra{height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
+.importacion .barra i{display:block;height:100%;background:rgba(var(--rgb),.85);box-shadow:0 0 8px rgba(var(--rgb),.6);transition:width .6s}
+.importacion ul{margin:0;padding-left:18px;color:#ffb4a3;max-height:120px;overflow-y:auto}
+.importacion .botones{display:flex;gap:8px;justify-content:flex-end}
+.importacion button{height:34px;padding:0 12px;border-radius:9px;border:1px solid #3a2f24;background:rgba(23,19,15,.85);color:inherit}

@@ -1,7 +1,7 @@
 // Service worker de la web (santuario y sus secciones): la app se abre aunque no haya conexión (los datos se consultan; cambiar requiere conexión).
 // Cambia VERSION cada vez que publiques una versión nueva.
 const VERSION = 'coleccion-v24';
-const SHELL = ['./', './index.html', './santuario.css', './santuario.js', './base.css', './base.js', './manifest.webmanifest'];
+const SHELL = ['./', './index.html', './santuario.css', './santuario.js', './base.css', './base.js', './coleccion.css', './coleccion.js', './manifest.webmanifest'];
 // los sonidos y los iconos se guardan la primera vez que se usan
 
 self.addEventListener('install', e => {
