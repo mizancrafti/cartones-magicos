@@ -95,6 +95,7 @@ navegador ─► túnel de Cloudflare ─► nginx ─┬─ app/ (estático, mo
 - El panel `/_/` de PocketBase no se publica: solo se abre por su puerto (`PUERTO_PB`).
 - **Caché:** nginx sirve `.js` y `.css` con `private, no-cache`. No lo cambies por `no-cache` a secas: Cloudflare lo convierte en 4 horas y las versiones nuevas tardan en llegar.
 - **Cuentas:** el registro es abierto, pero nadie entra hasta que el administrador marca `verified` en el panel.
+- **Base de datos compartida:** la app oficial y las de Miguel e Izan usan la misma. Lo que se borra o se migra desde una app de pruebas cambia los datos de verdad: antes de subir una migración, avisar y hacer copia. Detalles en `deploy/README.md`.
 - **Tablas:** solo se cambian con una migración nueva en `pb_migrations/`. Las reglas de acceso (cada usuario ve lo suyo) están ahí, no en la app.
 - **Hooks** (`pb_hooks/`): PocketBase solo carga los `*.pb.js`, y cada función registrada corre aislada. Por eso la lógica está en el `.js` de al lado y se carga con `require()` dentro de cada función. Es JavaScript de PocketBase (`$http`, `$app`, `$os`), no Node: no hay `fetch` ni paquetes.
 - **Importaciones:** la app solo crea un registro en `imports`; un cron de cada minuto lo procesa en el servidor, todo o nada.

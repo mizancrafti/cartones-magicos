@@ -17,13 +17,15 @@ Sorobàn ya funciona en `appsoroban.es`. Antes de reutilizar `soroban.sarl`:
 ```bash
 git clone https://github.com/mizancrafti/cartones-magicos.git
 cd cartones-magicos/deploy
-docker compose up -d
+cp .env.ejemplo .env                   # PB_DATOS: la carpeta con la base de datos
+docker compose up -d --build
 curl -I http://localhost:8088          # debe responder 200
+curl http://localhost:8088/api/health  # {"code":200,...}
 ```
 
-nginx sirve `../app` en `127.0.0.1:8088` (solo accesible desde el propio servidor; el túnel es la única entrada).
+nginx sirve `../app` en `127.0.0.1:8088` (solo accesible desde el propio servidor; el túnel es la única entrada) y pasa `/api/` a PocketBase. El panel de PocketBase solo se abre desde el servidor, en `http://localhost:8097/_/`.
 
-Para actualizar después de un cambio en el repositorio: `git pull`. No hace falta reiniciar el contenedor, porque la carpeta está montada; si cambia `deploy/nginx.conf`, sí (`docker compose restart web`).
+Para actualizar después de un cambio en el repositorio: `git pull`. Los cambios de `app/` se ven sin reiniciar, porque la carpeta está montada. Si cambia algo de `deploy/`, hay que hacerlo a mano (la app oficial no reconstruye sola): `docker compose up -d --build && docker compose restart`.
 
 ## 2. Publicarla con el túnel
 
@@ -67,4 +69,9 @@ Apuntad los resultados en la tabla y pasádselos a Claude.
 
 ## Datos en esta fase
 
-La web guarda los datos en PocketBase, que **la app oficial todavía no tiene**: hasta que se monte, se abre pero no se puede entrar. *Mis mazos*, que era lo que se publicaba en esta fase, guardaba los datos **en cada dispositivo** (localStorage) y ya no se publica.
+La web guarda los datos en PocketBase. **La app oficial usa la misma base de datos que las apps de Miguel e Izan** (`PB_DATOS`, `~/git/cartones/datos-compartidos/pb_data`): son las mismas cuentas y las mismas cartas, y lo que se cambia en una se ve en las otras al recargar.
+
+- **Desde las apps de pruebas se tocan los datos de verdad.** Una migración de cualquier rama publicada cambia las tablas también para la oficial: antes de subirla, avisar y hacer copia de la base.
+- Las tres tienen que usar la misma versión de PocketBase (`pocketbase/Dockerfile`).
+
+ *Mis mazos*, que era lo que se publicaba en esta fase, guardaba los datos **en cada dispositivo** (localStorage) y ya no se publica.

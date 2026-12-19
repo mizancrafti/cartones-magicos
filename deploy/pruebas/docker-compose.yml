@@ -12,7 +12,7 @@ services:
     ports:
       - "${PB_ESCUCHA:-127.0.0.1}:${PUERTO_PB:-8091}:8090"   # panel de PocketBase: solo el portátil o, con PB_ESCUCHA=0.0.0.0, la red de casa (nunca por el túnel)
     volumes:
-      - ./pb_data:/pb/pb_data                    # datos de prueba; no se suben a GitHub
+      - ./pb_data:/pb/pb_data                    # datos (en Miguel e Izan, los mismos que la oficial); no se suben a GitHub
       - ../pocketbase/pb_migrations:/pb/pb_migrations:ro
       - ../pocketbase/pb_hooks:/pb/pb_hooks:ro      # tareas del servidor (importaciones)
   web:

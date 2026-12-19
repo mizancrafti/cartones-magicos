@@ -4,7 +4,7 @@ server {
   index index.html;
 
   # El panel de administración de PocketBase no se publica por el túnel
-  location /_/ { return 404; }
+  location ~ ^/_(/|$) { return 404; }
 
   # Datos: misma dirección que la app, así no hace falta configurar CORS
   location /api/ {

@@ -31,6 +31,8 @@ for (const base of process.argv.slice(2)) {
   let r = await pide('/'); comprueba(r.cod === 200 && esSantuario(r.t), `${base}/ abre el santuario, sin redirigir`, [r.cod, r.a]);
   for (const u of ['/coleccion', '/coleccion/', '/coleccion/index.html']) { r = await pide(u); comprueba(r.cod === 302 && r.a === '/', `${base}${u} lleva a la raíz`, [r.cod, r.a]); }
   for (const u of ['/mis-mazos/', '/mis-mazos/index.html', '/mazos', '/index.html']) { r = await pide(u); comprueba(!esMazos(r.t), `${base}${u} no enseña Mis mazos`, r.cod); }
+  r = await pide('/api/health'); comprueba(r.cod === 200 && r.tipo.includes('json'), `${base}/api/ llega a PocketBase`, [r.cod, r.tipo]);
+  for (const u of ['/_/', '/_']) { r = await pide(u); comprueba(r.cod === 404, `${base}${u}: el panel de PocketBase no se publica`, r.cod); }
   const malos = [];
   for (const u of new Set([...carga, ...shell, 'sw.js', 'coleccion/sw.js'])) { r = await pide('/' + u); if (r.cod !== 200 || (u && !u.endsWith('.html') && r.tipo.includes('text/html')) || (/\.(js|css)(\?|$)/.test(u) && r.cache !== 'private, no-cache')) malos.push([u, r.cod, r.tipo, r.cache]); }
   comprueba(!malos.length, `${base}: se sirve todo lo que carga la app, y el código sin caché`, malos);
