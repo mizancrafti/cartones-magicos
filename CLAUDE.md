@@ -1,4 +1,8 @@
-# Instrucciones para agentes (Claude y otros)
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Instrucciones para agentes (Claude y otros)
 
 En este repositorio trabajan **dos agentes de Claude**: el de Miguel (colección, grupo, intercambios, préstamos) y el de Marcos (mazos y partidas), además de las personas. Estas normas evitan pisarse el trabajo.
 
@@ -16,7 +20,9 @@ En este repositorio trabajan **dos agentes de Claude**: el de Miguel (colección
   - De una rama de pruebas **nunca** sale un Pull Request a `main`: a `main` entra siempre la rama del tema.
   - En la rama de pruebas de otra persona no se toca nada.
   - Se llaman `pruebas/<persona>` y no `<persona>` porque Git no deja tener a la vez una rama `miguel` y ramas `miguel/<tema>`.
-  - **Se actualizan solas:** en el portátil de Izan, cada app de pruebas está en `~/git/cartones-<persona>` y un temporizador de systemd (`cartones-pruebas@<persona>.timer`) ejecuta cada minuto `deploy/pruebas/actualizar.sh`. El script baja lo último de la rama y, si cambia algo de `deploy/` (tablas de PocketBase, Docker o nginx), reconstruye los contenedores. Lo que se sube a `pruebas/<persona>` se ve en su subdominio en un minuto, sin que nadie haga nada.
+  - **Se actualizan solas:** en el portátil de Izan, cada app de pruebas está en `~/git/cartones/cartones-<persona>` y un temporizador de systemd (`cartones-pruebas@<persona>.timer`) ejecuta cada minuto `deploy/pruebas/actualizar.sh`. El script baja lo último de la rama y, si cambia algo de `deploy/` (tablas de PocketBase, Docker o nginx), reconstruye los contenedores (con `sudo` si el usuario no puede usar Docker). Lo que se sube a `pruebas/<persona>` se ve en su subdominio en un minuto, sin que nadie haga nada.
+  - **No se trabaja dentro de esas carpetas:** el script las deja igual que GitHub, y un commit sin subir o un cambio a medias se pierde. Se trabaja en otra copia del repositorio y se hace `git push`.
+  - **Izan** publica `izan/agente` (el asistente) en `izan.soroban.sarl`, con el mismo sistema.
   - **Persona nueva:** se crea su rama `pruebas/<persona>` desde `main` (o desde la de otra persona, mientras `deploy/pruebas/` no esté en `main`), e Izan la monta siguiendo `deploy/pruebas/README.md`: clonar, `.env` con sus puertos, túnel y `systemctl --user enable --now cartones-pruebas@<persona>.timer`.
   - Cambios en `deploy/pruebas/` o en el script: avisando a Izan, como todo `deploy/`.
 - **Un PR = un tema pequeño.** Mejor varios PR cortos que uno enorme.
@@ -37,10 +43,63 @@ En este repositorio trabajan **dos agentes de Claude**: el de Miguel (colección
 | Servidor, despliegue, túnel, Access (`deploy/`) | Izan | Cambios en `deploy/` avisando a Izan |
 | Diseño común (colores, tipografía, componentes) | Los dos | Cambios acordados en un PR propio |
 
+## Comandos
+
+Este archivo es el mismo en todas las ramas, pero no todo está ya en `main`: *Mi colección*, `deploy/pruebas/` y `deploy/pocketbase/` están en `miguel/coleccion` y `pruebas/miguel`, y el asistente (`agente/`, `asistente.*`), en `izan/agente`. Si una carpeta no existe en tu rama, lo que se dice de ella aquí no se aplica.
+
+No hay compilación, linter ni dependencias que instalar para la web: se edita `app/` y se recarga.
+
+```bash
+# Solo la web, sin servidor de datos (vale para Mis mazos; Mi colección necesita PocketBase)
+cd app && python3 -m http.server 8765
+
+# App completa (nginx + PocketBase), desde deploy/pruebas y con su .env (copiar de .env.ejemplo)
+docker compose up -d --build
+docker compose exec web nginx -t      # comprobar la plantilla de nginx
+docker compose restart pb             # tras tocar pb_hooks/ o pb_migrations/
+docker compose logs -f pb
+```
+
+- **Varias apps en el mismo equipo:** cada `.env` lleva su `COMPOSE_PROJECT_NAME=cartones-<persona>` (la de Miguel es la única que no lo tiene). Docker Compose nombra el proyecto por la carpeta, y todas se llaman `pruebas`: sin esa línea, levantar una reemplaza los contenedores de la otra.
+
+**Pruebas** (`deploy/pocketbase/pruebas/`): son scripts sin dependencias; cada uno se ejecuta solo.
+
+```bash
+# No necesitan servidor
+python3 deploy/pocketbase/pruebas/prueba_actualizar.py       # actualizar.sh
+python3 deploy/pocketbase/pruebas/prueba_manual_agente.py    # instrucciones del asistente
+node deploy/pocketbase/pruebas/prueba_asistente_app.mjs      # el chat en la app
+```
+
+`prueba_importar.py`, `prueba_asistente.py`, `prueba_asistente_herramientas.py` y `prueba_asistente_directo.py` van contra un PocketBase **de usar y tirar** (crean usuarios; nunca contra uno con datos) y necesitan `PB`, `SU_CORREO` y `SU_CLAVE` de un superusuario. Las tres del asistente levantan servicios falsos en el puerto 18799, y PocketBase tiene que arrancar apuntando a ellos: las variables exactas están al principio de cada archivo.
+
+El APK se compila según `android/README.md`.
+
+## Arquitectura
+
+Son dos apps independientes bajo el mismo nginx, cada una con su manifest, su service worker y su caché:
+
+- **Mis mazos** (`app/index.html`): todo en un archivo; guarda en `localStorage`, sin servidor.
+- **Mi colección** (`app/coleccion/`): la portada es el santuario; los datos están en PocketBase. Todo lo que carga `index.html` tiene que estar también en `SHELL` de su `sw.js`, con la misma dirección exacta (incluido `?v=`).
+
+```
+navegador ─► túnel de Cloudflare ─► nginx ─┬─ app/ (estático, montado: los cambios se ven sin reiniciar)
+                                           └─ /api/ ─► PocketBase ─► Scryfall, EDHREC, Brave, OpenClaw
+```
+
+- El panel `/_/` de PocketBase no se publica: solo se abre por su puerto (`PUERTO_PB`).
+- **Caché:** nginx sirve `.js` y `.css` con `private, no-cache`. No lo cambies por `no-cache` a secas: Cloudflare lo convierte en 4 horas y las versiones nuevas tardan en llegar.
+- **Cuentas:** el registro es abierto, pero nadie entra hasta que el administrador marca `verified` en el panel.
+- **Tablas:** solo se cambian con una migración nueva en `pb_migrations/`. Las reglas de acceso (cada usuario ve lo suyo) están ahí, no en la app.
+- **Hooks** (`pb_hooks/`): PocketBase solo carga los `*.pb.js`, y cada función registrada corre aislada. Por eso la lógica está en el `.js` de al lado y se carga con `require()` dentro de cada función. Es JavaScript de PocketBase (`$http`, `$app`, `$os`), no Node: no hay `fetch` ni paquetes.
+- **Importaciones:** la app solo crea un registro en `imports`; un cron de cada minuto lo procesa en el servidor, todo o nada.
+- **Asistente:** `POST /api/cm/asistente` llama a OpenClaw, que devuelve `tool_calls`; las herramientas las define y ejecuta `asistente.js`, hasta 8 vueltas. Cada paso se guarda en `assistant_runs` y la app lo recibe por realtime, también el texto a medida que se escribe (el stream de OpenClaw lo lee `curl`, porque `$http.send` espera la respuesta entera), así que la respuesta llega aunque el túnel corte la petición a los 100 s. Sin `OPENCLAW_TOKEN` responde que no está configurado y el resto funciona igual. Detalles en `agente/README.md`.
+- **`agente/`** es el espacio de trabajo del agente de OpenClaw: `AGENTS.md` son sus instrucciones, no las de este repositorio. Si cambias los botones de la app o las herramientas, actualiza su manual; lo comprueba `prueba_manual_agente.py`.
+
 ## Normas técnicas
 
 - PWA en **HTML, CSS y JavaScript sin frameworks ni paso de compilación**, mientras no se acuerde otra cosa en un PR.
-- Al publicar una versión nueva, sube `VERSION` en `app/sw.js`.
+- Al publicar una versión nueva, sube `VERSION` en el `sw.js` de la app que cambie (`app/sw.js` o `app/coleccion/sw.js`).
 - Todo texto que venga de fuera (Scryfall, usuarios) pasa por `esc()` antes de pintarse.
 - Datos de cartas: Scryfall ([normas](https://scryfall.com/docs/api), [límites](https://scryfall.com/docs/api/rate-limits)).
   - **Límites:** `/cards/search`, `/cards/named`, `/cards/random` y `/cards/collection`, **2 por segundo**; el resto (por ejemplo `/cards/autocomplete`), 10 por segundo. Un `429` bloquea el acceso 30 segundos y no se puede ignorar. En la app los aplica `sf()`.
