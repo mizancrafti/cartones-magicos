@@ -15,15 +15,13 @@ En este repositorio trabajan **dos agentes de Claude**: el de Miguel (colección
 ## Cómo trabajar
 
 - **Nunca se hace push directo a `main`.** Cada tarea va en su rama y entra por Pull Request.
-- **Nombre de rama:** `<persona>/<tema>`, por ejemplo `miguel/coleccion-ubicaciones` o `marcos/mazos-en-uso`.
-- **Ramas de pruebas:** cada persona tiene la rama `pruebas/<persona>` (`pruebas/miguel`, `pruebas/marcos`), que se publica sola en **su subdominio** (`miguel.soroban.sarl`, `marcos.soroban.sarl`) con su propio PocketBase de pruebas. Para probar algo en el móvil, se junta la rama del tema en la de pruebas de su persona. La app oficial (`main`) está en el dominio principal.
-  - De una rama de pruebas **nunca** sale un Pull Request a `main`: a `main` entra siempre la rama del tema.
-  - En la rama de pruebas de otra persona no se toca nada.
-  - Se llaman `pruebas/<persona>` y no `<persona>` porque Git no deja tener a la vez una rama `miguel` y ramas `miguel/<tema>`.
-  - **Se actualizan solas:** en el portátil de Izan, cada app de pruebas está en `~/git/cartones/cartones-<persona>` y un temporizador de systemd (`cartones-pruebas@<persona>.timer`) ejecuta cada minuto `deploy/pruebas/actualizar.sh`. El script baja lo último de la rama y, si cambia algo de `deploy/` (tablas de PocketBase, Docker o nginx), reconstruye los contenedores (con `sudo` si el usuario no puede usar Docker). Lo que se sube a `pruebas/<persona>` se ve en su subdominio en un minuto, sin que nadie haga nada.
+- **Ramas:** se llaman `<persona>/<tema>`, por ejemplo `miguel/coleccion-ubicaciones` o `marcos/mazos-en-uso`. A `main` entran por Pull Request.
+  - **Se prueban en el móvil antes de la PR:** cada persona tiene una app que publica una de sus ramas `<persona>/<tema>` en **su subdominio** (`miguel.soroban.sarl`, `izan.soroban.sarl`, `marcos.soroban.sarl`), con su propio PocketBase. Cuál publica cada una está en la tabla de `deploy/pruebas/README.md`. La app oficial (`main`) está en el dominio principal.
+  - En la rama de otra persona no se toca nada sin avisarle.
+  - **Se actualizan solas:** en el portátil de Izan, la app de cada persona está en `~/git/cartones/cartones-<persona>` y un temporizador de systemd (`cartones-pruebas@<persona>.timer`) ejecuta cada minuto `deploy/pruebas/actualizar.sh`. El script baja lo último de la rama que tenga puesta esa carpeta y, si cambia algo de `deploy/` (tablas de PocketBase, Docker o nginx), reconstruye los contenedores (con `sudo` si el usuario no puede usar Docker). Lo que se sube a esa rama se ve en el subdominio en un minuto, sin que nadie haga nada.
+  - **Publicar otra rama:** en esa carpeta, `git fetch && git switch <persona>/<tema>` y, si cambia `deploy/`, `docker compose up -d --build` y `docker compose restart` desde `deploy/pruebas` (el script solo reconstruye con cambios dentro de la misma rama). La rama nueva tiene que incluir `deploy/pruebas/`. Lo hace Izan.
   - **No se trabaja dentro de esas carpetas:** el script las deja igual que GitHub, y un commit sin subir o un cambio a medias se pierde. Se trabaja en otra copia del repositorio y se hace `git push`.
-  - **Izan** publica `izan/agente` (el asistente) en `izan.soroban.sarl`, con el mismo sistema.
-  - **Persona nueva:** se crea su rama `pruebas/<persona>` desde `main` (o desde la de otra persona, mientras `deploy/pruebas/` no esté en `main`), e Izan la monta siguiendo `deploy/pruebas/README.md`: clonar, `.env` con sus puertos, túnel y `systemctl --user enable --now cartones-pruebas@<persona>.timer`.
+  - **Persona nueva:** crea su rama `<persona>/<tema>`, e Izan monta su app siguiendo `deploy/pruebas/README.md`: clonar, `.env` con sus puertos, túnel y `systemctl --user enable --now cartones-pruebas@<persona>.timer`.
   - Cambios en `deploy/pruebas/` o en el script: avisando a Izan, como todo `deploy/`.
 - **Un PR = un tema pequeño.** Mejor varios PR cortos que uno enorme.
 - **Descripción del PR:** qué cambia, por qué, cómo probarlo y qué partes de otros toca.

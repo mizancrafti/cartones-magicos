@@ -1,4 +1,4 @@
-# App de PRUEBAS de una persona: su rama pruebas/<persona>, con su web y su propio PocketBase.
+# App de PRUEBAS de una persona: una de sus ramas <persona>/<tema>, con su web y su propio PocketBase.
 # No toca la app oficial (deploy/docker-compose.yml, rama main).
 #
 #   cp .env.ejemplo .env      # y ajusta PERSONA, puertos e INICIO
