@@ -18,6 +18,8 @@ server {
   # Qué se abre al entrar (INICIO, en el .env): la colección para Miguel, Mis mazos para Marcos
   location = / { return 302 ${INICIO}; }
 
-  location ~ /sw\.js$ { add_header Cache-Control "no-cache"; }
+  # Código de la app: que Cloudflare no lo guarde y el navegador pregunte siempre si ha cambiado.
+  # (Con «no-cache» a secas, Cloudflare lo cambia por 4 horas y las versiones nuevas tardan en llegar.)
+  location ~ ^/(?!api/).*\.(js|css)$ { add_header Cache-Control "private, no-cache"; }
   location / { try_files $uri $uri/ /index.html; }
 }
