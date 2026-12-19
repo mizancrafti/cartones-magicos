@@ -44,7 +44,7 @@
 .tipo svg{width:22px;height:22px}
 .tipo.sel{color:#fff;border-color:rgb(var(--rgb));background:rgba(var(--rgb),.16)}
 /* Secciones como en una carpeta, con «dónde estás» fijo arriba */
-.seccion{display:flex;flex-direction:column;gap:10px}
+#secciones .seccion{display:flex;flex-direction:column;gap:10px}
 .seccion h3{position:sticky;top:-1px;z-index:3;margin:0 -20px;padding:10px 20px 8px;background:linear-gradient(#0b0b0c 75%,rgba(11,11,12,0));font-family:Cinzel,serif;font-weight:500;font-size:15px;color:#f1e6cf;display:flex;align-items:center;gap:8px}
 .seccion h3 img{width:18px;height:18px}
 .seccion h3 small{font-family:Inter,sans-serif;font-size:12px;color:var(--suave)}
@@ -58,6 +58,7 @@
 
 /* Iconos de pan de oro (iconos/) */
 .fab img{width:24px;height:24px}
+.fab{opacity:0;visibility:hidden;transition:opacity .25s ease,visibility 0s linear .25s}#p-col.activa~.fab{opacity:1;visibility:visible;transition:opacity .3s ease}
 .tipo img{width:28px;height:28px;opacity:.8}.tipo.sel img{opacity:1}
 .tipo{height:60px}
 .cantidad button{display:flex;align-items:center;justify-content:center}.cantidad img{width:24px;height:24px}
@@ -86,7 +87,12 @@
 @media (max-height:840px){.pentagono{transform:scale(.9);margin:-12px auto}.tipo{height:54px}}
 
 /* Mi colección dentro del santuario: sitio para el botón de añadir y sin desplazamiento si todo cabe */
-#p-col{gap:12px;padding-bottom:calc(env(safe-area-inset-bottom) + 84px)}
+#p-col{gap:12px;padding-top:0;padding-bottom:calc(env(safe-area-inset-bottom) + 84px)}
+/* El margen de arriba va en la cabecera y no en la pantalla: si no, los «dónde estás» se pegan por debajo de él y queda un hueco.
+   En móviles con muesca, una franja tapa las cartas detrás de la barra de estado y los «dónde estás» se pegan debajo. */
+#p-col .cab{margin-top:26px}
+#p-col::before{content:"";flex:none;position:sticky;top:0;z-index:4;height:env(safe-area-inset-top);margin:0 -20px -12px;background:#0b0b0c}
+#secciones h3{top:calc(env(safe-area-inset-top) - 1px)}
 
 /* Importaciones que hace el servidor (lista pegada o CSV de ManaBox) */
 #importaciones{display:flex;flex-direction:column;gap:8px}
@@ -99,3 +105,7 @@
 .importacion ul{margin:0;padding-left:18px;color:#ffb4a3;max-height:120px;overflow-y:auto}
 .importacion .botones{display:flex;gap:8px;justify-content:flex-end}
 .importacion button{height:34px;padding:0 12px;border-radius:9px;border:1px solid #3a2f24;background:rgba(23,19,15,.85);color:inherit}
+
+/* Las cartas son botones por dentro, pero no llevan el brillo de los botones (santuario.css); tampoco las filas de sugerencias */
+.carta:not(.foil)::after,.ed:not(.foil)::after,.sugerencias button::after{content:none}
+.carta.foil::after,.ed.foil::after{box-shadow:none}
