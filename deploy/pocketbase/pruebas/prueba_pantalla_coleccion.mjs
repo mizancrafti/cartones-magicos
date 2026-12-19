@@ -11,6 +11,11 @@ for (let i = 0; i < 60; i++) {
 }
 const fotos = process.argv[2], app = await abrir({datos: {copies}, guardado: {cm_cartas: JSON.stringify(cartas)}});
 await app.seccion('col');
+// Mi colección empieza por «Mis sitios» (carpetas, cajas y bulk); las cartas se ven al entrar en uno
+comprueba(await app.evalua("!$('lista-sitios').closest('[hidden]') && !!document.querySelector('.sitio[data-s=\"todo\"]') && !!$('b-nuevo-sitio')"), 'al entrar salen tus sitios y el botón para crear uno');
+comprueba(await app.evalua("!!$('pentagono').closest('[hidden]')"), 'el pentágono no sale hasta entrar en un sitio');
+if (fotos) await app.foto(fotos + '/coleccion-sitios.png');
+await app.evalua("document.querySelector('.sitio[data-s=\"todo\"]').click()"); await espera(200);
 if (fotos) await app.foto(fotos + '/coleccion.png');
 comprueba(await app.evalua("document.querySelectorAll('#secciones .carta').length") === 60, 'se pintan las 60 cartas');
 
@@ -22,12 +27,12 @@ const mide = () => app.evalua(() => {
 });
 const antes = await mide();
 comprueba(antes.fab[0] === 24 && antes.fab[1] === 20 && antes.seToca, 'el botón de añadir está abajo a la derecha', antes);
-for (const y of [900, 1500, 3000]) {
+for (const y of [900, 1800, 3000]) {   // en mitad de una sección: en el borde entre dos no hay cabecera pegada
   await app.evalua(`document.getElementById('p-col').scrollTop=${y}`); await espera(120);
   const m = await mide();
   comprueba(m.fab[0] === 24 && m.fab[1] === 20 && m.seToca, `a ${y} px sigue pegado a la pantalla`, m);
   comprueba(m.h3 !== null && m.h3 <= 0 && m.h3 >= -1, `a ${y} px «${m.t}» está pegado arriba, sin hueco`, m);
-  if (fotos && y === 1500) await app.foto(fotos + '/coleccion-bajada.png');
+  if (fotos && y === 1800) await app.foto(fotos + '/coleccion-bajada.png');
 }
 await app.evalua(() => { document.getElementById('p-col').scrollTop = 0; });
 let mal = await app.evalua(sinBrillo); comprueba(!mal.length, 'todos los botones brillan', mal);

@@ -40,7 +40,9 @@ function medir(){const r=document.getElementById('app').getBoundingClientRect();
  [cA,cD,cV].forEach(c=>{c.width=W*DPR;c.height=H*DPR;c.style.width=W+'px';c.style.height=H+'px';c.getContext('2d').setTransform(DPR,0,0,DPR,0,0)});}
 addEventListener('resize',medir);medir();
 const R=(a,b)=>a+Math.random()*(b-a),PI2=Math.PI*2;
-function brillo(x,px,py,r,stops){const g=x.createRadialGradient(px,py,0,px,py,r);stops.forEach(s=>g.addColorStop(s[0],s[1]));x.fillStyle=g;x.beginPath();x.arc(px,py,r,0,PI2);x.fill()}
+/* TAM: tamaño de las partículas (Miguel las veía demasiado grandes en el móvil) */
+const TAM=.78;
+function brillo(x,px,py,r,stops){r*=TAM;const g=x.createRadialGradient(px,py,0,px,py,r);stops.forEach(s=>g.addColorStop(s[0],s[1]));x.fillStyle=g;x.beginPath();x.arc(px,py,r,0,PI2);x.fill()}
 /* deriva errática: el ángulo cambia poco a poco y a veces da un tirón */
 function derivar(p,k,f){p.ang+=R(-k,k);if(Math.random()<.01)p.ang+=R(-1.5,1.5);p.x+=Math.cos(p.ang)*f;p.y+=Math.sin(p.ang)*f}
 
@@ -72,11 +74,11 @@ const tipos={
  lis:{n:26,
   /* pozo: fuegos fatuos que salen del centro oscuro girando en espiral y se desvanecen al llegar a la luz de los bordes */
   nuevo(ini){return{th:R(0,PI2),u:ini?R(0,.8):R(0,.04),vu:R(.0011,.0021),w:R(.014,.024),f:R(0,PI2),fs:R(.05,.1),r:R(1.2,2.4),cola:[],c:0,x:W/2,y:H/2}},
-  mover(p){p.th+=p.w*paso*(1.25-p.u*.6);p.u+=p.vu*paso;p.f+=p.fs*paso;p.x=W/2+Math.cos(p.th)*p.u*W*.62;p.y=H*.5+Math.sin(p.th)*p.u*H*.5;
+  mover(p){p.th+=p.w*paso*(1.25-p.u*.6);p.u+=p.vu*paso;p.f+=p.fs*paso;const rad=p.u*Math.min(W,H)*.62;p.x=W/2+Math.cos(p.th)*rad;p.y=H*.5+Math.sin(p.th)*rad;   /* espiral redonda, no estirada */
    if(++p.c%2===0||p.cola.length===0){p.cola.unshift([p.x,p.y]);if(p.cola.length>7)p.cola.pop()}
    if(p.u>.9)Object.assign(p,tipos.lis.nuevo())},
   pintar(x,p){const ent=Math.min(1,p.u/.12),sal=1-Math.min(1,Math.max(0,(p.u-.48)/.34));const a=ent*sal*(.6+.4*Math.sin(p.f));if(a<.02)return;const r=p.r*p.z,n=p.cola.length;
-   x.lineCap='round';let px=p.x,py=p.y;for(let i=0;i<n;i++){const k=1-(i+1)/(n+1);x.strokeStyle=`rgba(175,115,245,${a*.45*k})`;x.lineWidth=r*1.7*k;x.beginPath();x.moveTo(px,py);x.lineTo(p.cola[i][0],p.cola[i][1]);x.stroke();px=p.cola[i][0];py=p.cola[i][1]}
+   x.lineCap='round';let px=p.x,py=p.y;for(let i=0;i<n;i++){const k=1-(i+1)/(n+1);x.strokeStyle=`rgba(175,115,245,${a*.45*k})`;x.lineWidth=r*1.7*k*TAM;x.beginPath();x.moveTo(px,py);x.lineTo(p.cola[i][0],p.cola[i][1]);x.stroke();px=p.cola[i][0];py=p.cola[i][1]}
    brillo(x,p.x,p.y,r*5.5,[[0,`rgba(240,220,255,${a})`],[.2,`rgba(185,130,250,${a*.75})`],[.55,`rgba(120,60,200,${a*.25})`],[1,'rgba(80,25,150,0)']])}},
  par:{n:95,nuevo(ini){const alto=Math.random()<.12;return{x:R(-20,W+20),y:ini?R(H*.45,H):H+R(5,30),dx:Math.random()<.5?1:-1,
    v:R(.6,1.9)*(alto?1.3:1),ang:R(0,PI2),tur:R(.7,1.7),r:R(.6,1.9),vida:0,max:alto?R(420,650):R(90,260),f:R(0,PI2),px:0,py:0}},
@@ -148,28 +150,43 @@ let ocupado=false;
 
 /* ---------- Sonido: grabaciones reales recortadas ---------- */
 let AC=null,MAS=null,BUF={},sonOn=false;try{sonOn=localStorage.getItem('cm_sonido2')==='1'}catch(e){}
-const ICON_ON='<img src="iconos/sonido.webp" alt="" style="width:26px;height:26px">';
-const ICON_OFF='<img src="iconos/silencio.webp" alt="" style="width:26px;height:26px">';
+/* Botón del altavoz: los dos iconos están siempre en la página (ya cargados) y solo se enseña uno */
 const bSon=document.getElementById('sonido');
-function pintarBoton(){bSon.innerHTML=sonOn?ICON_ON:ICON_OFF;bSon.setAttribute('aria-label',sonOn?'Silenciar':'Activar sonido')}
+bSon.innerHTML='<img class="son-on" src="iconos/sonido.webp" alt="" width="26" height="26"><img class="son-off" src="iconos/silencio.webp" alt="" width="26" height="26">';
+function pintarBoton(){bSon.querySelector('.son-on').hidden=!sonOn;bSon.querySelector('.son-off').hidden=sonOn;bSon.setAttribute('aria-label',sonOn?'Silenciar':'Activar sonido')}
 pintarBoton();
-let cargando=null;
-function iniciarAudio(){if(!cargando)cargando=cargarAudio();return cargando}
-async function cargarAudio(){try{AC=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'balanced'})}catch(e){return}
+/* Los mp3 se bajan en cuanto la página está quieta (el service worker los guarda: la segunda vez es instantáneo).
+   El navegador no deja sonar nada hasta el primer toque en la pantalla: en ese toque se enciende el audio. */
+const NOMBRES=['boton','ambiente','blanco','azul','negro','rojo','verde','coro'],CRUDO={},DEC={};
+function bajar(){NOMBRES.forEach(k=>{if(!CRUDO[k])CRUDO[k]=fetch('sonidos/'+k+'.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)})}
+addEventListener('load',()=>setTimeout(bajar,300));
+function crearAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'balanced'})}catch(e){return}
  MAS=AC.createGain();MAS.gain.value=sonOn?1:0;
  const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=80;hp.Q.value=.7;
  const lim=AC.createWaveShaper(),N=2048,cur=new Float32Array(N);for(let i=0;i<N;i++){const x=i/(N-1)*2-1,a=Math.abs(x);cur[i]=a<.7?x:Math.sign(x)*(.7+.28*Math.tanh((a-.7)/.28))}lim.curve=cur;lim.oversample='none';
  MAS.connect(hp).connect(lim).connect(AC.destination);
- await Promise.all(['boton','blanco','azul','negro','rojo','verde','coro','ambiente'].map(async k=>{try{BUF[k]=await AC.decodeAudioData(await (await fetch('sonidos/'+k+'.mp3')).arrayBuffer())}catch(e){}}));
- fondo_();}
+ bajar();
+ // cada sonido se puede usar en cuanto está listo, sin esperar a los demás
+ NOMBRES.forEach(k=>{DEC[k]=CRUDO[k].then(ab=>ab?new Promise(ok=>AC.decodeAudioData(ab,ok,()=>ok(null))):null).then(b=>{if(b)BUF[k]=b;return b})});
+ DEC.ambiente.then(b=>{if(b)fondo_()});
+ if(document.hidden)AC.suspend();}
+/* encender el audio: solo funciona dentro de un toque (o si el navegador ya lo permite) */
+function despertar(){crearAudio();if(AC&&sonOn&&!document.hidden&&AC.state!=='running')AC.resume().catch(()=>{})}
+['pointerup','touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,despertar,{capture:true,passive:true}));
+if(sonOn)despertar();   // por si el navegador deja sonar sin tocar (app muy usada)
+/* al salir de la app (WhatsApp, pantalla bloqueada…) se calla; al volver, sigue */
+document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend().catch(()=>{});else if(sonOn)AC.resume().catch(()=>{})});
+addEventListener('pagehide',()=>{if(AC)AC.suspend().catch(()=>{})});
 function tocar(k,vol=1,cuando=0){if(!AC||!BUF[k])return null;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=BUF[k];g.gain.value=vol;s.connect(g).connect(MAS);s.start(AC.currentTime+cuando);return{s,g}}
+/* si el sonido aún se está preparando, espera un poco; si tarda más de un segundo, mejor no sonar que sonar tarde */
+function cuandoListo(k,fn){if(BUF[k])return fn();if(!DEC[k])return;let hecho=false;DEC[k].then(b=>{if(b&&!hecho){hecho=true;fn()}});setTimeout(()=>{hecho=true},1000)}
 /* fondo: ambiente muy bajo en bucle y, de vez en cuando, el coro */
 function fondo_(){const a=tocar('ambiente',0);if(!a)return;a.s.loop=true;a.g.gain.setValueAtTime(0,AC.currentTime);a.g.gain.linearRampToValueAtTime(.8,AC.currentTime+6);
- if(sonOn)coroYa(.3)}
-let tCoro=null,ultCoro=-99;function coroYa(d=0){clearTimeout(tCoro);if(AC.currentTime-ultCoro>3){tocar('coro',1.1,d);ultCoro=AC.currentTime}(function sig(){tCoro=setTimeout(()=>{if(AC&&sonOn)tocar('coro',1.1);sig()},R(42000,55000))})()}
+ if(sonOn)DEC.coro.then(b=>{if(b&&sonOn)coroYa(.3)})}
+let tCoro=null,ultCoro=-99;function coroYa(d=0){if(!AC)return;clearTimeout(tCoro);if(AC.currentTime-ultCoro>3&&tocar('coro',1.1,d))ultCoro=AC.currentTime;(function sig(){tCoro=setTimeout(()=>{if(AC&&sonOn&&!document.hidden)tocar('coro',1.1);sig()},R(42000,55000))})()}
 const SONIDO={col:'blanco',maz:'azul',lis:'negro',par:'rojo',gru:'verde'};
 const VOL={boton:.5,blanco:.42,azul:1.3,negro:.88,rojo:.7,verde:.5};
-function sonar(k){if(!AC||!sonOn)return;if(AC.state==='suspended')AC.resume();tocar(k,VOL[k]??1)}
+function sonar(k){if(!AC||!sonOn)return;cuandoListo(k,()=>tocar(k,VOL[k]??1))}
 /* al tocar: piedra-runa y, si hace más de un minuto que no entrabas, la atmósfera de la sección */
 /* Reglas (Miguel):
    - Al entrar: suena la atmósfera de esa sección, salvo que haya sonado hace menos de un minuto.
@@ -178,17 +195,20 @@ function sonar(k){if(!AC||!sonOn)return;if(AC.state==='suspended')AC.resume();to
    - La piedra de los botones suena siempre.
    - Si empieza una atmósfera y aún suena otra, la anterior se apaga en un momento, para que no se amontonen. */
 const ESPERA=60000,ultimaVez={};let entradaEn=0,atmos=null;
-function atmosfera(k,factor=1){const n=SONIDO[k];if(!n||!AC||!sonOn)return;if(AC.state==='suspended')AC.resume();
+function atmosfera(k,factor=1){const n=SONIDO[k];if(!n||!AC||!sonOn)return;cuandoListo(n,()=>{
  if(atmos){try{atmos.g.gain.setTargetAtTime(0,AC.currentTime,.12);atmos.s.stop(AC.currentTime+.6)}catch(e){}}
- atmos=tocar(n,(VOL[n]??1)*factor)}
-document.addEventListener('click',e=>{const a=e.target.closest('.op');if(!a)return;iniciarAudio().then(()=>{
+ atmos=tocar(n,(VOL[n]??1)*factor)})}
+document.addEventListener('click',e=>{const a=e.target.closest('.op');if(!a)return;despertar();
  sonar('boton');const k=a.getAttribute('href').slice(1),ahora=Date.now();entradaEn=ahora;
- if(SONIDO[k]&&ahora-(ultimaVez[k]||0)>=ESPERA){ultimaVez[k]=ahora;atmosfera(k)}})},true);
-document.addEventListener('click',e=>{if(!e.target.closest('.volver'))return;const k=modo,dentro=Date.now()-entradaEn;iniciarAudio().then(()=>{
- sonar('boton');if(dentro>=ESPERA)atmosfera(k,.6)})},true);
-document.addEventListener('pointerdown',()=>iniciarAudio(),{once:true,capture:true});
-bSon.addEventListener('click',async()=>{bSon.classList.add('toque');setTimeout(()=>bSon.classList.remove('toque'),350);sonOn=!sonOn;await iniciarAudio();if(AC&&AC.state==='suspended')AC.resume();try{localStorage.setItem('cm_sonido2',sonOn?'1':'0')}catch(e){}
- if(MAS)MAS.gain.setTargetAtTime(sonOn?1:0,AC.currentTime,.1);if(sonOn){tocar('boton',VOL.boton);coroYa(.15)}else clearTimeout(tCoro);pintarBoton()});
+ if(SONIDO[k]&&ahora-(ultimaVez[k]||0)>=ESPERA){ultimaVez[k]=ahora;atmosfera(k)}},true);
+document.addEventListener('click',e=>{if(!e.target.closest('.volver'))return;const k=modo,dentro=Date.now()-entradaEn;despertar();
+ sonar('boton');if(dentro>=ESPERA)atmosfera(k,.6)},true);
+bSon.addEventListener('click',()=>{bSon.classList.add('toque');setTimeout(()=>bSon.classList.remove('toque'),350);
+ sonOn=!sonOn;try{localStorage.setItem('cm_sonido2',sonOn?'1':'0')}catch(e){}pintarBoton();
+ despertar();if(!AC)return;
+ MAS.gain.setTargetAtTime(sonOn?1:0,AC.currentTime,.1);
+ if(sonOn){sonar('boton');cuandoListo('coro',()=>coroYa(.15))}
+ else{clearTimeout(tCoro);setTimeout(()=>{if(!sonOn&&AC)AC.suspend().catch(()=>{})},500)}});   // apagado: el audio se para del todo
 
 let pant='';
 function mostrar(m){document.querySelectorAll('.pantalla').forEach(p=>p.classList.toggle('activa',p.id==='p-'+m));pant=m;const cab=document.querySelector('#p-'+m+' .cab');if(cab)cab.append(bSon);modo=m==='entrar'?'menu':m;entrada=0;pintarFondo(modo);poblar(modo);if(window.alMostrar)alMostrar(m)}

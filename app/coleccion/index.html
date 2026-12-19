@@ -62,9 +62,13 @@
     <div class="tituloFila"><h1><img class="ico-tit" src="iconos/seccion-col.webp" alt="">Mi colección</h1><a class="volver" href="#menu"><img src="iconos/volver.webp" alt="" style="width:27px;height:27px"> Santuario</a></div>
     <label class="buscar"><img class="ico" src="iconos/buscar.webp" alt=""><input id="filtro" placeholder="Busca en tu colección" aria-label="Buscar en tu colección"></label>
     <div id="importaciones" aria-live="polite"></div>
-    <div class="pestanas" id="vista" role="tablist">
-      <button role="tab" data-v="carpeta" class="sel"><img src="iconos/carpeta.webp" alt="">Carpeta</button><button role="tab" data-v="bulk"><img src="iconos/bulk.webp" alt="">Bulk</button><button role="tab" data-v="todo"><img src="iconos/coleccion.webp" alt="">Todo</button>
+    <!-- Mis sitios: carpetas, cajas y bulk. Al tocar uno se entra y se ven sus cartas -->
+    <div id="col-sitios">
+      <div class="sitios" id="lista-sitios"></div>
+      <button class="secundario con-ico ancho" id="b-nuevo-sitio" type="button"><img src="iconos/anadir.webp" alt="">Nueva carpeta, caja o bulk</button>
     </div>
+    <div id="col-dentro" hidden>
+      <div class="dentro-cab"><button class="atras" id="b-sitios" type="button"><img src="iconos/volver.webp" alt="">Mis sitios</button><b id="dentro-tit"></b><button class="editar-sitio" id="b-editar-sitio" type="button" aria-label="Cambiar nombre o borrar"><img src="iconos/editar.webp" alt=""></button></div>
     <!-- Pentágono de maná: tocar colores y luego el centro para buscar -->
     <div class="pentagono" id="pentagono">
       <svg class="lineas" viewBox="0 0 240 240" aria-hidden="true">
@@ -83,10 +87,11 @@
     <div class="tipos" id="tipos"></div>
     <p class="sub" id="resumen"></p>
     <div id="secciones"></div>
-    <div class="vacio" id="vacio" hidden>Aún no tienes cartas.<br>Toca <b>Añadir carta</b> para empezar.</div>
+    <div class="vacio" id="vacio" hidden>Aquí aún no hay cartas.<br>Toca <b>Añadir cartas</b> para meter alguna.</div>
+    </div>
   </section>
   <!-- Fuera de la pantalla, que es lo que se desplaza: así se queda quieto -->
-  <button class="fab" id="b-anadir"><img src="iconos/anadir.webp" alt="">Añadir carta</button>
+  <button class="fab" id="b-anadir"><img src="iconos/anadir.webp" alt="">Añadir cartas</button>
   <div id="pantallas-secciones"></div>
   <canvas class="capa" id="delante"></canvas>
   <canvas id="velo"></canvas>
@@ -162,6 +167,19 @@
       <button class="principal" id="l-guardar" disabled>Añadir</button>
       <p class="sub">Las busca el servidor: puedes cerrar la app y ver el resultado al volver. Las que no encuentre te las enseña para corregirlas.</p>
     </div>
+  </div>
+
+  <!-- CREAR O CAMBIAR UNA CARPETA, CAJA O BULK -->
+  <div class="hoja" id="h-sitio" hidden>
+    <div class="asa"></div>
+    <h2 id="s-titulo">Nueva carpeta, caja o bulk</h2>
+    <p class="etq">Qué es</p>
+    <div class="chips" id="s-tipo"></div>
+    <p class="sub" id="s-ayuda"></p>
+    <p class="etq">Nombre</p>
+    <input id="s-nombre" maxlength="60" placeholder="Por ejemplo, Carpeta de Commander" aria-label="Nombre" autocomplete="off">
+    <button class="principal" id="s-guardar" type="button">Crear</button>
+    <button class="secundario ancho peligro" id="s-borrar" type="button" hidden>Borrar</button>
   </div>
 
   <!-- FICHA DE UNA CARTA DE MI COLECCIÓN -->

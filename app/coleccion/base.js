@@ -99,4 +99,14 @@ $('velo-hoja').addEventListener('click', cerrarHojas);
 
 // ── Arranque y funcionamiento sin conexión ──
 document.addEventListener('DOMContentLoaded', entrar);   // cuando ya se han cargado las secciones
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// El service worker abre la app al momento con lo guardado. Si al abrirla hay una versión nueva, se recarga sola en unos segundos.
+if ('serviceWorker' in navigator) {
+  const habia = !!navigator.serviceWorker.controller, abierta = Date.now();
+  let recargada = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!habia || recargada) return;   // primera vez: no hace falta
+    if (Date.now() - abierta < 20000 && !document.querySelector('.hoja:not([hidden])')) { recargada = true; location.reload(); }
+    else aviso('Hay una versión nueva de la app: se verá la próxima vez que la abras');
+  });
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}

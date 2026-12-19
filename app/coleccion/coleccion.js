@@ -54,15 +54,15 @@ const nombreDe = (d, copia) => (d && d.pn) || (copia && copia.lang === 'es' && c
 // ── Mi colección ──
 let copias = [], ubicaciones = [];
 AL_MOSTRAR.push(m => { if (m === 'col') pintar(); });
-AL_SALIR.push(() => { copias = []; });
+AL_SALIR.push(() => { copias = []; ubicaciones = []; sitio = null; });
 AL_ENTRAR.push(async () => {
-  $('resumen').textContent = 'Cargando tu colección…';
+  cargando = true; pintarSitios();
   cargarImportaciones();
-  try { await cargar(); } catch (e) { $('resumen').textContent = 'No se ha podido cargar: ' + e.message; }
+  try { await cargar(); } catch (e) { cargando = false; $('lista-sitios').innerHTML = `<p class="vacio">No se ha podido cargar: ${esc(e.message)}</p>`; }
 });
 async function cargar() {
   [copias, ubicaciones] = await Promise.all([todos('copies', '&sort=-added_at'), todos('locations', '&sort=name')]);
-  pintar();
+  cargando = false; pintar();
   await datosDe(copias.map(c => c.scryfall_id));
   pintar();
 }
@@ -88,15 +88,22 @@ function grupoDe(d) {
   const orden = [...c].map(x => WUBRG.indexOf(x)).join('');
   return {k: 'm' + c.length + orden, t: 'Multicolor', sim: c};
 }
+// Colores de una carta para buscar: los de su coste; las tierras (que no tienen color), los del maná que dan
+function coloresDe(d) {
+  if (!d) return [];
+  const te = d.te || '';
+  return te.includes('Land') && !te.includes('Creature') ? (d.pm || []).filter(c => WUBRG.includes(c)) : (d.col || []);
+}
+// Exactamente esos colores (idea de Miguel): blanco + azul + verde son solo las cartas blanca, azul y verde a la vez.
+// (Para montar un mazo con un comandante hará falta el otro filtro, el de «cabe en estos colores».)
+function mismosColores(d, sel) { const cs = new Set(coloresDe(d)); return cs.size === sel.size && [...sel].every(x => cs.has(x)); }
 function filtrar() {
   const f = norm($('filtro').value);
   return copias.filter(c => {
     if (borrando.has(c.id)) return false;
-    const u = ubicaciones.find(x => x.id === c.location_id), enBulk = u && (u.kind === 'bulk' || u.kind === 'box');
-    if (vista === 'carpeta' && enBulk) return false;
-    if (vista === 'bulk' && !enBulk) return false;
+    if (sitio !== 'todo' && sitioDe(c) !== sitio) return false;
     const d = cacheCartas[c.scryfall_id];
-    if (colores.size) { const ci = (d && d.ci) || []; if (!ci.length || !ci.every(x => colores.has(x))) return false; }
+    if (colores.size && !mismosColores(d, colores)) return false;
     if (tipoSel !== null && tipoDe(d) !== tipoSel) return false;
     return !f || norm(nombreDe(d, c)).includes(f) || norm(c.name_en).includes(f);
   });
@@ -105,8 +112,11 @@ function pintar() {
   const vis = filtrar(), porCarta = new Map();
   for (const c of vis) { if (!porCarta.has(c.oracle_id)) porCarta.set(c.oracle_id, []); porCarta.get(c.oracle_id).push(c); }
   const total = copias.filter(c => !borrando.has(c.id)).length;
-  $('resumen').textContent = total ? `${vis.length} de ${total} ${total === 1 ? 'carta' : 'cartas'} · ${porCarta.size} ${porCarta.size === 1 ? 'distinta' : 'distintas'}` : '';
-  $('vacio').hidden = total > 0;
+  pintarSitios();
+  if (sitio === null) return;
+  const enSitio = copias.filter(c => !borrando.has(c.id) && (sitio === 'todo' || sitioDe(c) === sitio)).length;
+  $('resumen').textContent = enSitio ? `${vis.length} de ${enSitio} ${enSitio === 1 ? 'carta' : 'cartas'} · ${porCarta.size} ${porCarta.size === 1 ? 'distinta' : 'distintas'}` : '';
+  $('vacio').hidden = enSitio > 0;
   const items = [...porCarta.values()].map(cs => { const d = cacheCartas[cs[0].scryfall_id]; return {cs, d, g: grupoDe(d), ti: tipoDe(d)}; });
   items.sort((a, b) => a.g.k.localeCompare(b.g.k) || (a.g.sub || '').localeCompare(b.g.sub || '') || a.ti - b.ti || ((a.d && a.d.cmc) || 0) - ((b.d && b.d.cmc) || 0) || nombreDe(a.d, a.cs[0]).localeCompare(nombreDe(b.d, b.cs[0])));
   let html = '', clave = null;
@@ -126,17 +136,14 @@ function pintar() {
     html += `<button class="carta${esFoil ? ' foil' + (sensor ? '' : ' sola') : ''}" data-o="${esc(c.oracle_id)}">${img}${it.cs.length > 1 ? `<span class="num">×${it.cs.length}</span>` : ''}${enMazo ? `<span class="mazo-ico" title="En un mazo">${ICONO.mazo}</span>` : ''}${privada ? `<span class="candado" title="Colección privada">${ICONO.candado}</span>` : ''}</button>`;
   }
   if (clave !== null) html += '</div></section>';
-  $('secciones').innerHTML = html || (total ? '<p class="vacio">No hay cartas con este filtro.</p>' : '');
+  $('secciones').innerHTML = html || (enSitio ? '<p class="vacio">No hay cartas con este filtro.</p>' : '');
 }
 const ICONO = {
   mazo: '<img src="iconos/mazos.webp" alt="">',
   candado: '<img src="iconos/privada.webp" alt="">',
 };
-// Pestañas: Carpeta (lo que no está en el bulk), Bulk y Todo
-let vista = 'carpeta';
-$('vista').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; vista = b.dataset.v; [...$('vista').children].forEach(x => x.classList.toggle('sel', x === b)); pintar(); });
 // Pentágono: se tocan los colores (una vez se añade, otra se quita) y el centro busca.
-// Busca cartas jugables en esos colores (su identidad de color está dentro de los elegidos), como al montar un mazo.
+// Busca las cartas de exactamente esos colores (ver mismosColores).
 const RGB = {W: '248,231,185', U: '110,170,235', B: '175,135,235', R: '245,95,60', G: '95,200,110'};
 const POS = {W: '50% 0%', U: '100% 38%', B: '80% 100%', R: '20% 100%', G: '0% 38%'};
 let colores = new Set(), elegidos = new Set();
@@ -154,7 +161,8 @@ $('p-buscar').addEventListener('click', () => {
   colores = new Set(elegidos);
   if (!elegidos.size) document.querySelectorAll('.mana').forEach(b => b.setAttribute('aria-pressed', 'false'));
   pintarCentro(); pintar();
-  if (colores.size) aviso('Cartas en ' + [...colores].map(c => COLOR[c].toLowerCase()).join(', '));
+  const PL = {W: 'blancas', U: 'azules', B: 'negras', R: 'rojas', G: 'verdes'}, cs = [...colores].sort((a, b) => WUBRG.indexOf(a) - WUBRG.indexOf(b)).map(c => PL[c]);
+  if (cs.length) aviso('Cartas ' + (cs.length > 1 ? cs.slice(0, -1).join(', ') + ' y ' + cs.at(-1) + ' a la vez' : cs[0]));
 });
 // Tipos de carta, con iconos (sin texto); tocar otra vez lo quita
 const ICONOS_TIPO = ['criatura', 'planeswalker', 'batalla', 'instantaneo', 'conjuro', 'artefacto', 'encantamiento', 'tierra'];
@@ -167,10 +175,96 @@ $('tipos').addEventListener('click', e => {
   [...$('tipos').children].forEach(x => x.classList.toggle('sel', +x.dataset.i === tipoSel));
     pintar();
 });
-$('filtro').addEventListener('input', pintar);
+$('filtro').addEventListener('input', () => { if (sitio === null && $('filtro').value.trim()) abrirSitio('todo'); else pintar(); });
 // buscador del santuario: de momento busca en tu colección (buscar en todas las cartas de Magic, más adelante)
-$('buscar-menu').addEventListener('keydown', e => { if (e.key !== 'Enter') return; $('filtro').value = e.target.value; e.target.value = ''; e.target.blur(); location.hash = '#col'; pintar(); });
+$('buscar-menu').addEventListener('keydown', e => { if (e.key !== 'Enter') return; $('filtro').value = e.target.value; e.target.value = ''; e.target.blur(); location.hash = '#col'; abrirSitio('todo'); });
 $('secciones').addEventListener('click', e => { const b = e.target.closest('.carta'); if (b) { abierta = null; abrirFicha(b.dataset.o); } });
+
+// ── Mis sitios: carpetas, cajas y bulk ──
+// Mi colección empieza por la lista de sitios; al tocar uno se entra y se ven sus cartas, con el pentágono y los tipos.
+// sitio: null (la lista), 'todo' (toda la colección), 'sin' (cartas sin sitio) o el id de una ubicación.
+let sitio = null, cargando = false;
+const ICONO_UBI = {binder: 'carpeta', box: 'caja', bulk: 'bulk'};
+const AYUDA_UBI = {binder: 'Una carpeta o archivador de fundas: las cartas que quieres ver y enseñar.',
+  box: 'Una caja de mazos o de cartas sueltas.', bulk: 'Donde van las cartas a granel: comunes, repetidas, las de poco valor.'};
+const ORDEN_UBI = {binder: 0, box: 1, bulk: 2};
+const sitioDe = c => (c.location_id && ubicaciones.some(u => u.id === c.location_id)) ? c.location_id : 'sin';
+const nombreSitio = s => s === 'todo' ? 'Toda la colección' : s === 'sin' ? 'Sin sitio' : ((ubicaciones.find(u => u.id === s) || {}).name || '');
+function cuenta(lista) { const n = lista.length, d = new Set(lista.map(c => c.oracle_id)).size; return n ? `${n.toLocaleString('es')} ${n === 1 ? 'carta' : 'cartas'} · ${d.toLocaleString('es')} ${d === 1 ? 'distinta' : 'distintas'}` : 'Sin cartas'; }
+function pintarSitios() {
+  $('col-sitios').hidden = sitio !== null; $('col-dentro').hidden = sitio === null;
+  if (sitio !== null) {
+    const u = ubicaciones.find(x => x.id === sitio);
+    $('dentro-tit').textContent = nombreSitio(sitio) + (u ? ` · ${TIPO_UBI[u.kind]}` : '');
+    $('b-editar-sitio').hidden = !u;
+    return;
+  }
+  if (cargando && !copias.length && !ubicaciones.length) { $('lista-sitios').innerHTML = '<p class="vacio">Cargando tu colección…</p>'; return; }
+  const vivas = copias.filter(c => !borrando.has(c.id)), por = {};
+  for (const c of vivas) (por[sitioDe(c)] = por[sitioDe(c)] || []).push(c);
+  const fila = (s, ico, tit, sub) => `<button class="sitio" data-s="${esc(s)}" type="button"><img src="iconos/${ico}.webp" alt=""><span class="s-txt"><b>${esc(tit)}</b><small>${esc(sub)}</small></span><span class="s-flecha" aria-hidden="true">›</span></button>`;
+  let html = fila('todo', 'coleccion', 'Toda la colección', cuenta(vivas));
+  [...ubicaciones].sort((a, b) => ORDEN_UBI[a.kind] - ORDEN_UBI[b.kind] || a.name.localeCompare(b.name, 'es'))
+    .forEach(u => { html += fila(u.id, ICONO_UBI[u.kind], u.name, `${TIPO_UBI[u.kind]} · ${cuenta(por[u.id] || [])}`); });
+  if ((por.sin || []).length) html += fila('sin', 'cambio', 'Sin sitio', 'Cartas sin carpeta, caja ni bulk · ' + cuenta(por.sin));
+  if (!ubicaciones.length) html += '<p class="vacio">Aún no tienes carpetas, cajas ni bulk. Crea los sitios donde guardas tus cartas y así sabrás siempre dónde está cada una.</p>';
+  $('lista-sitios').innerHTML = html;
+}
+function abrirSitio(s, conHistorial = true) {
+  if (sitio === null && s !== null && conHistorial) history.pushState({sitio: s}, '', location.href);   // el botón «atrás» del móvil vuelve a Mis sitios
+  sitio = s;
+  if (s === null) { $('filtro').value = ''; }
+  pintar(); document.querySelector('#p-col').scrollTop = 0;
+}
+$('lista-sitios').addEventListener('click', e => { const b = e.target.closest('.sitio'); if (b) abrirSitio(b.dataset.s); });
+$('b-sitios').addEventListener('click', () => { if (history.state && history.state.sitio) history.back(); else abrirSitio(null); });
+addEventListener('popstate', () => { if (sitio !== null) abrirSitio(null, false); });
+// crear, cambiar de nombre o borrar un sitio
+let sitioEditando = null, tipoNuevo = 'binder';
+function abrirHojaSitio(u) {
+  sitioEditando = u || null; tipoNuevo = u ? u.kind : (ubicaciones.some(x => x.kind === 'binder') && !ubicaciones.some(x => x.kind === 'bulk') ? 'bulk' : 'binder');
+  $('s-titulo').textContent = u ? 'Cambiar ' + u.name : 'Nueva carpeta, caja o bulk';
+  $('s-nombre').value = u ? u.name : ''; $('s-guardar').textContent = u ? 'Guardar' : 'Crear'; $('s-borrar').hidden = !u;
+  pintarTipoSitio(); abrirHoja('h-sitio'); if (!u) setTimeout(() => $('s-nombre').focus(), 50);
+}
+function pintarTipoSitio() { chips('s-tipo', TIPO_UBI, tipoNuevo); $('s-ayuda').textContent = AYUDA_UBI[tipoNuevo]; }
+$('s-tipo').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { tipoNuevo = b.dataset.v; pintarTipoSitio(); } });
+$('b-nuevo-sitio').addEventListener('click', () => abrirHojaSitio(null));
+$('b-editar-sitio').addEventListener('click', () => { const u = ubicaciones.find(x => x.id === sitio); if (u) abrirHojaSitio(u); });
+$('s-nombre').addEventListener('keydown', e => { if (e.key === 'Enter') $('s-guardar').click(); });
+$('s-guardar').addEventListener('click', async () => {
+  const nombre = $('s-nombre').value.trim(); if (!nombre) return $('s-nombre').focus();
+  $('s-guardar').disabled = true;
+  try {
+    if (sitioEditando) {
+      const u = await api('PATCH', `collections/locations/records/${encodeURIComponent(sitioEditando.id)}`, {name: nombre, kind: tipoNuevo});
+      Object.assign(sitioEditando, u); aviso('Guardado');
+    } else {
+      const u = await api('POST', 'collections/locations/records', {owner: sesion.user.id, kind: tipoNuevo, name: nombre});
+      ubicaciones.push(u); aviso(`Listo: «${u.name}» ya está en tus sitios`);
+    }
+    cerrarHojas(); pintar();
+  } catch (err) { aviso('No se ha podido guardar: ' + err.message); }
+  $('s-guardar').disabled = false;
+});
+$('s-borrar').addEventListener('click', async () => {
+  const u = sitioEditando; if (!u) return;
+  const dentro = copias.filter(c => c.location_id === u.id);
+  if (!confirm(dentro.length ? `¿Borrar «${u.name}»? Sus ${dentro.length} cartas no se borran: quedan en «Sin sitio».` : `¿Borrar «${u.name}»?`)) return;
+  $('s-borrar').disabled = true;
+  try {
+    for (let i = 0; i < dentro.length; i += 100) {   // las cartas, a «Sin sitio», de 100 en 100
+      await api('POST', 'batch', {requests: dentro.slice(i, i + 100).map(c => ({method: 'PATCH', url: `/api/collections/copies/records/${c.id}`, body: {location_id: ''}}))});
+      dentro.slice(i, i + 100).forEach(c => { c.location_id = ''; });
+    }
+    await api('DELETE', `collections/locations/records/${encodeURIComponent(u.id)}`);
+    ubicaciones = ubicaciones.filter(x => x !== u); cerrarHojas();
+    if (sitio === u.id) abrirSitio(null, false); else pintar();
+    aviso(`«${u.name}» borrado`);
+  } catch (err) { aviso('No se ha podido borrar: ' + err.message); }
+  $('s-borrar').disabled = false;
+});
+const sitioPorDefecto = () => (sitio && sitio !== 'todo' && sitio !== 'sin') ? sitio : '';
 
 // ── Ficha de una carta: sus copias, que se pueden cambiar o quitar ──
 let fichaOracle = null, abierta = null;
@@ -182,12 +276,12 @@ function abrirFicha(oracle) {
   $('f-img').src = d.img || ''; $('f-img').alt = nombreDe(d, cs[0]);
   const fo = cs.some(x => x.finish !== 'nonfoil'); $('f-marco').className = 'marco-img' + (fo ? ' foil' + (sensor ? '' : ' sola') : ''); if (fo) pedirSensor();
   $('f-nombre').textContent = nombreDe(d, cs[0]); $('f-tipo').textContent = d.tl || ''; $('f-texto').textContent = d.tx || '';
-  const ubi = id => { const u = ubicaciones.find(x => x.id === id); return u ? u.name : 'Sin ubicación'; };
+  const ubi = id => { const u = ubicaciones.find(x => x.id === id); return u ? u.name : 'Sin sitio'; };
   $('f-copias').innerHTML = cs.map(c => {
     const dc = cacheCartas[c.scryfall_id] || {};
     const editar = abierta === c.id ? `<div class="editar">
         <div class="chips">${Object.entries(ESTADO).map(([k, t]) => `<button type="button" class="chip${k === c.status ? ' sel' : ''}" data-est="${k}" data-id="${esc(c.id)}">${esc(t)}</button>`).join('')}</div>
-        <select data-ubi="${esc(c.id)}" aria-label="Dónde la guardas"><option value="">Sin ubicación</option>${ubicaciones.map(u => `<option value="${esc(u.id)}"${u.id === c.location_id ? ' selected' : ''}>${esc(TIPO_UBI[u.kind])} · ${esc(u.name)}</option>`).join('')}</select>
+        <select data-ubi="${esc(c.id)}" aria-label="Dónde la guardas"><option value="">Sin sitio</option>${ubicaciones.map(u => `<option value="${esc(u.id)}"${u.id === c.location_id ? ' selected' : ''}>${esc(TIPO_UBI[u.kind])} · ${esc(u.name)}</option>`).join('')}</select>
         <button class="borrar" data-id="${esc(c.id)}"><img class="mini-ico" src="iconos/quitar.webp" alt="">Quitar de mi colección</button></div>` : '';
     return `<li data-copia="${esc(c.id)}"><span class="idioma">${esc((c.lang || '').toUpperCase())}</span><span class="datos"><span>${esc(dc.sn || '')} ${dc.cn ? '#' + esc(dc.cn) : ''} · ${c.finish !== 'nonfoil' ? '<img class="mini-ico" src="iconos/foil.webp" alt="">' : ''}${esc(ACABADO[c.finish] || '')}</span><small>${c.status === 'private' ? '<img class="mini-ico" src="iconos/privada.webp" alt="">' : ''}${esc(ESTADO[c.status] || '')} · ${esc(ubi(c.location_id))}${c.deck_id ? ' · <span class="en-mazo"><img class="mini-ico" src="iconos/mazos.webp" alt="">en un mazo</span>' : ''}</small></span>${editar}</li>`;
   }).join('');
@@ -221,6 +315,7 @@ const nueva = {};
 function reiniciarNueva() { Object.assign(nueva, {nombre: null, nombreEs: '', prints: [], print: null, lang: 'es', fin: 'nonfoil', est: 'undecided', cant: 1}); }
 $('b-anadir').addEventListener('click', () => {
   reiniciarNueva(); $('a-nombre').value = ''; $('a-sug').innerHTML = ''; $('a-paso2').hidden = true; $('a-ubi-form').hidden = true;
+  ['a-ubi', 'l-ubi', 'm-ubi'].forEach(id => { $(id).innerHTML = ''; });   // así cogen el sitio en el que estás
   $('a-modo').firstElementChild.click();
   abrirHoja('h-anadir'); setTimeout(() => $('a-nombre').focus(), 50);
 });
@@ -270,7 +365,8 @@ function pintarPaso2() {
   if (p && !p.fin.includes(nueva.fin)) nueva.fin = p.fin[0];
   chips('a-fin', ACABADO, nueva.fin, p ? Object.keys(ACABADO).filter(k => !p.fin.includes(k)) : []);
   chips('a-est', ESTADO, nueva.est);
-  $('a-ubi').innerHTML = '<option value="">Sin ubicación</option>' + ubicaciones.map(u => `<option value="${esc(u.id)}">${esc(TIPO_UBI[u.kind])} · ${esc(u.name)}</option>`).join('');
+  const antesUbi = $('a-ubi').value || sitioPorDefecto();
+  $('a-ubi').innerHTML = '<option value="">Sin sitio</option>' + ubicaciones.map(u => `<option value="${esc(u.id)}"${u.id === antesUbi ? ' selected' : ''}>${esc(TIPO_UBI[u.kind])} · ${esc(u.name)}</option>`).join('');
   $('a-cant').textContent = nueva.cant;
 }
 $('a-ed').addEventListener('click', e => { const b = e.target.closest('.ed'); if (!b) return; nueva.print = nueva.prints.find(x => x.id === b.dataset.id); pintarPaso2(); });
@@ -338,8 +434,8 @@ function leerLineas(texto) {
 const cartasEnLista = () => leerLineas($('l-texto').value).reduce((n, x) => n + x.cant, 0);
 function pintarOpcionesLista() {
   chips('l-lang', {es: 'Español', en: 'Inglés'}, lista.lang); chips('l-est', ESTADO, lista.est);
-  const antes = $('l-ubi').value;
-  $('l-ubi').innerHTML = '<option value="">Sin ubicación</option>' + ubicaciones.map(u => `<option value="${esc(u.id)}"${u.id === antes ? ' selected' : ''}>${esc(TIPO_UBI[u.kind])} · ${esc(u.name)}</option>`).join('');
+  const antes = $('l-ubi').value || sitioPorDefecto();
+  $('l-ubi').innerHTML = '<option value="">Sin sitio</option>' + ubicaciones.map(u => `<option value="${esc(u.id)}"${u.id === antes ? ' selected' : ''}>${esc(TIPO_UBI[u.kind])} · ${esc(u.name)}</option>`).join('');
   const n = cartasEnLista();
   $('l-guardar').textContent = n ? `Añadir ${n.toLocaleString('es')} ${n === 1 ? 'carta' : 'cartas'}` : 'Añadir'; $('l-guardar').disabled = !n;
 }
@@ -391,9 +487,9 @@ function pintarMB() {
   chips('m-est', ESTADO, mb.est); chips('m-modo', {reparto: 'Repartir por precio', uno: 'Todas al mismo sitio'}, mb.modo);
   $('m-uno').hidden = mb.modo !== 'uno'; $('m-reparto').hidden = mb.modo !== 'reparto';
   $('m-caras').textContent = 'Las de 1 € o más (precio de Cardmarket):'; $('m-baratas').textContent = 'Las de menos de 1 €:';
-  const ops = sel => '<option value="">Sin ubicación</option>' + ubicaciones.map(u => `<option value="${esc(u.id)}"${u.id === sel ? ' selected' : ''}>${esc(TIPO_UBI[u.kind])} · ${esc(u.name)}</option>`).join('');
+  const ops = sel => '<option value="">Sin sitio</option>' + ubicaciones.map(u => `<option value="${esc(u.id)}"${u.id === sel ? ' selected' : ''}>${esc(TIPO_UBI[u.kind])} · ${esc(u.name)}</option>`).join('');
   const carpeta = (ubicaciones.find(u => u.kind === 'binder') || {}).id, bulk = (ubicaciones.find(u => u.kind === 'bulk' || u.kind === 'box') || {}).id;
-  $('m-ubi').innerHTML = ops($('m-ubi').value); $('m-ubi-caras').innerHTML = ops($('m-ubi-caras').value || carpeta); $('m-ubi-baratas').innerHTML = ops($('m-ubi-baratas').value || bulk);
+  $('m-ubi').innerHTML = ops($('m-ubi').value || sitioPorDefecto()); $('m-ubi-caras').innerHTML = ops($('m-ubi-caras').value || carpeta); $('m-ubi-baratas').innerHTML = ops($('m-ubi-baratas').value || bulk);
   $('m-importar').textContent = `Importar ${(mb.total || 0).toLocaleString('es')} cartas`; $('m-importar').disabled = !mb.total;
 }
 $('m-est').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { mb.est = b.dataset.v; pintarMB(); } });

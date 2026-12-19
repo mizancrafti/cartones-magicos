@@ -84,7 +84,6 @@
 .carta.foil{overflow:visible}.carta.foil img{position:relative}
 .carta.foil::after{border-radius:5px;bottom:0;top:0}
 .carta .num,.carta .mazo-ico,.carta .candado{z-index:2}
-@media (max-height:840px){.pentagono{transform:scale(.9);margin:-12px auto}.tipo{height:54px}}
 
 /* Mi colección dentro del santuario: sitio para el botón de añadir y sin desplazamiento si todo cabe */
 #p-col{gap:12px;padding-top:0;padding-bottom:calc(env(safe-area-inset-bottom) + 84px)}
@@ -109,3 +108,23 @@
 /* Las cartas son botones por dentro, pero no llevan el brillo de los botones (santuario.css); tampoco las filas de sugerencias */
 .carta:not(.foil)::after,.ed:not(.foil)::after,.sugerencias button::after{content:none}
 .carta.foil::after,.ed.foil::after{box-shadow:none}
+/* Mis sitios: carpetas, cajas y bulk */
+#col-sitios,#col-dentro{display:flex;flex-direction:column;gap:12px}
+#col-sitios[hidden],#col-dentro[hidden]{display:none}
+.sitios{display:flex;flex-direction:column;gap:10px}
+.sitio{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border-radius:14px;border:1px solid rgba(var(--rgb),.22);background:rgba(14,12,10,.78);color:inherit;text-align:left;font:inherit;cursor:pointer}
+.sitio:active{transform:scale(.99);border-color:rgba(var(--rgb),.5)}
+.sitio img{width:40px;height:40px;flex:none;object-fit:contain}
+.s-txt{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.s-txt b{font-family:Cinzel,serif;font-weight:500;font-size:16px;color:#f3ecdf;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.s-txt small{font-size:13px;color:var(--suave)}
+.s-flecha{font-size:26px;line-height:1;color:rgba(var(--rgb),.6)}
+.secundario.ancho{width:100%;justify-content:center;height:48px}
+.secundario.peligro{margin-top:4px;color:#ffb4a3;border-color:rgba(255,120,90,.45)}
+.dentro-cab{display:flex;align-items:center;gap:10px;min-height:44px}
+.dentro-cab b{flex:1;min-width:0;font-family:Cinzel,serif;font-weight:500;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dentro-cab .atras,.editar-sitio{display:flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:20px;border:1px solid #3a2f24;background:rgba(23,19,15,.85);color:inherit;font:inherit;font-size:14px;flex:none}
+.dentro-cab .atras img{width:22px;height:22px}
+.editar-sitio{width:40px;padding:0;justify-content:center}.editar-sitio img{width:20px;height:20px}
+.editar-sitio[hidden]{display:none}
+#h-sitio input{width:100%;box-sizing:border-box}

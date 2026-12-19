@@ -35,7 +35,7 @@ h1{margin:0;font-family:Cinzel,serif;font-weight:500;font-size:30px;line-height:
 .op::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;animation:pulso 4.5s ease-in-out infinite}
 .op:active,.op:hover{transform:scale(1.03);border-color:rgb(var(--rgb))}
 .op:active::after,.op:hover::after{animation:fuerte 1.8s ease-in-out infinite}
-.ico img{width:40px;height:40px;display:block;flex:none}.ico{overflow:visible}.op[href='#maz'] .ico img{width:47px;height:47px}.op[href='#gru'] .ico img{width:66px;height:44px;max-width:none;object-fit:cover}.ico{width:48px;height:48px;border-radius:12px;background:rgba(255,255,255,.04);color:rgb(var(--rgb));display:flex;align-items:center;justify-content:center;flex:none}
+.ico img{width:40px;height:40px;display:block;flex:none;object-fit:contain}.ico{overflow:visible}.op[href='#maz'] .ico img{width:47px;height:47px}.op[href='#gru'] .ico img{width:66px;height:44px;max-width:none;object-fit:cover}.ico{width:48px;height:48px;border-radius:12px;background:rgba(255,255,255,.04);color:rgb(var(--rgb));display:flex;align-items:center;justify-content:center;flex:none}
 .tit{font-family:Cinzel,serif;font-weight:700;font-size:18px}
 .desc{font-size:13px;color:#a99a85}
 .volver{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:22px;border:1px solid rgba(var(--rgb),.45);background:rgba(15,12,10,.7);color:rgb(var(--rgb));font-size:14px}
@@ -57,3 +57,4 @@ h1{margin:0;font-family:Cinzel,serif;font-weight:500;font-size:30px;line-height:
 :where(button:not(#sonido),.volver,.enlace-boton,.archivo):active::after{box-shadow:0 0 22px 4px rgba(214,180,110,.5);transition:box-shadow .08s ease}
 /* Sin brillo lo que no tiene forma de botón: textos, filas del menú y pestañas sin elegir */
 .enlace::after,.menu button::after,.pestanas button:not(.sel)::after,.aviso-toast button::after{content:none}
+#sonido img{display:block}#sonido img[hidden]{display:none}
