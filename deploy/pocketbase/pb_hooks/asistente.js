@@ -341,24 +341,91 @@ function especificaciones() {
 }
 
 // ── OpenClaw ──
-function llamarOpenClaw(token, url, agente, sesionOC, mensajes, ultima) {
-  let r = null
-  for (let intento = 1; intento <= 2; intento++) {
-    let fallo = ""
-    try {
-      r = $http.send({
-        url: url + "/v1/chat/completions", method: "POST", timeout: 110,
-        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token, "x-openclaw-agent-id": agente },
-        body: JSON.stringify({ model: "openclaw/" + agente, user: sesionOC, stream: false, max_completion_tokens: 2000,
-          tools: especificaciones(), tool_choice: ultima ? "none" : "auto", messages: mensajes }),
-      })
-      if (r.statusCode > 0 && r.statusCode < 500) break
-      fallo = "OpenClaw respondió " + r.statusCode
-    } catch (err) { r = null; fallo = "No se pudo contactar con OpenClaw: " + err }
-    console.log("[asistente] intento " + intento + " fallido: " + fallo)
+// La respuesta se lee a medida que el agente la escribe (stream). $http.send espera la respuesta entera, así que
+// la petición la hace curl, que va dejando lo que llega en un archivo, y aquí se lee ese archivo cada poco.
+// La clave y la pregunta van en archivos de una carpeta privada que se borra al acabar, no en la línea de comandos.
+const ESPERA = 200                          // ms entre lecturas
+const MAX_SEGUNDOS = 110                    // por vuelta
+
+// Junta los trozos del stream en un mensaje como el de una respuesta normal
+function lectorSSE() {
+  const m = { content: "", tool_calls: [] }
+  const lector = { mensaje: m, acabado: false, error: "" }
+  lector.linea = l => {
+    if (l.slice(0, 5) !== "data:") return
+    const dato = l.slice(5).trim()
+    if (dato === "[DONE]") { lector.acabado = true; return }
+    let j = null
+    try { j = JSON.parse(dato) } catch (_) { return }
+    if (j.error) { lector.error = String(j.error.message || "error").slice(0, 200); return }
+    const delta = ((j.choices || [])[0] || {}).delta || {}
+    if (delta.content) m.content += delta.content
+    for (const t of delta.tool_calls || []) {
+      const n = t.index || 0, f = t.function || {}
+      while (m.tool_calls.length <= n) m.tool_calls.push({ id: "", type: "function", function: { name: "", arguments: "" } })
+      if (t.id) m.tool_calls[n].id = t.id
+      if (f.name) m.tool_calls[n].function.name = f.name
+      if (f.arguments) m.tool_calls[n].function.arguments += f.arguments
+    }
   }
-  if (!r || r.statusCode !== 200) return null
-  try { return r.json.choices[0] } catch (_) { return null }
+  return lector
+}
+
+// Una petición. alEscribir(texto) recibe todo lo escrito hasta ese momento. Devuelve { estado, mensaje, error }.
+function pedirEnDirecto(url, cabeceras, cuerpo, alEscribir) {
+  const dir = $os.tempDir() + "/cm-asistente-" + $security.randomStringWithAlphabet(20, ABC)
+  const comillas = t => '"' + String(t).replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/[\r\n]/g, "") + '"'
+  const leer = nombre => { try { return toString($os.readFile(dir + "/" + nombre)) } catch (_) { return "" } }
+  let cmd = null, estado = ""
+  $os.mkdirAll(dir, 0o700)
+  try {
+    $os.writeFile(dir + "/cuerpo", JSON.stringify(cuerpo), 0o600)
+    $os.writeFile(dir + "/curl", ["url = " + comillas(url), "silent", "no-buffer", "max-time = " + MAX_SEGUNDOS,
+      "data-binary = " + comillas("@" + dir + "/cuerpo"), "output = " + comillas(dir + "/salida"), 'write-out = "%{http_code}"']
+      .concat(Object.keys(cabeceras).map(k => "header = " + comillas(k + ": " + cabeceras[k]))).join("\n") + "\n", 0o600)
+    // «estado» aparece cuando curl ha terminado: el código HTTP y el de salida de curl
+    cmd = $os.cmd("sh", "-c", 'cd "$1" && c=$(curl --config curl); echo "$c $?" > estado.tmp && mv estado.tmp estado', "sh", dir)
+    cmd.start()
+    const lector = lectorSSE()
+    let hecho = 0, enviado = "", salida = ""
+    const limite = Date.now() + (MAX_SEGUNDOS + 5) * 1000
+    while (true) {
+      estado = leer("estado")               // antes que la salida: así, si ya ha acabado, la salida está entera
+      salida = leer("salida")
+      const hasta = salida.lastIndexOf("\n") + 1   // solo líneas completas: un carácter a medias no se lee
+      if (hasta > hecho) { salida.slice(hecho, hasta).split("\n").forEach(lector.linea); hecho = hasta }
+      if (!lector.error && lector.mensaje.content !== enviado) { enviado = lector.mensaje.content; alEscribir(enviado) }
+      if (estado || lector.acabado || lector.error || Date.now() > limite) break
+      sleep(ESPERA)
+    }
+    const http = parseInt(estado, 10) || (hecho ? 200 : 0)
+    if (http !== 200) return { estado: http, mensaje: null, error: "OpenClaw respondió " + (http || "nada (" + estado.trim() + ")") }
+    if (lector.error) return { estado: http, mensaje: lector.mensaje, error: lector.error }
+    if (lector.acabado) return { estado: http, mensaje: lector.mensaje, error: "" }
+    // Sin stream: la respuesta entera en un JSON
+    try { return { estado: http, mensaje: JSON.parse(salida).choices[0].message, error: "" } } catch (_) {}
+    return { estado: http, mensaje: lector.mensaje, error: "la respuesta se ha cortado" }
+  } finally {
+    if (cmd) { try { if (!estado) cmd.process.kill() } catch (_) {} try { cmd.wait() } catch (_) {} }
+    try { $os.removeAll(dir) } catch (_) {}
+  }
+}
+
+function llamarOpenClaw(token, url, agente, sesionOC, mensajes, ultima, alEscribir) {
+  for (let intento = 1; intento <= 2; intento++) {
+    let r = null
+    try {
+      r = pedirEnDirecto(url + "/v1/chat/completions",
+        { "Content-Type": "application/json", "Authorization": "Bearer " + token, "x-openclaw-agent-id": agente },
+        { model: "openclaw/" + agente, user: sesionOC, stream: true, max_completion_tokens: 2000,
+          tools: especificaciones(), tool_choice: ultima ? "none" : "auto", messages: mensajes }, alEscribir)
+    } catch (err) { r = { estado: 0, mensaje: null, error: "No se pudo contactar con OpenClaw: " + err } }
+    if (!r.error) return { message: r.mensaje }
+    console.log("[asistente] intento " + intento + " fallido: " + r.error)
+    // No se repite si la culpa es de la petición (4xx) ni si el usuario ya ha visto parte de la respuesta
+    if ((r.estado >= 400 && r.estado < 500) || (r.mensaje && r.mensaje.content)) return null
+  }
+  return null
 }
 
 function ejecutar(app, nombre, argsTexto, yo, avisar) {
@@ -414,6 +481,8 @@ function atender(e) {
   app.save(run)
   const pasos = []
   const guardar = () => { run.set("steps", pasos); app.save(run) }
+  // Lo que va escribiendo: se guarda en el run y la app lo recibe al momento por realtime
+  const escribiendo = texto => { run.set("reply", texto.trim().slice(0, 20000)); app.save(run) }
   const avisar = texto => { pasos.push({ texto: texto, hecho: false }); guardar() }
   const terminar = (estado, texto, err) => {
     pasos.forEach(p => { p.hecho = true })
@@ -432,7 +501,7 @@ function atender(e) {
   try {
     for (let vuelta = 0; vuelta < MAX_VUELTAS; vuelta++) {
       const ultima = vuelta === MAX_VUELTAS - 1
-      const eleccion = llamarOpenClaw(token, url, agente, sesionOC, mensajes, ultima)
+      const eleccion = llamarOpenClaw(token, url, agente, sesionOC, mensajes, ultima, escribiendo)
       if (!eleccion || !eleccion.message) {
         terminar("error", "", "El asistente no ha podido responder.")
         return error(502, "asistente_sin_respuesta", "El asistente no ha podido responder. Inténtalo de nuevo en un momento.")

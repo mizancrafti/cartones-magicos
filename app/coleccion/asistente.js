@@ -42,12 +42,55 @@ function asMarkdown(texto) {
 
 // ── Pantalla ──
 const asPasos = pasos => (pasos || []).length ? `<ul class="as-pasos">${pasos.map(p => `<li class="${p.hecho ? 'hecho' : ''}">${esc(p.texto)}</li>`).join('')}</ul>` : '';
+// Texto a medio escribir: cierra la negrita que aún no ha terminado, para no enseñar los asteriscos
+function asParcial(t) {
+  const linea = t.slice(t.lastIndexOf('\n') + 1);
+  if ((linea.match(/\*\*/g) || []).length % 2 === 0) return t.replace(/\*$/, m => /\*\*$/.test(t) ? m : '');
+  return /\*\*\s*$/.test(t) ? t.replace(/\*\*\s*$/, '') : t.replace(/\*$/, '') + '**';
+}
+// Fundido: envuelve cada palabra nueva en un <span> animado, una detrás de otra. La burbuja se vuelve a pintar varias
+// veces por segundo, así que r.vivo recuerda cuándo entró cada palabra y el retraso (negativo) sigue la animación donde iba.
+const AS_FUNDIDO = 450;                                    // ms; igual que la animación asAparece de asistente.css
+function asFundir(html, r, ahora = Date.now()) {
+  const trozos = html.match(/<[^>]*>|&[^;\s]+;|[^<&]+|&/g) || [];
+  const letras = trozos.flatMap(t => t[0] === '<' ? [] : t[0] === '&' ? [t] : Array.from(t));
+  const antes = r.vivo || {letras: [], palabras: []};
+  let i = 0;
+  while (i < antes.letras.length && antes.letras[i] === letras[i]) i++;
+  const palabras = antes.palabras.filter(p => p.hasta <= i && ahora - p.t < AS_FUNDIDO), nuevas = [];
+  while (i < letras.length) {
+    const desde = i;
+    while (i < letras.length && letras[i] !== ' ') i++;
+    while (letras[i] === ' ') i++;
+    nuevas.push({desde, hasta: i});
+  }
+  const paso = Math.min(40, 300 / (nuevas.length || 1));
+  nuevas.forEach((p, n) => palabras.push({...p, t: ahora + n * paso}));
+  r.vivo = {letras, palabras};
+  if (!palabras.length) return html;
+  let pos = 0, k = 0;
+  return trozos.map(t => {
+    if (t[0] === '<') return t;
+    const suyas = t[0] === '&' ? [t] : Array.from(t), fin = pos + suyas.length;
+    let out = '';
+    while (pos < fin) {
+      while (k < palabras.length && palabras[k].hasta <= pos) k++;
+      const p = palabras[k], dentro = p && p.desde <= pos, hasta = Math.min(fin, dentro ? p.hasta : p ? p.desde : fin);
+      const texto = suyas.slice(suyas.length - (fin - pos), suyas.length - (fin - hasta)).join('');
+      out += dentro ? `<span class="as-nueva" style="animation-delay:${Math.round(p.t - ahora)}ms">${texto}</span>` : texto;
+      pos = hasta;
+    }
+    return out;
+  }).join('');
+}
+const asTrabajando = r => asPasos(r.steps) + (r.reply ? asFundir(asMarkdown(asParcial(r.reply)), r) : '') + '<div class="pensando"><span></span><span></span><span></span></div>';
 function asBurbujas(r) {
   const u = `<div class="as-msg u">${r.thumb ? `<img class="as-foto" src="${esc(r.thumb)}" alt="Foto adjunta">` : ''}<p>${esc(r.question)}</p></div>`;
-  if (r.state === 'working') return u + `<div class="as-msg a trabajando">${asPasos(r.steps)}<div class="pensando"><span></span><span></span><span></span></div></div>`;
+  if (r.state === 'working') return u + `<div class="as-msg a trabajando" data-run="${esc(r.id)}">${asTrabajando(r)}</div>`;
   if (r.state === 'error') return u + `<div class="as-msg a err"><p>${esc(r.error || 'No he podido responder.')}</p></div>`;
   const pasos = (r.steps || []).length ? `<details class="as-hecho"><summary>Lo que he hecho (${r.steps.length})</summary>${asPasos(r.steps)}</details>` : '';
-  return u + `<div class="as-msg a">${asMarkdown(r.reply || '')}${pasos}</div>`;
+  const texto = asMarkdown(r.reply || '');
+  return u + `<div class="as-msg a">${pasos}${r.vivo ? asFundir(texto, r) : texto}</div>`;   // r.vivo: se acaba de escribir delante de ti
 }
 function asPintar() {
   const log = $('as-log'), abajo = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
@@ -60,6 +103,13 @@ function asPintar() {
   $('as-enviar').disabled = AS.esperando;
   $('as-sugerencias').hidden = AS.runs.length > 0 || !AS.cargada;
   if (abajo || AS.esperando) requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+}
+// Solo la burbuja que se está escribiendo. Acompaña al texto si ya estabas abajo; si has subido a leer, no te mueve.
+function asPintarEnVivo(r) {
+  const log = $('as-log'), b = log.querySelector(`[data-run="${r.id}"]`);
+  const abajo = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+  if (b) b.innerHTML = asTrabajando(r);
+  if (abajo) log.scrollTop = log.scrollHeight;
 }
 async function asCargar() {
   AS.cargada = false; asPintar();
@@ -92,9 +142,12 @@ function asContexto() {
 // ── Seguir un run en vivo: realtime de PocketBase y, por si acaso, consultarlo cada 2 s ──
 function asEscuchar(id, alCambiar) {
   let es = null, parado = false, t = 0;
+  // Solo lo que cambia: la miniatura de la foto no se vuelve a mandar con cada trozo de texto
+  const campos = 'id,state,steps,reply,error,updated';
+  const tema = 'assistant_runs/' + id + '?options=' + encodeURIComponent(JSON.stringify({query: {fields: campos}}));
   const consultar = async () => {
     if (parado) return;
-    try { alCambiar(await api('GET', 'collections/assistant_runs/records/' + id + '?fields=id,question,thumb,state,steps,reply,error,updated')); } catch (e) {}
+    try { alCambiar(await api('GET', 'collections/assistant_runs/records/' + id + '?fields=' + campos)); } catch (e) {}
     if (!parado) t = setTimeout(consultar, es && es.readyState === 1 ? 4000 : 2000);
   };
   try {
@@ -102,9 +155,9 @@ function asEscuchar(id, alCambiar) {
     es.addEventListener('PB_CONNECT', ev => {
       const clientId = JSON.parse(ev.data).clientId;
       fetch('/api/realtime', {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: sesion.token},
-        body: JSON.stringify({clientId, subscriptions: ['assistant_runs/' + id]})}).catch(() => {});
+        body: JSON.stringify({clientId, subscriptions: [tema]})}).catch(() => {});
     });
-    es.addEventListener('assistant_runs/' + id, ev => { try { alCambiar(JSON.parse(ev.data).record); } catch (e) {} });
+    es.addEventListener(tema, ev => { try { alCambiar(JSON.parse(ev.data).record); } catch (e) {} });
   } catch (e) { es = null; }
   t = setTimeout(consultar, 1500);
   return () => { parado = true; clearTimeout(t); if (es) es.close(); };
@@ -115,9 +168,9 @@ function asSeguir(r) {
   const fin = () => { if (parar) parar(); clearTimeout(limite); AS.esperando = false; asPintar(); };
   const limite = setTimeout(() => { if (r.state === 'working') { r.state = 'error'; r.error = 'El asistente está tardando demasiado. Prueba otra vez.'; } fin(); }, 5 * 60000);
   parar = asEscuchar(r.id, rec => {
-    if (!rec || rec.id !== r.id) return;
+    if (!rec || rec.id !== r.id || (r.updated && rec.updated < r.updated)) return;   // un aviso atrasado no borra lo ya escrito
     Object.assign(r, rec);
-    if (rec.state !== 'working') fin(); else asPintar();
+    if (rec.state !== 'working') fin(); else asPintarEnVivo(r);
   });
   return {r, fin};
 }

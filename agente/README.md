@@ -12,7 +12,7 @@ App (asistente.js) ──► PocketBase /api/cm/asistente ──► OpenClaw /v1
 ## Cómo funciona
 
 - **Herramientas:** todas las define y ejecuta PocketBase (`deploy/pocketbase/pb_hooks/asistente.js`) y se le pasan a OpenClaw en cada pregunta (`tools` de `/v1/chat/completions`). OpenClaw devuelve `tool_calls`, PocketBase las ejecuta y le devuelve el resultado, hasta 8 vueltas. Son `buscar_carta`, `reglas_carta`, `buscar_cartas` (Scryfall), `quien_tiene`, `ver_coleccion`, `ver_mazos` y `jugadores` (datos de **todo** el grupo), `sinergias_comandante` (EDHREC), `buscar_web` (Brave) y `leer_web` (solo webs de Magic conocidas, por https). El agente no tiene ninguna herramienta propia de OpenClaw ni ninguna clave.
-- **Ver lo que va haciendo:** PocketBase no puede leer el stream de OpenClaw (`$http.send` espera la respuesta entera), pero cada paso pasa por PocketBase: se guarda en la tabla `assistant_runs` y la app lo recibe al momento por el **realtime de PocketBase** (SSE), o consultando cada 2 s si el realtime falla. El texto de la respuesta llega entero al final, no letra a letra.
+- **Ver lo que va haciendo:** cada paso y el texto, a medida que el agente lo escribe, se guardan en la tabla `assistant_runs`, y la app los recibe al momento por el **realtime de PocketBase** (SSE), o consultando cada 2 s si el realtime falla. Como `$http.send` de PocketBase espera la respuesta entera, el stream de OpenClaw lo lee `curl` (está en la imagen de Docker) y PocketBase va guardando lo nuevo unas cuantas veces por segundo.
 - **Respuestas largas:** el túnel de Cloudflare corta las peticiones a los 100 s, pero PocketBase sigue trabajando y la respuesta llega igual por el run. Si se cierra la app a medias, al volver a abrir el asistente se ve la respuesta.
 - **Conversación:** se guarda en el servidor (`assistant_runs`), así que se ve igual en el móvil y en el PC. «Nueva conversación» cambia el código de conversación y OpenClaw empieza otra sesión (`user = cm-<usuario>-<código>`).
 - **Foto:** el móvil la reduce a 1280 px y la manda como `image_url`. Guarda solo una miniatura para la conversación.
@@ -32,6 +32,8 @@ App (asistente.js) ──► PocketBase /api/cm/asistente ──► OpenClaw /v1
 | `app/coleccion/asistente.js` y `.css` | El chat: menú de la inicial → «Asistente», y en la ficha de una carta «Preguntar al asistente por esta carta». |
 | `deploy/pocketbase/pruebas/prueba_asistente.py` | Puente: cuentas, límites, errores (con un OpenClaw falso). |
 | `deploy/pocketbase/pruebas/prueba_asistente_herramientas.py` | Herramientas, datos del grupo, pasos en vivo por realtime, foto (con OpenClaw, Scryfall, EDHREC y Brave falsos). |
+| `deploy/pocketbase/pruebas/prueba_asistente_directo.py` | La respuesta en directo, trozo a trozo, y qué pasa si se corta (con un OpenClaw falso). |
+| `deploy/pocketbase/pruebas/prueba_asistente_app.mjs` | Cómo pinta la app la respuesta en directo (con Node, sin servidor). |
 | `deploy/pocketbase/pruebas/prueba_manual_agente.py` | Workspace: tamaño, seguridad, que explique todas las herramientas y que el manual nombre todos los botones. |
 
 ## Ponerlo en marcha (Izan)
@@ -41,7 +43,7 @@ App (asistente.js) ──► PocketBase /api/cm/asistente ──► OpenClaw /v1
 3. **Fotos:** Nemotron 3 Ultra no ve imágenes. Pon un modelo con visión en `agents.defaults.imageModel` (por ejemplo `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`, del mismo proveedor de NVIDIA) o en `openclaw models set-image`. Sin él, OpenClaw no podrá describir la foto.
 4. **`.env`** de la app de pruebas (ver `deploy/pruebas/.env.ejemplo`): `OPENCLAW_TOKEN`, `OPENCLAW_URL`, `OPENCLAW_AGENT=cartones-asistente` y `BRAVE_API_KEY` (la búsqueda la hace PocketBase, no OpenClaw). Después, `docker compose up -d --build`. Comprueba nginx con `docker compose exec web nginx -t` (aquí no he podido probar la plantilla con nginx de verdad).
 5. **Que PocketBase (en Docker) llegue a OpenClaw:** ver «Pendiente».
-6. **Probar:** las tres pruebas de arriba (las instrucciones están al principio de cada archivo) y luego unas preguntas de verdad desde el móvil.
+6. **Probar:** las pruebas de arriba (las instrucciones están al principio de cada archivo) y luego unas preguntas de verdad desde el móvil.
 
 ## Pendiente
 

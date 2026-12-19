@@ -126,7 +126,7 @@ if recibidas:
     comprueba(cuerpo.get("model") == "openclaw/" + AGENTE, f"usa el agente {AGENTE} (model = {cuerpo.get('model')})")
     comprueba(cab.get("x-openclaw-agent-id") == AGENTE, "manda también la cabecera x-openclaw-agent-id")
     comprueba(cuerpo.get("user") == "cm-" + id_ana, f"una conversación por usuario (user = {cuerpo.get('user')})")
-    comprueba(cuerpo.get("stream") is False, "sin streaming")
+    comprueba(cuerpo.get("stream") is True, "pide la respuesta en directo (stream)")
     msgs = cuerpo.get("messages") or []
     comprueba(len(msgs) == 1 and msgs[0].get("role") == "user", "un solo mensaje de usuario por pregunta")
     try:
