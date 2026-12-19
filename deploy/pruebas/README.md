@@ -6,6 +6,7 @@ Cada persona tiene una **rama de pruebas** que se publica sola en **su subdomini
 |---|---|---|---|---|---|
 | Oficial | `main` | `soroban.sarl` | la actual | 8088 / — | `/` |
 | Miguel | `pruebas/miguel` | `miguel.soroban.sarl` | `~/git/cartones/cartones-miguel` | 8089 / 8091 | `/coleccion/` |
+| Izan | `izan/agente` | `izan.soroban.sarl` | `~/git/cartones/cartones-izan` | 8094 / 8095 | `/coleccion/` |
 | Marcos | `pruebas/marcos` | `marcos.soroban.sarl` | `~/git/cartones/cartones-marcos` | 8092 / 8093 | `/index.html` |
 
 > Las ramas de pruebas se llaman `pruebas/<persona>` y no `<persona>` a secas porque Git no deja tener a la vez una rama `miguel` y ramas `miguel/coleccion`.
@@ -39,7 +40,8 @@ curl http://localhost:8089/api/health         # {"code":200,...}
    Para Marcos, lo mismo con `cartones-pruebas@marcos.timer` (la plantilla vale para todos; los archivos solo se copian una vez).
    - Ver si va: `systemctl --user list-timers | grep cartones` y `journalctl --user -u cartones-pruebas@miguel -n 20`.
    - Qué hace `actualizar.sh`: cada minuto mira la rama; si hay cambios, deja la carpeta igual que la rama (sin tocar `.env` ni `pb_data`) y, si cambió algo de `deploy/` (tablas de PocketBase, docker-compose o nginx), reconstruye y reinicia los contenedores. Los cambios de `app/` se ven al momento, sin reiniciar nada.
-   - Usa el usuario del portátil, que tiene que poder usar Docker (estar en el grupo `docker`).
+   - Usa el usuario del portátil, que tiene que poder usar Docker: estando en el grupo `docker` o, si no, con `sudo` sin contraseña (el script prueba primero sin `sudo`).
+   - Como deja la carpeta igual que la rama, lo que se cambie ahí sin subirlo a GitHub se pierde.
 
 ## Qué hay
 
