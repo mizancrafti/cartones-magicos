@@ -22,7 +22,7 @@ const ICONOS_SEC={col:'iconos/seccion-col.webp',maz:'iconos/seccion-maz.webp',li
 const bot=document.getElementById('botones'),secs=document.getElementById('pantallas-secciones');
 Object.entries(S).forEach(([k,c],i)=>{
   bot.insertAdjacentHTML('beforeend',`<a href="#${k}" class="op" style="--rgb:${c.rgb};animation-delay:${.1+i*.08}s"><span class="ico"><img src="${ICONOS_SEC[k]}" alt=""></span><span style="display:flex;flex-direction:column;gap:3px"><span class="tit">${c.t}</span><span class="desc">${c.s}</span></span></a>`);
-  if(k==='col')return;
+  if(document.getElementById('p-'+k))return;   // la sección ya tiene su pantalla en index.html
   secs.insertAdjacentHTML('beforeend',`<section class="pantalla seccion" id="p-${k}" style="--rgb:${c.rgb}">
    <div class="cab"><button class="perfil" aria-label="Mi perfil">M</button><span class="hueco"></span></div>
    <div class="tituloFila"><h1><img class="ico-tit${k==='gru'?' ancho':''}" src="${ICONOS_SEC[k]}" alt="">${c.t}</h1><a class="volver" href="#menu"><img src="iconos/volver.webp" alt="" style="width:27px;height:27px"> Santuario</a></div>
