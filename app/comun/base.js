@@ -99,4 +99,8 @@ $('velo-hoja').addEventListener('click', cerrarHojas);
 
 // ── Arranque y funcionamiento sin conexión ──
 document.addEventListener('DOMContentLoaded', entrar);   // cuando ya se han cargado las secciones
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // La web estaba en /coleccion/: quita el service worker que se quedó allí
+  navigator.serviceWorker.getRegistrations().then(rs => rs.filter(r => r.scope.endsWith('/coleccion/')).forEach(r => r.unregister())).catch(() => {});
+}
