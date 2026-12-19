@@ -55,7 +55,7 @@ export async function abrir({ancho = 390, alto = 780, datos = {}, guardado = {}}
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
     return r.result.value;
   };
-  await cdp('Page.navigate', {url: base + '/coleccion/'});
+  await cdp('Page.navigate', {url: base + '/'});
   for (let i = 0; i < 100 && !await evalua("!!document.querySelector('.pantalla.activa')"); i++) await espera(50);
   await espera(400);
   const punto = (x, y) => [{x, y}];

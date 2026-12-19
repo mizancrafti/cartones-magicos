@@ -1,26 +1,26 @@
 # Apps de pruebas: una por persona
 
-Cada persona tiene una **rama de pruebas** que se publica sola en **su subdominio**, para probar en el móvil lo que está haciendo antes de juntarlo con la app oficial. La oficial (`main`) sigue en el dominio principal.
+Cada persona tiene una app que publica sola una de sus ramas (`<persona>/<tema>`) en **su subdominio**, para probar en el móvil lo que está haciendo antes de juntarlo con la app oficial. La oficial (`main`) sigue en el dominio principal.
 
-| | Rama | Dirección | Carpeta en el portátil | Puertos (web / PocketBase) | Se abre en |
-|---|---|---|---|---|---|
-| Oficial | `main` | `soroban.sarl` | la actual | 8088 / — | `/` |
-| Miguel | `pruebas/miguel` | `miguel.soroban.sarl` | `~/git/cartones/cartones-miguel` | 8089 / 8091 | `/coleccion/` |
-| Izan | `izan/agente` | `izan.soroban.sarl` | `~/git/cartones/cartones-izan` | 8094 / 8095 | `/coleccion/` |
-| Marcos | `pruebas/marcos` | `marcos.soroban.sarl` | `~/git/cartones/cartones-marcos` | 8092 / 8093 | `/index.html` |
+| | Rama | Dirección | Carpeta en el portátil | Puertos (web / PocketBase) |
+|---|---|---|---|---|
+| Oficial | `main` | `soroban.sarl` | la actual | 8088 / — |
+| Miguel | `miguel/coleccion` | `miguel.soroban.sarl` | `~/git/cartones/cartones-miguel` | 8089 / 8091 |
+| Izan | `izan/agente` | `izan.soroban.sarl` | `~/git/cartones/cartones-izan` | 8094 / 8095 |
+| Marcos | la suya, `marcos/<tema>` | `marcos.soroban.sarl` | `~/git/cartones/cartones-marcos` | 8092 / 8093 |
 
-> Las ramas de pruebas se llaman `pruebas/<persona>` y no `<persona>` a secas porque Git no deja tener a la vez una rama `miguel` y ramas `miguel/coleccion`.
+> Para publicar otra rama, en la carpeta de esa persona: `git fetch && git switch <persona>/<tema>`. Si cambia algo de `deploy/`, además `docker compose up -d --build` y `docker compose restart` desde `deploy/pruebas`.
 
 Cada app de pruebas tiene **su propio PocketBase**, con datos de prueba que no se mezclan con nada.
 
 ## Poner en marcha una (una vez por persona)
 
 ```bash
-git clone -b pruebas/miguel https://github.com/mizancrafti/cartones-magicos.git ~/git/cartones/cartones-miguel
+git clone -b miguel/coleccion https://github.com/mizancrafti/cartones-magicos.git ~/git/cartones/cartones-miguel
 cd ~/git/cartones/cartones-miguel/deploy/pruebas
-cp .env.ejemplo .env           # PERSONA, puertos e INICIO de la tabla
+cp .env.ejemplo .env           # PERSONA y los puertos de la tabla
 docker compose up -d --build
-curl -I http://localhost:8089                 # 302 a /coleccion/
+curl -I http://localhost:8089                 # 200: el santuario
 curl http://localhost:8089/api/health         # {"code":200,...}
 ```
 
@@ -45,8 +45,8 @@ curl http://localhost:8089/api/health         # {"code":200,...}
 
 ## Qué hay
 
-- `docker-compose.yml`: PocketBase y nginx; los puertos y lo que se abre al entrar salen del `.env`.
-- `nginx.conf.template`: sirve `app/`, pasa `/api/` a PocketBase (misma dirección, sin CORS) y no publica el panel `/_/`.
+- `docker-compose.yml`: PocketBase y nginx; los puertos salen del `.env`.
+- `nginx.conf.template`: sirve `app/` (la portada en la raíz; `/coleccion/`, la dirección antigua, redirige a ella), pasa `/api/` a PocketBase (misma dirección, sin CORS) y no publica el panel `/_/`.
 - `../pocketbase/Dockerfile`: PocketBase 0.40.6 (`linux_amd64`; en ARM, cambiar a `linux_arm64`).
 - `../pocketbase/pb_migrations/`: las tablas, con los nombres de `docs/NORMAS.md`. Cada usuario solo ve y cambia lo suyo (probado, también en lotes).
 - `pb_data/` y `.env` no se suben a GitHub.

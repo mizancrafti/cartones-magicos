@@ -13,6 +13,14 @@ comprueba(iconos.length === 5, 'el santuario tiene sus cinco secciones', iconos.
 comprueba(iconos.every(i => i.caja[0] === 48 && i.caja[1] === 48), 'el hueco de cada icono es cuadrado', iconos);
 comprueba(iconos.every(i => i.encaja === 'cover' || Math.abs(i.img[0] / i.img[1] - i.n) < .05), 'ningún icono sale aplastado', iconos);
 
+// La portada está en la raíz y las secciones se abren dentro de ella
+comprueba(await app.evalua('location.pathname') === '/', 'el santuario se abre en la raíz');
+await app.evalua(() => document.querySelector('#botones .op[href="#col"]').click()); await espera(900);
+comprueba(await app.evalua("location.pathname === '/' && document.getElementById('p-col').classList.contains('activa')"), '«Mi colección» entra en su menú sin salir de la web');
+await app.seccion('maz');
+comprueba(await app.evalua("!document.querySelector('#p-maz a:not(.volver)')"), '«Mis mazos» no enlaza a la app antigua');
+await app.seccion('menu');
+
 // El botón de sonido va en la cabecera, con el del perfil, y se desplaza con ella
 const sitio = () => app.evalua(() => {
   const p = document.querySelector('.pantalla.activa'), t = e => Math.round(e.getBoundingClientRect().top), s = document.getElementById('sonido'), u = p.querySelector('.perfil');

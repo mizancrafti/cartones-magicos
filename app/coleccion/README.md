@@ -1,8 +1,8 @@
 # Mi colección (parte de Miguel)
 
-Fase 1. Página propia dentro de `app/`, con su service worker y su manifest (alcance `/coleccion/`), para no tocar *Mis mazos*.
+Fase 1. Es una sección de la web: se abre desde el santuario (`/#col`), con la página, el service worker y el manifest de `app/`. Aquí van solo sus archivos; lo común está en `app/comun/`. El `sw.js` de esta carpeta únicamente retira la versión antigua, que se servía en `/coleccion/`.
 
-La portada es el **santuario** (`santuario.js` y `santuario.css`, pasados del prototipo de `prototipos/`): luces, partículas, sonidos (`sonidos/`) y las cinco secciones. *Mi colección* es la sección blanca; *Mis mazos* lleva a la app de Marcos (`/index.html`); *Mis listas*, *Partidas* y *Grupo*, de momento, «Próximamente». El santuario es diseño común: entra en la app oficial cuando lo apruebe Marcos.
+El **santuario** (`app/comun/santuario.*`, pasado del prototipo de `prototipos/`) tiene luces, partículas, sonidos (`app/sonidos/`) y las cinco secciones. *Mi colección* es la sección blanca; las demás, de momento, «Próximamente». El santuario es diseño común: entra en la app oficial cuando lo apruebe Marcos.
 
 - **Mi colección empieza por «Mis sitios»:** tus carpetas, cajas y bulk (crear, cambiar el nombre y borrar; al borrar uno, sus cartas pasan a «Sin sitio»), más «Toda la colección». Al entrar en uno salen el pentágono, los tipos y sus cartas, y «Añadir cartas» las mete ahí. El pentágono busca cartas de **exactamente** esos colores (blanco + azul + verde: solo las que son de los tres a la vez); las tierras, por el maná que dan.
 - **Sonido:** el navegador no deja sonar nada hasta el primer toque en la pantalla; en ese toque empieza. Al salir de la app se calla y al volver sigue. Los mp3 se guardan la primera vez.

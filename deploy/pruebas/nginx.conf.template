@@ -15,8 +15,9 @@ server {
     client_max_body_size 10m;
   }
 
-  # Qué se abre al entrar (INICIO, en el .env): la colección para Miguel, Mis mazos para Marcos
-  location = / { return 302 ${INICIO}; }
+  # La web estaba en /coleccion/: las direcciones de antes llevan a la raíz (lo que va detrás de # se conserva)
+  absolute_redirect off;
+  location ~ ^/coleccion(/(index\.html)?)?$ { return 302 /; }
 
   # Código de la app: que Cloudflare no lo guarde y el navegador pregunte siempre si ha cambiado.
   # (Con «no-cache» a secas, Cloudflare lo cambia por 4 horas y las versiones nuevas tardan en llegar.)

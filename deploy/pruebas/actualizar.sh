@@ -1,5 +1,5 @@
 #!/bin/sh
-# Actualiza una app de pruebas con lo último de su rama (pruebas/<persona>).
+# Actualiza una app de pruebas con lo último de la rama que tiene puesta (<persona>/<tema>).
 # Lo lanza cada minuto el temporizador de systemd (deploy/pruebas/systemd/).
 # - Cambios en app/: no hace falta nada, nginx sirve los archivos directamente.
 # - Cambios en deploy/ (tablas y tareas de PocketBase, docker-compose, nginx): reconstruye y reinicia lo que haga falta.

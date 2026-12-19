@@ -1,7 +1,7 @@
-# App de PRUEBAS de una persona: su rama pruebas/<persona>, con su web y su propio PocketBase.
+# App de PRUEBAS de una persona: una de sus ramas <persona>/<tema>, con su web y su propio PocketBase.
 # No toca la app oficial (deploy/docker-compose.yml, rama main).
 #
-#   cp .env.ejemplo .env      # y ajusta PERSONA, puertos e INICIO
+#   cp .env.ejemplo .env      # y ajusta PERSONA y los puertos
 #   docker compose up -d --build
 #
 # Cada persona en su carpeta (cartones-miguel, cartones-marcos…): Docker separa los contenedores por carpeta.
@@ -21,8 +21,6 @@ services:
     depends_on: [pb]
     ports:
       - "127.0.0.1:${PUERTO_WEB:-8089}:80"      # a esto apunta el túnel: <persona>.soroban.sarl
-    environment:
-      - INICIO=${INICIO:-/index.html}
     volumes:
       - ../../app:/usr/share/nginx/html:ro
       - ./nginx.conf.template:/etc/nginx/templates/default.conf.template:ro

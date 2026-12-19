@@ -109,4 +109,6 @@ if ('serviceWorker' in navigator) {
     else aviso('Hay una versión nueva de la app: se verá la próxima vez que la abras');
   });
   navigator.serviceWorker.register('sw.js').catch(() => {});
+  // La web estaba en /coleccion/: quita el service worker que se quedó allí
+  navigator.serviceWorker.getRegistrations().then(rs => rs.filter(r => r.scope.endsWith('/coleccion/')).forEach(r => r.unregister())).catch(() => {});
 }

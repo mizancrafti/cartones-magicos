@@ -115,13 +115,13 @@ state = {
 ## Ejecutar
 
 ```bash
-cd mis-mazos-app && python3 -m http.server 8765    # abrir http://localhost:8765
+cd mis-mazos && python3 -m http.server 8765    # abrir http://localhost:8765
 ```
 
 APK (necesita JDK 21 y Android SDK con platform `android-37.0` y build-tools 37.0.0):
 
 ```bash
-cd android && npm install && mkdir -p www && cp -r ../app/* www/
+cd android && npm install && mkdir -p www && cp -r ../mis-mazos/* www/
 echo "sdk.dir=$HOME/Android/Sdk" > android/local.properties
 npx cap sync android && cd android && ./gradlew assembleDebug
 ```
