@@ -10,7 +10,7 @@ const nodo = () => ({oyentes: {}, hidden: true, value: '', textContent: '', styl
 const $ = id => (nodos[id] ||= Object.assign(nodo(), {id})), perfil = nodo();
 let respuesta, pedidos = [];
 const ctx = vm.createContext({
-  document: {getElementById: $, querySelectorAll: s => s === '.perfil' ? [perfil] : [], querySelector: () => nodo(), addEventListener() {}, createElement: nodo, body: nodo()},
+  document: {getElementById: $, querySelectorAll: s => s === '.perfil' ? [perfil] : s === '.hoja' ? [$('h-nombre'), $('h-anadir')] : [], querySelector: () => nodo(), addEventListener() {}, createElement: nodo, body: nodo()},
   localStorage: {getItem: k => guardado[k] ?? null, setItem: (k, v) => { guardado[k] = v; }, removeItem: k => { delete guardado[k]; }},
   fetch: async (u, o) => { if (o.method !== 'PATCH') return {ok: true, status: 200, json: async () => ({items: [], totalPages: 1, ...(u.endsWith('auth-refresh') ? JSON.parse(guardado.cm_sesion) : {}), record: JSON.parse(guardado.cm_sesion).user})}; pedidos.push([u, JSON.parse(o.body)]); return {ok: respuesta[0] < 400, status: respuesta[0], json: async () => respuesta[1]}; },
   ir() {}, ruta() {}, mostrar() {}, addEventListener() {}, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, location: {hash: '', pathname: '/'}, history: {replaceState() {}}, navigator: {}, console, URL, Blob,
