@@ -1,5 +1,5 @@
 # Actualiza la app de pruebas de una persona. %i = persona (miguel, marcos…)
-# Espera que la carpeta sea ~/git/cartones-%i (clonada de la rama pruebas/%i).
+# Espera que la carpeta sea ~/git/cartones/cartones-%i (clonada de la rama pruebas/%i).
 [Unit]
 Description=Actualizar la app de pruebas de %i (Cartones Mágicos)
 After=network-online.target docker.service
@@ -7,4 +7,4 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=%h/git/cartones-%i/deploy/pruebas/actualizar.sh
+ExecStart=%h/git/cartones/cartones-%i/deploy/pruebas/actualizar.sh
