@@ -19,8 +19,13 @@ echo "$(date '+%F %T') $rama: $antes -> $ahora"
 
 cambios=$(git diff --name-only "$antes" "$ahora")
 if echo "$cambios" | grep -q '^deploy/'; then
-  cd deploy/pruebas && docker compose up -d --build
+  # Docker directamente si el usuario puede usarlo (grupo docker) y, si no, con sudo sin contraseña
+  if docker info >/dev/null 2>&1; then docker="docker"; else docker="sudo -n docker"; fi
+  cd deploy/pruebas
+  $docker compose up -d --build
   # Migraciones y hooks nuevos: PocketBase solo los lee al arrancar
-  if echo "$cambios" | grep -q '^deploy/pocketbase/'; then docker compose restart pb; fi
+  if echo "$cambios" | grep -q '^deploy/pocketbase/'; then $docker compose restart pb; fi
+  # La plantilla de nginx también se lee solo al arrancar
+  if echo "$cambios" | grep -q '^deploy/pruebas/nginx.conf.template$'; then $docker compose restart web; fi
   echo "$(date '+%F %T') contenedores actualizados"
 fi
