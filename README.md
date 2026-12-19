@@ -6,10 +6,10 @@ App web instalable (PWA) para el grupo de juego: gestionar la colección de cart
 
 ## Estado actual
 
-**Fase 1 (colección), en marcha.** El repositorio tiene dos apps, cada una con su pantalla de inicio y su instalación:
+**Fase 1 (colección), en marcha.** El repositorio tiene dos apps:
 
-- **Mis mazos** (`app/index.html`): la app de mazos de Marcos. Es la que se abre en el dominio principal y guarda los datos en el dispositivo.
-- **La web nueva** (`app/coleccion/`): la estructura sobre la que se montan las demás secciones. Tiene la portada (*Mi santuario*), las cuentas con aprobación del administrador, el menú del usuario, los paneles y el sonido. Necesita un servidor de datos (PocketBase), que de momento solo tienen las apps de pruebas.
+- **La web** (`app/`): lo que se abre en el dominio. Es la estructura sobre la que se montan las demás secciones. Tiene la portada (*Mi santuario*), las cuentas con aprobación del administrador, el menú del usuario, los paneles y el sonido. Necesita un servidor de datos (PocketBase), que de momento solo tienen las apps de pruebas.
+- **Mis mazos** (`mis-mazos/`): la app de mazos de Marcos, que guarda los datos en el dispositivo. Se conserva en el repositorio, pero ya no se publica.
 
 Lo que se está haciendo en otras ramas, encima de esa estructura:
 
@@ -22,9 +22,11 @@ Lo que se está haciendo en otras ramas, encima de esa estructura:
 
 | Carpeta | Qué hay |
 |---|---|
-| `app/` | Lo que se publica, en HTML, CSS y JavaScript sin frameworks. En la raíz, *Mis mazos*: `index.html` (toda la app), `manifest.webmanifest`, `sw.js` (service worker) e iconos |
-| `app/coleccion/` | La web nueva: `santuario.*` (portada, luces, sonido y navegación), `base.*` (sesión, cuentas, menú, paneles y avisos), iconos y sonidos |
-| `android/` | Proyecto Capacitor de Marcos que empaqueta `app/` como APK. No hace falta para la PWA |
+| `app/` | Lo único que se publica, en HTML, CSS y JavaScript sin frameworks. En la raíz, la portada (`index.html`), `manifest.webmanifest`, `sw.js` (service worker), `iconos/` y `sonidos/` de la web, e `icons/`, los iconos para instalarla |
+| `app/comun/` | Lo que usan todas las secciones: `santuario.*` (portada, luces, sonido y navegación) y `base.*` (sesión, cuentas, menú, paneles y avisos) |
+| `app/coleccion/` | *Mi colección* |
+| `mis-mazos/` | La app antigua de mazos de Marcos. No se publica |
+| `android/` | Proyecto Capacitor de Marcos que empaqueta `mis-mazos/` como APK |
 | `deploy/` | Lo necesario para servir `app/` en el servidor con Docker y publicarlo con el túnel |
 | `deploy/pocketbase/` | El servidor de datos: tablas (`pb_migrations/`), tareas (`pb_hooks/`) y pruebas automáticas |
 | `deploy/pruebas/` | La app de cada persona en su subdominio, que publica sola una de sus ramas |
@@ -46,24 +48,25 @@ Cada fase se cierra y se usa antes de empezar la siguiente.
 *Mis mazos* (no necesita servidor de datos):
 
 ```bash
-cd app && python3 -m http.server 8765
+cd mis-mazos && python3 -m http.server 8765
 # abrir http://localhost:8765
 ```
 
-La web nueva, con su PocketBase (hace falta Docker):
+La web, con su PocketBase (hace falta Docker):
 
 ```bash
 cd deploy/pruebas
 cp .env.ejemplo .env
 docker compose up -d --build
-# abrir http://localhost:8089/coleccion/
+# abrir http://localhost:8089
 ```
 
 Las cuentas nuevas no pueden entrar hasta que el administrador las aprueba en el panel de PocketBase; está explicado en [`deploy/pruebas/README.md`](deploy/pruebas/README.md).
 
-Prueba de pantalla, en un navegador y con datos falsos (Node 22 o más y Chromium):
+Pruebas de la web: qué se abre en cada dirección y, en un navegador y con datos falsos, la pantalla (Node 22 o más y Chromium):
 
 ```bash
+node deploy/pocketbase/pruebas/prueba_rutas.mjs
 node deploy/pocketbase/pruebas/prueba_pantalla_estructura.mjs
 ```
 

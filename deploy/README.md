@@ -23,7 +23,7 @@ curl -I http://localhost:8088          # debe responder 200
 
 nginx sirve `../app` en `127.0.0.1:8088` (solo accesible desde el propio servidor; el túnel es la única entrada).
 
-Para actualizar después de un cambio en el repositorio: `git pull`. No hace falta reiniciar el contenedor, porque la carpeta está montada.
+Para actualizar después de un cambio en el repositorio: `git pull`. No hace falta reiniciar el contenedor, porque la carpeta está montada; si cambia `deploy/nginx.conf`, sí (`docker compose restart web`).
 
 ## 2. Publicarla con el túnel
 
@@ -67,4 +67,4 @@ Apuntad los resultados en la tabla y pasádselos a Claude.
 
 ## Datos en esta fase
 
-*Mis mazos* guarda los datos **en cada dispositivo** (localStorage). En la prueba no hay nada en el servidor, así que todavía no hacen falta copias de seguridad del servidor. Cada uno puede exportar su copia desde la Biblioteca.
+La web guarda los datos en PocketBase, que **la app oficial todavía no tiene**: hasta que se monte, se abre pero no se puede entrar. *Mis mazos*, que era lo que se publicaba en esta fase, guardaba los datos **en cada dispositivo** (localStorage) y ya no se publica.

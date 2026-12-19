@@ -34,7 +34,7 @@ En este repositorio trabajan **dos agentes de Claude**: el de Miguel (colección
 | Parte | Responsable | Notas |
 |---|---|---|
 | Colección, buscador, ficha de carta, importar ManaBox | Miguel | Fase 1 |
-| Mazos (lista, curva, avisos, autocompletado) | Marcos | Base: `app/index.html` actual. Fase 2, enlazando con la colección |
+| Mazos (lista, curva, avisos, autocompletado) | Marcos | Base: `mis-mazos/`. Fase 2, enlazando con la colección |
 | Grupo, intercambios, préstamos | Miguel | Fase 3 |
 | Partidas: revisión por mazo | Marcos | Fase 4 |
 | Partidas: registro del grupo, estadísticas | Miguel | Fase 4 |
@@ -48,8 +48,8 @@ Este archivo es el mismo en todas las ramas, pero no todo está ya en `main`. La
 No hay compilación, linter ni dependencias que instalar para la web: se edita `app/` y se recarga.
 
 ```bash
-# Solo la web, sin servidor de datos (vale para Mis mazos; Mi colección necesita PocketBase)
-cd app && python3 -m http.server 8765
+# Mis mazos, la app antigua de Marcos (no necesita servidor de datos)
+cd mis-mazos && python3 -m http.server 8765
 
 # App completa (nginx + PocketBase), desde deploy/pruebas y con su .env (copiar de .env.ejemplo)
 docker compose up -d --build
@@ -64,6 +64,7 @@ docker compose logs -f pb
 
 ```bash
 # No necesitan servidor
+node deploy/pocketbase/pruebas/prueba_rutas.mjs [http://localhost:8089]   # qué se abre en cada dirección; con una dirección, también nginx
 python3 deploy/pocketbase/pruebas/prueba_actualizar.py       # actualizar.sh
 python3 deploy/pocketbase/pruebas/prueba_manual_agente.py    # instrucciones del asistente
 node deploy/pocketbase/pruebas/prueba_asistente_app.mjs      # el chat en la app
@@ -80,10 +81,11 @@ El APK se compila según `android/README.md`.
 
 ## Arquitectura
 
-Son dos apps independientes bajo el mismo nginx, cada una con su manifest, su service worker y su caché:
+Se publica `app/`, y solo `app/`:
 
-- **Mis mazos** (`app/index.html`): todo en un archivo; guarda en `localStorage`, sin servidor.
-- **La web nueva** (`app/coleccion/`): la portada es el santuario; los datos están en PocketBase. Se cargan por orden `santuario.*` (portada, luces, sonido y navegación), `base.*` (sesión, cuentas, menú, hojas y avisos) y los archivos de cada sección (`coleccion.*`). Una sección pone su pantalla `p-<clave>` y sus hojas en `index.html` y se engancha con `AL_ENTRAR`, `AL_MOSTRAR` y `AL_SALIR`; si no tiene pantalla, el santuario le pone la de «Próximamente». Todo lo que carga `index.html` tiene que estar también en `SHELL` de su `sw.js`, con la misma dirección exacta (incluido `?v=`).
+- **La web** (`app/index.html`, en la raíz del dominio): la portada es el santuario y las secciones se abren dentro de ella (`/#col`…). Lo común está en `app/comun/` y cada sección en su carpeta (`app/coleccion/`), como dice `docs/NORMAS.md`; los iconos y sonidos, en `app/iconos/` y `app/sonidos/`; los datos están en PocketBase. Se cargan por orden `comun/santuario.*` (portada, luces, sonido y navegación), `comun/base.*` (sesión, cuentas, menú, hojas y avisos) y los archivos de cada sección (`coleccion/coleccion.*`). Una sección pone su pantalla `p-<clave>` y sus hojas en `index.html` y se engancha con `AL_ENTRAR`, `AL_MOSTRAR` y `AL_SALIR`; si no tiene pantalla, el santuario le pone la de «Próximamente». Todo lo que carga `index.html` tiene que estar también en `SHELL` de `app/sw.js`, con la misma dirección exacta (incluido `?v=`). Las direcciones de los iconos son relativas a la página, no al archivo que las usa.
+- **`/coleccion/`**, donde estaba antes la web, redirige a la raíz; `app/coleccion/sw.js` solo quita el service worker antiguo de los móviles.
+- **Mis mazos** (`mis-mazos/`), la app antigua de Marcos: se guarda en el repositorio, pero **no se publica** (está fuera de `app/`). Todo en un archivo; guarda en `localStorage`, sin servidor.
 
 ```
 navegador ─► túnel de Cloudflare ─► nginx ─┬─ app/ (estático, montado: los cambios se ven sin reiniciar)
@@ -102,7 +104,7 @@ navegador ─► túnel de Cloudflare ─► nginx ─┬─ app/ (estático, mo
 ## Normas técnicas
 
 - PWA en **HTML, CSS y JavaScript sin frameworks ni paso de compilación**, mientras no se acuerde otra cosa en un PR.
-- Al publicar una versión nueva, sube `VERSION` en el `sw.js` de la app que cambie (`app/sw.js` o `app/coleccion/sw.js`).
+- Al publicar una versión nueva, sube `VERSION` en `app/sw.js`.
 - Todo texto que venga de fuera (Scryfall, usuarios) pasa por `esc()` antes de pintarse.
 - Datos de cartas: Scryfall ([normas](https://scryfall.com/docs/api), [límites](https://scryfall.com/docs/api/rate-limits)).
   - **Límites:** `/cards/search`, `/cards/named`, `/cards/random` y `/cards/collection`, **2 por segundo**; el resto (por ejemplo `/cards/autocomplete`), 10 por segundo. Un `429` bloquea el acceso 30 segundos y no se puede ignorar. En la app los aplica `sf()`.
@@ -110,7 +112,7 @@ navegador ─► túnel de Cloudflare ─► nginx ─┬─ app/ (estático, mo
   - **Caché:** Scryfall pide guardar los datos al menos 24 horas, y los precios solo cambian una vez al día. Para muchas búsquedas, los datos masivos (*bulk data*).
   - **Uso:** nada de cobrar ni de exigir algo a cambio de los datos (cuentas gratuitas sí), y la app tiene que aportar algo más que repetir los datos de Scryfall.
 - **Imágenes de cartas:** se pueden mostrar las de Scryfall, pero **sin recortar ni tapar el nombre del artista ni el copyright**, sin deformarlas, sin cambiarles el color y sin marcas de agua ni logos encima. Si se usa solo el recorte del arte (`art_crop`), hay que mostrar el artista y el copyright en la misma pantalla.
-- App de fans gratuita: sin logos ni marcas de Wizards of the Coast (el logo de Magic, el símbolo del planeswalker…), y con el aviso oficial de la [Fan Content Policy](https://company.wizards.com/en/legal/fancontentpolicy), en inglés y tal cual: *"[Nombre] is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC."* Hoy está en el pie de la Biblioteca.
+- App de fans gratuita: sin logos ni marcas de Wizards of the Coast (el logo de Magic, el símbolo del planeswalker…), y con el aviso oficial de la [Fan Content Policy](https://company.wizards.com/en/legal/fancontentpolicy), en inglés y tal cual: *"[Nombre] is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC."* Está en el pie del santuario.
 
 ## Repositorio público: nunca subir
 

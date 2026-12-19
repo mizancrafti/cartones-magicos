@@ -27,7 +27,7 @@ Object.entries(S).forEach(([k,c],i)=>{
    <div class="cab"><button class="perfil" aria-label="Mi perfil">M</button><span class="hueco"></span></div>
    <div class="tituloFila"><h1><img class="ico-tit${k==='gru'?' ancho':''}" src="${ICONOS_SEC[k]}" alt="">${c.t}</h1><a class="volver" href="#menu"><img src="iconos/volver.webp" alt="" style="width:27px;height:27px"> Santuario</a></div>
    <p class="sub" style="margin:0">${c.s}</p>
-   ${k==='maz'?`<div class="tarjeta"><b>Los mazos los está haciendo Marcos</b><span>Mientras juntamos las dos partes, puedes abrir su app de mazos.</span></div><a class="principal enlace-boton" href="/index.html">Abrir Mis mazos</a>`:`<div class="tarjeta"><b>Próximamente</b><span>Esta parte de la app aún está por hacer.</span></div>`}
+   ${k==='maz'?`<div class="tarjeta"><b>Próximamente</b><span>Los mazos los está haciendo Marcos y llegarán a esta sección.</span></div>`:`<div class="tarjeta"><b>Próximamente</b><span>Esta parte de la app aún está por hacer.</span></div>`}
   </section>`);
 });
 
