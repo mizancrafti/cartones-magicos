@@ -1,4 +1,8 @@
-# Instrucciones para agentes (Claude y otros)
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Instrucciones para agentes (Claude y otros)
 
 En este repositorio trabajan **dos agentes de Claude**: el de Miguel (colección, grupo, intercambios, préstamos) y el de Marcos (mazos y partidas), además de las personas. Estas normas evitan pisarse el trabajo.
 
@@ -30,10 +34,57 @@ En este repositorio trabajan **dos agentes de Claude**: el de Miguel (colección
 | Servidor, despliegue, túnel, Access (`deploy/`) | Izan | Cambios en `deploy/` avisando a Izan |
 | Diseño común (colores, tipografía, componentes) | Los dos | Cambios acordados en un PR propio |
 
+## Comandos
+
+No hay compilación, linter ni dependencias que instalar para la web: se edita `app/` y se recarga.
+
+```bash
+# Solo la web, sin servidor de datos (vale para Mis mazos; Mi colección necesita PocketBase)
+cd app && python3 -m http.server 8765
+
+# App completa (nginx + PocketBase), desde deploy/pruebas y con su .env (copiar de .env.ejemplo)
+docker compose up -d --build
+docker compose exec web nginx -t      # comprobar la plantilla de nginx
+docker compose restart pb             # tras tocar pb_hooks/ o pb_migrations/
+docker compose logs -f pb
+```
+
+- **Varias apps en el mismo equipo:** pon `COMPOSE_PROJECT_NAME=cartones-<persona>` en el `.env`. Docker Compose nombra el proyecto por la carpeta, y todas se llaman `pruebas`: sin esa línea, levantar una reemplaza los contenedores de la otra.
+
+**Pruebas** (`deploy/pocketbase/pruebas/`): son scripts de Python sin dependencias; cada uno se ejecuta solo.
+
+```bash
+python3 deploy/pocketbase/pruebas/prueba_manual_agente.py    # no necesita servidor
+```
+
+`prueba_importar.py`, `prueba_asistente.py` y `prueba_asistente_herramientas.py` van contra un PocketBase **de usar y tirar** (crean usuarios; nunca contra uno con datos) y necesitan `PB`, `SU_CORREO` y `SU_CLAVE` de un superusuario. Las dos del asistente levantan servicios falsos en el puerto 18799, y PocketBase tiene que arrancar apuntando a ellos: las variables exactas están al principio de cada archivo.
+
+El APK se compila según `android/README.md`.
+
+## Arquitectura
+
+Son dos apps independientes bajo el mismo nginx, cada una con su manifest, su service worker y su caché:
+
+- **Mis mazos** (`app/index.html`): todo en un archivo; guarda en `localStorage`, sin servidor.
+- **Mi colección** (`app/coleccion/`): la portada es el santuario; los datos están en PocketBase. Un archivo nuevo hay que añadirlo también a `SHELL` en su `sw.js`.
+
+```
+navegador ─► túnel de Cloudflare ─► nginx ─┬─ app/ (estático, montado: los cambios se ven sin reiniciar)
+                                           └─ /api/ ─► PocketBase ─► Scryfall, EDHREC, Brave, OpenClaw
+```
+
+- El panel `/_/` de PocketBase no se publica: solo se abre por su puerto (`PUERTO_PB`).
+- **Cuentas:** el registro es abierto, pero nadie entra hasta que el administrador marca `verified` en el panel.
+- **Tablas:** solo se cambian con una migración nueva en `pb_migrations/`. Las reglas de acceso (cada usuario ve lo suyo) están ahí, no en la app.
+- **Hooks** (`pb_hooks/`): PocketBase solo carga los `*.pb.js`, y cada función registrada corre aislada. Por eso la lógica está en el `.js` de al lado y se carga con `require()` dentro de cada función. Es JavaScript de PocketBase (`$http`, `$app`, `$os`), no Node: no hay `fetch` ni paquetes.
+- **Importaciones:** la app solo crea un registro en `imports`; un cron de cada minuto lo procesa en el servidor, todo o nada.
+- **Asistente:** `POST /api/cm/asistente` llama a OpenClaw, que devuelve `tool_calls`; las herramientas las define y ejecuta `asistente.js`, hasta 8 vueltas. Cada paso se guarda en `assistant_runs` y la app lo recibe por realtime, así que la respuesta llega aunque el túnel corte la petición a los 100 s. Sin `OPENCLAW_TOKEN` responde que no está configurado y el resto funciona igual. Detalles en `agente/README.md`.
+- **`agente/`** es el espacio de trabajo del agente de OpenClaw: `AGENTS.md` son sus instrucciones, no las de este repositorio. Si cambias los botones de la app o las herramientas, actualiza su manual; lo comprueba `prueba_manual_agente.py`.
+
 ## Normas técnicas
 
 - PWA en **HTML, CSS y JavaScript sin frameworks ni paso de compilación**, mientras no se acuerde otra cosa en un PR.
-- Al publicar una versión nueva, sube `VERSION` en `app/sw.js`.
+- Al publicar una versión nueva, sube `VERSION` en el `sw.js` de la app que cambie (`app/sw.js` o `app/coleccion/sw.js`).
 - Todo texto que venga de fuera (Scryfall, usuarios) pasa por `esc()` antes de pintarse.
 - Datos de cartas: Scryfall ([normas](https://scryfall.com/docs/api), [límites](https://scryfall.com/docs/api/rate-limits)).
   - **Límites:** `/cards/search`, `/cards/named`, `/cards/random` y `/cards/collection`, **2 por segundo**; el resto (por ejemplo `/cards/autocomplete`), 10 por segundo. Un `429` bloquea el acceso 30 segundos y no se puede ignorar. En la app los aplica `sf()`.
