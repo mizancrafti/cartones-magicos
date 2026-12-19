@@ -9,7 +9,7 @@ canvas.capa{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 #atras{z-index:1}#delante{z-index:5}
 .pantalla{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;gap:20px;padding:calc(env(safe-area-inset-top) + 26px) 20px 24px;overflow-y:auto;opacity:0;visibility:hidden;transition:opacity .25s ease,visibility 0s linear .25s}
 .pantalla.activa{opacity:1;visibility:visible;transition:opacity .3s ease}
-.cab{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}.hueco{width:44px;flex:none}.cab .marca{flex:1;text-align:center;white-space:nowrap;font-size:11.5px!important;letter-spacing:1.6px}.tituloFila{display:flex;align-items:center;justify-content:space-between;gap:12px}.tituloFila h1{display:flex;align-items:center;gap:8px}.ico-tit{width:42px;height:42px;flex:none;object-fit:contain}.ico-tit.ancho{width:78px;height:42px;object-fit:cover}.tituloFila h1{font-size:21px;hyphens:auto;overflow-wrap:anywhere}.volver{flex:none}
+.cab{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}.hueco{width:44px;flex:none}.cab .marca{flex:1;text-align:center;white-space:nowrap;font-size:11.5px!important;letter-spacing:1.6px}.tituloFila{display:flex;align-items:center;justify-content:space-between;gap:12px}.tituloFila h1{display:flex;align-items:center;gap:8px}.ico-tit{width:42px;height:42px;flex:none;object-fit:contain}.ico-tit.ancho{width:78px;height:42px;object-fit:cover}.tituloFila h1{font-size:21px;hyphens:auto;overflow-wrap:anywhere}.volver{flex:none}
 .marca{font-family:Cinzel,serif;font-weight:700;font-size:15px;letter-spacing:3px;color:#d6b46e}
 .perfil{width:44px;height:44px;border-radius:22px;border:1px solid #3a2f24;background:rgba(23,19,15,.85);color:#d6b46e;font-family:Cinzel,serif;font-size:16px}
 h1{margin:0;font-family:Cinzel,serif;font-weight:500;font-size:30px;line-height:1.15;color:#f1e6cf}
@@ -19,7 +19,8 @@ h1{margin:0;font-family:Cinzel,serif;font-weight:500;font-size:30px;line-height:
 .lista{display:flex;flex-direction:column;gap:12px}
 .titmenu{font-size:28px;color:#e8d7b4;text-shadow:0 0 24px rgba(214,180,110,.25);margin-top:6px}
 .marca{font-size:13px!important}
-#sonido{position:absolute;top:calc(env(safe-area-inset-top) + 26px);right:20px;z-index:8;width:44px;height:44px;padding:0;border-radius:22px;border:1px solid #3a2f24;background:rgba(23,19,15,.85);color:#d6b46e;display:flex;align-items:center;justify-content:center;cursor:pointer}#sonido:active{transform:scale(1.04)}
+/* Va dentro de la cabecera de la pantalla activa (lo mueve mostrar), a la altura del perfil: se desplaza con ella */
+#sonido{position:absolute;top:0;right:0;width:44px;height:44px;padding:0;border-radius:22px;border:1px solid #3a2f24;background:rgba(23,19,15,.85);color:#d6b46e;display:flex;align-items:center;justify-content:center;cursor:pointer}#sonido:active{transform:scale(1.04)}
 #portada{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 45%,rgba(38,27,15,.95),rgba(5,4,3,.99) 70%);cursor:pointer;transition:opacity .9s ease}
 #portada.fuera{opacity:0;pointer-events:none}
 .pt{text-align:center;display:flex;flex-direction:column;gap:22px;padding:0 24px}
@@ -34,7 +35,7 @@ h1{margin:0;font-family:Cinzel,serif;font-weight:500;font-size:30px;line-height:
 .op::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;animation:pulso 4.5s ease-in-out infinite}
 .op:active,.op:hover{transform:scale(1.03);border-color:rgb(var(--rgb))}
 .op:active::after,.op:hover::after{animation:fuerte 1.8s ease-in-out infinite}
-.ico img{width:40px;height:40px;display:block}.ico{overflow:visible}.op[href='#maz'] .ico img{width:47px;height:47px}.op[href='#gru'] .ico img{width:66px;height:44px;max-width:none;object-fit:cover}.ico{width:48px;height:48px;border-radius:12px;background:rgba(255,255,255,.04);color:rgb(var(--rgb));display:flex;align-items:center;justify-content:center;flex:none}
+.ico img{width:40px;height:40px;display:block;flex:none}.ico{overflow:visible}.op[href='#maz'] .ico img{width:47px;height:47px}.op[href='#gru'] .ico img{width:66px;height:44px;max-width:none;object-fit:cover}.ico{width:48px;height:48px;border-radius:12px;background:rgba(255,255,255,.04);color:rgb(var(--rgb));display:flex;align-items:center;justify-content:center;flex:none}
 .tit{font-family:Cinzel,serif;font-weight:700;font-size:18px}
 .desc{font-size:13px;color:#a99a85}
 .volver{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:22px;border:1px solid rgba(var(--rgb),.45);background:rgba(15,12,10,.7);color:rgb(var(--rgb));font-size:14px}
@@ -48,3 +49,11 @@ h1{margin:0;font-family:Cinzel,serif;font-weight:500;font-size:30px;line-height:
 .aviso{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:3;text-align:center;font-size:11px;color:#6d6253;padding:0 16px}
 @media (prefers-reduced-motion: reduce){.op,.op::after{animation:none}}
 .perfil,#sonido{isolation:isolate}.perfil{position:relative}.perfil::after,#sonido::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:-1}.perfil::after{box-shadow:0 0 16px 2px rgba(214,180,110,.3)}#sonido::after{box-shadow:0 0 0 0 rgba(214,180,110,0);transition:box-shadow .6s ease}#sonido.toque::after{box-shadow:0 0 22px 4px rgba(214,180,110,.5);transition:box-shadow .08s ease}@keyframes vela{0%{box-shadow:0 0 14px 1px rgba(214,180,110,.26)}9%{box-shadow:0 0 20px 3px rgba(214,180,110,.38)}17%{box-shadow:0 0 12px 1px rgba(214,180,110,.22)}31%{box-shadow:0 0 18px 2px rgba(214,180,110,.34)}38%{box-shadow:0 0 15px 2px rgba(214,180,110,.28)}52%{box-shadow:0 0 22px 4px rgba(214,180,110,.42)}61%{box-shadow:0 0 13px 1px rgba(214,180,110,.24)}74%{box-shadow:0 0 19px 3px rgba(214,180,110,.36)}86%{box-shadow:0 0 11px 1px rgba(214,180,110,.2)}100%{box-shadow:0 0 14px 1px rgba(214,180,110,.26)}}@media (prefers-reduced-motion:reduce){.perfil::after,#sonido::after{animation:none;box-shadow:0 0 16px 2px rgba(214,180,110,.3)}}
+
+/* Brillo dorado de todos los botones, como el del perfil; al tocarlos se enciende, como el del sonido.
+   Va en ::after para no pisar las sombras ni las animaciones propias de cada botón. */
+:where(button,.volver,.enlace-boton,.archivo){position:relative;isolation:isolate}
+:where(button:not(#sonido),.volver,.enlace-boton,.archivo)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;box-shadow:0 0 16px 2px rgba(214,180,110,.3);transition:box-shadow .6s ease}
+:where(button:not(#sonido),.volver,.enlace-boton,.archivo):active::after{box-shadow:0 0 22px 4px rgba(214,180,110,.5);transition:box-shadow .08s ease}
+/* Sin brillo lo que no tiene forma de botón: textos, filas del menú y pestañas sin elegir */
+.enlace::after,.menu button::after,.pestanas button:not(.sel)::after,.aviso-toast button::after{content:none}

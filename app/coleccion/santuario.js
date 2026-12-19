@@ -191,7 +191,7 @@ bSon.addEventListener('click',async()=>{bSon.classList.add('toque');setTimeout((
  if(MAS)MAS.gain.setTargetAtTime(sonOn?1:0,AC.currentTime,.1);if(sonOn){tocar('boton',VOL.boton);coroYa(.15)}else clearTimeout(tCoro);pintarBoton()});
 
 let pant='';
-function mostrar(m){document.querySelectorAll('.pantalla').forEach(p=>p.classList.toggle('activa',p.id==='p-'+m));pant=m;modo=m==='entrar'?'menu':m;entrada=0;pintarFondo(modo);poblar(modo);if(window.alMostrar)alMostrar(m)}
+function mostrar(m){document.querySelectorAll('.pantalla').forEach(p=>p.classList.toggle('activa',p.id==='p-'+m));pant=m;const cab=document.querySelector('#p-'+m+' .cab');if(cab)cab.append(bSon);modo=m==='entrar'?'menu':m;entrada=0;pintarFondo(modo);poblar(modo);if(window.alMostrar)alMostrar(m)}
 async function ir(m){if(ocupado||m===pant)return;ocupado=true;
  mostrar(m);await new Promise(r=>setTimeout(r,250));
  ocupado=false}
