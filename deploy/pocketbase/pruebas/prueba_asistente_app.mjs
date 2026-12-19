@@ -7,6 +7,7 @@ const codigo = fs.readFileSync(new URL('../../../app/coleccion/asistente.js', im
 const nodos = {};
 const nodo = () => ({addEventListener() {}, style: {}, innerHTML: '', value: '', scrollHeight: 1000, scrollTop: 0, clientHeight: 300, querySelector: () => null});
 const ctx = vm.createContext({
+  document: {querySelectorAll: () => []},
   $: id => (nodos[id] ||= nodo()), window: {}, sesion: {user: {id: 'u'}, token: 't'}, localStorage: {getItem() {}, setItem() {}},
   esc: s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), requestAnimationFrame: f => f(), setTimeout: () => 0, clearTimeout() {},
   EventSource: class { addEventListener(n, f) { (ctx.oyentes ||= {})[n] = f; } close() {} }, fetch: async (u, o) => { ctx.pedido = JSON.parse(o.body); },

@@ -127,6 +127,7 @@ function abrirAsistente(carta) {
   $('menu').hidden = true;
   asConv();
   AS.carta = carta || null;
+  $('h-asistente').classList.remove('entera');
   abrirHoja('h-asistente');
   asCargar();
   setTimeout(() => $('as-texto').focus(), 60);
@@ -240,3 +241,37 @@ $('as-nueva').addEventListener('click', () => {
   AS.conv = asId(8); try { localStorage.setItem(asClave(), AS.conv); } catch (e) {}
   AS.runs = []; asPintar(); aviso('Conversación nueva');
 });
+
+// ── Arrastrar los paneles por la barra de arriba: hacia abajo se cierran; el asistente, hacia arriba, ocupa toda la pantalla ──
+document.querySelectorAll('.hoja .asa').forEach(asa => {
+  const hoja = asa.parentNode, crece = hoja.id === 'h-asistente';
+  let y0 = null, alto = 0, dy = 0, fin = 0, rastro = [];   // rastro: por dónde ha pasado el dedo justo antes de soltar
+  const limpiar = () => { clearTimeout(fin); hoja.classList.remove('suelta'); hoja.style.transform = hoja.style.height = hoja.style.maxHeight = ''; };
+  asa.addEventListener('pointerdown', e => {
+    if (y0 !== null || e.button) return;
+    limpiar(); y0 = e.clientY; dy = 0; rastro = []; alto = hoja.offsetHeight; asa.setPointerCapture(e.pointerId);
+  });
+  asa.addEventListener('pointermove', e => {
+    if (y0 === null) return;
+    dy = e.clientY - y0; rastro = [...rastro.filter(p => e.timeStamp - p.t < 150), {t: e.timeStamp, dy}];
+    if (dy >= 0 || !crece) { hoja.style.height = hoja.style.maxHeight = ''; hoja.style.transform = `translateY(${Math.max(0, dy)}px)`; }
+    else { hoja.style.transform = ''; hoja.style.maxHeight = '100%'; hoja.style.height = Math.min(alto - dy, hoja.parentNode.clientHeight) + 'px'; }
+  });
+  const soltar = e => {
+    if (y0 === null) return;
+    const ult = rastro.filter(p => e.timeStamp - p.t < 150), vel = ult.length > 1 ? (dy - ult[0].dy) / (e.timeStamp - ult[0].t) : 0;   // px por ms al soltar
+    const rapido = Math.abs(dy) > 30 && vel * dy > 0 && Math.abs(vel) > .25, entera = hoja.classList.contains('entera');
+    y0 = null;
+    if (e.type === 'pointercancel') return limpiar();
+    hoja.classList.add('suelta');
+    if (dy > alto * .33 || rapido && dy > 0 && !entera) { hoja.style.transform = 'translateY(100%)'; fin = setTimeout(() => { limpiar(); cerrarHojas(); }, 230); return; }
+    if (crece && (dy < -60 || rapido && dy < 0)) hoja.classList.add('entera');
+    else if (entera && (dy > 60 || rapido && dy > 0)) hoja.classList.remove('entera');
+    hoja.style.transform = hoja.style.height = hoja.style.maxHeight = ''; fin = setTimeout(limpiar, 260);
+  };
+  asa.addEventListener('pointerup', soltar); asa.addEventListener('pointercancel', soltar);
+});
+// Al abrirse el teclado la conversación se encoge: si estabas al final, sigues viendo el final
+let asAlFinal = true;
+$('as-log').addEventListener('scroll', () => { const l = $('as-log'); asAlFinal = l.scrollHeight - l.scrollTop - l.clientHeight < 80; });
+if (window.ResizeObserver) new ResizeObserver(() => { if (asAlFinal) $('as-log').scrollTop = $('as-log').scrollHeight; }).observe($('as-log'));

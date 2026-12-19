@@ -62,3 +62,18 @@
 .as-nueva{animation:asAparece .45s ease-out both}
 @keyframes asAparece{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.as-nueva{animation:none}}
+/* Paneles arrastrables por la barra de arriba (asistente.js). La barra se ve igual, pero la zona para el dedo es más grande. */
+.hoja .asa{width:100%;height:26px;margin:-10px 0 -8px;background:none;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab}
+.hoja .asa::before{content:"";width:42px;height:4px;border-radius:2px;background:#3a2f24}
+.hoja.suelta{transition:transform .25s ease,height .25s ease}
+#h-asistente.entera{height:100%;max-height:100%;border-radius:0;padding-top:calc(env(safe-area-inset-top) + 10px)}
+/* Con el teclado abierto queda poca altura: el panel la usa toda y las sugerencias van en una fila que se desliza */
+@media (max-height:560px){
+  #h-asistente{height:100%;max-height:100%;gap:8px;padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
+  #as-sugerencias{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px}
+  #as-sugerencias button{flex:none}
+  .as-pie{display:none}
+}
+@media (prefers-reduced-motion:reduce){.hoja.suelta{transition:none}}
+/* El brillo de los botones (santuario.css) no va en las × de quitar */
+.as-carta button::after,.as-foto-previa button::after{content:none}

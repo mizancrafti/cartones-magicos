@@ -45,7 +45,7 @@ En este repositorio trabajan **dos agentes de Claude**: el de Miguel (colección
 
 ## Comandos
 
-Este archivo es el mismo en todas las ramas, pero no todo está ya en `main`: *Mi colección*, `deploy/pruebas/` y `deploy/pocketbase/` están en `miguel/coleccion` y `pruebas/miguel`, y el asistente (`agente/`, `asistente.*`), en `izan/agente`. Si una carpeta no existe en tu rama, lo que se dice de ella aquí no se aplica.
+Este archivo es el mismo en todas las ramas, pero no todo está ya en `main`. La estructura de la web (santuario, cuentas, `deploy/pruebas/` y `deploy/pocketbase/`) está en `izan/estructura-web`; *Mi colección* (`coleccion.*`, importaciones) sale de esa rama y está en `miguel/coleccion`; y el asistente (`agente/`, `asistente.*`), en `izan/agente`, que todavía tiene la estructura y la colección juntas en `coleccion.js`. Si una carpeta no existe en tu rama, lo que se dice de ella aquí no se aplica.
 
 No hay compilación, linter ni dependencias que instalar para la web: se edita `app/` y se recarga.
 
@@ -69,6 +69,11 @@ docker compose logs -f pb
 python3 deploy/pocketbase/pruebas/prueba_actualizar.py       # actualizar.sh
 python3 deploy/pocketbase/pruebas/prueba_manual_agente.py    # instrucciones del asistente
 node deploy/pocketbase/pruebas/prueba_asistente_app.mjs      # el chat en la app
+
+# En un navegador de verdad (Chromium), con datos falsos: botones, iconos y desplazamiento
+node deploy/pocketbase/pruebas/prueba_pantalla_estructura.mjs [carpeta para capturas]
+node deploy/pocketbase/pruebas/prueba_pantalla_coleccion.mjs [carpeta para capturas]
+node deploy/pocketbase/pruebas/prueba_pantalla_asistente.mjs [carpeta para capturas]
 ```
 
 `prueba_importar.py`, `prueba_asistente.py`, `prueba_asistente_herramientas.py` y `prueba_asistente_directo.py` van contra un PocketBase **de usar y tirar** (crean usuarios; nunca contra uno con datos) y necesitan `PB`, `SU_CORREO` y `SU_CLAVE` de un superusuario. Las tres del asistente levantan servicios falsos en el puerto 18799, y PocketBase tiene que arrancar apuntando a ellos: las variables exactas están al principio de cada archivo.
@@ -80,7 +85,7 @@ El APK se compila según `android/README.md`.
 Son dos apps independientes bajo el mismo nginx, cada una con su manifest, su service worker y su caché:
 
 - **Mis mazos** (`app/index.html`): todo en un archivo; guarda en `localStorage`, sin servidor.
-- **Mi colección** (`app/coleccion/`): la portada es el santuario; los datos están en PocketBase. Todo lo que carga `index.html` tiene que estar también en `SHELL` de su `sw.js`, con la misma dirección exacta (incluido `?v=`).
+- **La web nueva** (`app/coleccion/`): la portada es el santuario; los datos están en PocketBase. Se cargan por orden `santuario.*` (portada, luces, sonido y navegación), `base.*` (sesión, cuentas, menú, hojas y avisos) y los archivos de cada sección (`coleccion.*`). Una sección pone su pantalla `p-<clave>` y sus hojas en `index.html` y se engancha con `AL_ENTRAR`, `AL_MOSTRAR` y `AL_SALIR`; si no tiene pantalla, el santuario le pone la de «Próximamente». Todo lo que carga `index.html` tiene que estar también en `SHELL` de su `sw.js`, con la misma dirección exacta (incluido `?v=`).
 
 ```
 navegador ─► túnel de Cloudflare ─► nginx ─┬─ app/ (estático, montado: los cambios se ven sin reiniciar)
