@@ -77,6 +77,17 @@ for correo, espera in [("nueva", "Planeswalker_7"), ("correo.uno", "Veterana"), 
     texto = json.dumps(recibidas)
     usuario = json.loads(recibidas[0]["messages"][-1]["content"])["usuario"] if recibidas else None
     comprueba(s == 200 and usuario == espera and correo not in texto, f"a {correo} lo llama «{usuario}», sin rastro del correo")
+
+print("Cambiar el nombre (menú de la inicial)")
+nueva, uno = ver("nueva")["id"], ver("correo.uno")["id"]
+cambia = lambda quien, nombre: pide("PATCH", "/api/collections/users/records/" + quien, {"display_name": nombre}, tok)
+tok = pide("POST", "/api/collections/users/auth-with-password", {"identity": "nueva@prueba.local", "password": CLAVE})[1]["token"]
+comprueba(cambia(nueva, "Liliana")[0] == 200 and ver("nueva")["display_name"] == "Liliana", "cada uno cambia el suyo")
+comprueba(cambia(nueva, "LILIANA")[0] == 200, "puede cambiar solo las mayúsculas del suyo")
+comprueba(cambia(nueva, "veterana")[0] == 400, "no puede coger el de otro")
+comprueba(cambia(uno, "Robado")[0] == 404 and ver("correo.uno")["display_name"] == "Veterana", "no puede cambiar el de otro")
+recibidas.clear(); pide("POST", "/api/cm/asistente", {"message": "hola"}, tok)
+comprueba(recibidas and json.loads(recibidas[0]["messages"][-1]["content"])["usuario"] == "LILIANA", "el asistente usa el nuevo desde la siguiente pregunta")
 js = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pb_hooks", "asistente.js"), encoding="utf-8").read()
 comprueba(".email()" not in js, "el asistente no lee el correo de nadie")
 

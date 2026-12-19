@@ -96,6 +96,7 @@
     <button id="m-exportar-lista"><img src="iconos/importar.webp" alt="">Exportar lista (Moxfield)</button>
     <button id="m-exportar-csv"><img src="iconos/importar.webp" alt="">Exportar CSV (ManaBox)</button>
     <button id="m-asistente"><img src="iconos/mensajes.webp" alt="">Asistente</button>
+    <button id="m-cambiar-nombre"><img src="iconos/editar.webp" alt="">Cambiar nombre de usuario</button>
     <button id="m-actualizar"><img src="iconos/actualizar.webp" alt="">Actualizar</button>
     <button id="m-salir"><img src="iconos/salir.webp" alt="">Cerrar sesión</button>
   </div>
@@ -165,6 +166,16 @@
   </div>
 
   <!-- FICHA DE UNA CARTA DE MI COLECCIÓN -->
+  <!-- CAMBIAR NOMBRE DE USUARIO -->
+  <div class="hoja" id="h-nombre" hidden>
+    <div class="asa"></div>
+    <h2>Cambiar nombre de usuario</h2>
+    <form id="f-nombre" class="formu">
+      <label>Nombre de usuario (así te verá el grupo)<input id="n-nombre" autocomplete="nickname" minlength="2" maxlength="40" pattern="[^@]+" title="De 2 a 40 caracteres, sin @" required></label>
+      <p class="error" id="n-error" hidden></p>
+      <button class="principal" type="submit">Guardar</button>
+    </form>
+  </div>
   <div class="hoja" id="h-ficha" hidden>
     <div class="asa"></div>
     <div class="ficha-cab"><span class="marco-img" id="f-marco"><img id="f-img" alt=""></span><div><h2 id="f-nombre"></h2><p class="sub" id="f-tipo"></p><p class="texto-carta" id="f-texto"></p></div></div>

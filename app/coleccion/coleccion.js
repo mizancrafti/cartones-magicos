@@ -102,6 +102,11 @@ $('f-entrar').addEventListener('submit', async e => {
   }
 });
 
+// Qué tiene de malo el nombre de usuario, según el servidor ('' si el error es de otra cosa)
+function errorDeNombre(e) {
+  const n = (e.campos || {}).display_name;
+  return !n ? '' : n.code === 'validation_not_unique' ? 'Ese nombre de usuario ya está cogido. Prueba con otro.' : 'El nombre de usuario tiene que tener de 2 a 40 caracteres, sin @.';
+}
 // Crear cuenta: se registra con verified = false y no puede entrar hasta que el administrador la apruebe
 $('e-a-registro').addEventListener('click', () => { $('f-entrar').hidden = true; $('f-registro').hidden = false; $('r-ok').hidden = true; $('r-nombre').focus(); });
 $('r-a-entrar').addEventListener('click', () => { $('f-registro').hidden = true; $('f-entrar').hidden = false; });
@@ -113,9 +118,7 @@ $('f-registro').addEventListener('submit', async e => {
     $('f-registro').hidden = true; $('f-entrar').hidden = false; $('r-ok').hidden = false;
     $('e-correo').value = $('r-correo').value.trim(); ['r-clave', 'r-clave2'].forEach(id => $(id).value = '');
   } catch (e2) {
-    const n = (e2.campos || {}).display_name;
-    err.textContent = n ? (n.code === 'validation_not_unique' ? 'Ese nombre de usuario ya está cogido. Prueba con otro.' : 'El nombre de usuario tiene que tener de 2 a 40 caracteres, sin @.')
-      : e2.status === 400 ? 'No se ha podido crear: puede que ese correo ya tenga cuenta o que la contraseña sea muy corta.' : 'No se puede conectar con el servidor.';
+    err.textContent = errorDeNombre(e2) || (e2.status === 400 ? 'No se ha podido crear: puede que ese correo ya tenga cuenta o que la contraseña sea muy corta.' : 'No se puede conectar con el servidor.');
     err.hidden = false;
   }
 });
@@ -127,15 +130,32 @@ document.addEventListener('click', e => { if (!e.target.closest('#menu')) $('men
 $('m-salir').addEventListener('click', () => { guardarSesion(null); copias = []; history.replaceState(null, '', location.pathname); ir('entrar'); });
 $('m-actualizar').addEventListener('click', () => { $('menu').hidden = true; location.reload(); });
 
+// Nombre de usuario: el del menú y la inicial, y la hoja para cambiarlo
+function pintarNombre() {
+  const u = sesion.user || {}, nombre = u.display_name || u.name || (u.email || '').split('@')[0];
+  document.querySelectorAll('.perfil').forEach(b => b.textContent = (nombre[0] || '·').toUpperCase()); $('m-nombre').textContent = nombre;
+}
+$('m-cambiar-nombre').addEventListener('click', () => {
+  $('menu').hidden = true; $('n-error').hidden = true; $('n-nombre').value = (sesion.user || {}).display_name || '';
+  abrirHoja('h-nombre'); $('n-nombre').focus();
+});
+$('f-nombre').addEventListener('submit', async e => {
+  e.preventDefault(); $('n-error').hidden = true;
+  try {
+    const u = await api('PATCH', 'collections/users/records/' + sesion.user.id, {display_name: $('n-nombre').value.trim()});
+    guardarSesion({...sesion, user: {...sesion.user, ...u}}); pintarNombre(); cerrarHojas(); aviso('Nombre de usuario cambiado');
+  } catch (err) {
+    $('n-error').textContent = errorDeNombre(err) || (err.status ? 'No se ha podido cambiar.' : 'No se puede conectar con el servidor.'); $('n-error').hidden = false;
+  }
+});
+
 // ── Mi colección ──
 let copias = [], ubicaciones = [];
 async function entrar() {
   if (!sesion) return ir('entrar');
   try { const j = await api('POST', 'collections/users/auth-refresh'); guardarSesion({token: j.token, user: j.record}); }
   catch (e) { if (!sesion) return; }
-  const u = sesion.user || {};
-  const nombre = u.display_name || u.name || (u.email || '').split('@')[0];
-  document.querySelectorAll('.perfil').forEach(b => b.textContent = (nombre[0] || '·').toUpperCase()); $('m-nombre').textContent = nombre;
+  pintarNombre();
   ruta(); $('resumen').textContent = 'Cargando tu colección…';   // el santuario, o la sección de la dirección (#col…)
   cargarImportaciones();
   try { await cargar(); } catch (e) { $('resumen').textContent = 'No se ha podido cargar: ' + e.message; }

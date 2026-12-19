@@ -69,7 +69,8 @@ La app se instala en el móvil desde el navegador (Android: menú ⋮ → «Inst
 ## Cuenta
 - Al abrir la app sin sesión sale «Entrar» (correo y contraseña). Quien no tenga cuenta toca «¿No tienes cuenta? Créala», pone su nombre de usuario (el que ve el grupo y usa el asistente; no puede repetirse ni llevar @), correo y contraseña (8 o más caracteres) y toca «Crear cuenta».
 - Una cuenta nueva **no puede entrar hasta que el administrador del grupo (Izan) la apruebe**: la tiene que marcar como verificada en el servidor. Si dice que la cuenta no está verificada o aprobada, hay que pedírselo a él.
-- La inicial del usuario (arriba a la izquierda) abre su menú: «Exportar lista (Moxfield)», «Exportar CSV (ManaBox)», «Asistente», «Actualizar» y «Cerrar sesión».
+- La inicial del usuario (arriba a la izquierda) abre su menú: «Exportar lista (Moxfield)», «Exportar CSV (ManaBox)», «Asistente», «Cambiar nombre de usuario», «Actualizar» y «Cerrar sesión».
+- **Cambiar el nombre**: inicial → «Cambiar nombre de usuario», escribe el nuevo y toca «Guardar». No puede estar cogido ni llevar @.
 
 ## Mi santuario (la portada)
 Es el menú principal: luces, partículas y cinco secciones, cada una con su color de maná:
