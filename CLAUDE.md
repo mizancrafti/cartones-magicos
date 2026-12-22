@@ -66,6 +66,8 @@ docker compose logs -f pb
 
 - **Varias apps en el mismo equipo:** cada `.env` lleva su `COMPOSE_PROJECT_NAME=cartones-<persona>` (la de Miguel es la única que no lo tiene). Docker Compose nombra el proyecto por la carpeta, y todas se llaman `pruebas`: sin esa línea, levantar una reemplaza los contenedores de la otra.
 
+**Orden al programar:** si lo que vas a hacer necesita pruebas (código, configuración, despliegue…), sigue siempre estos pasos: 1) programa el test, 2) programa lo que ibas a hacer, 3) ejecuta el test. Nada de probar a mano por el camino antes de tener el test.
+
 **Pruebas** (`deploy/pocketbase/pruebas/`): son scripts sin dependencias; cada uno se ejecuta solo.
 
 ```bash
