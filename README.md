@@ -8,7 +8,7 @@ App web instalable (PWA) para el grupo de juego: gestionar la colección de cart
 
 **Fase 1 (colección), en marcha.** El repositorio tiene dos apps:
 
-- **La web** (`app/`): lo que se abre en el dominio. Es la estructura sobre la que se montan las demás secciones. Tiene la portada (*Mi santuario*), las cuentas con aprobación del administrador, el menú del usuario, los paneles y el sonido. Necesita un servidor de datos (PocketBase), que de momento solo tienen las apps de pruebas.
+- **La web** (`app/`): lo que se abre en el dominio. Es la estructura sobre la que se montan las demás secciones. Tiene la portada (*Mi santuario*), las cuentas con aprobación del administrador, el menú del usuario, los paneles y el sonido. Los datos están en PocketBase; la app oficial y las de Miguel e Izan usan la misma base.
 - **Mis mazos** (`mis-mazos/`): la app de mazos de Marcos, que guarda los datos en el dispositivo. Se conserva en el repositorio, pero ya no se publica.
 
 Lo que se está haciendo en otras ramas, encima de esa estructura:

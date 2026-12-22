@@ -17,6 +17,7 @@ Saber qué cartas tiene cada uno, cuántas, dónde están (mazo, carpeta, caja, 
 - PWA en web (HTML + JS), aprovechando el código de Marcos. Una sola app para Android, iPhone y PC.
 - Servidor propio del equipo. Publicada con túnel de Cloudflare en un subdominio de `soroban.sarl` (o el raíz).
 - **La web en la raíz (19/12/2026):** el santuario es lo que se abre en el dominio, y *Mi colección* y las demás secciones se abren dentro de él. *Mis mazos* queda guardada en `mis-mazos/`, sin publicar.
+- **Una sola base de datos (20/12/2026):** la app oficial tiene su PocketBase, con la misma base que las apps de Miguel e Izan.
 - **Apps de pruebas (propuesta de Izan, 18/12/2026):** una por persona, en su subdominio (`miguel.soroban.sarl`, `marcos.soroban.sarl`), desde una de sus ramas `<persona>/<tema>` y con su propio PocketBase. La oficial, desde `main`, en el dominio principal. Instrucciones en `deploy/pruebas/README.md`.
 - Entrada con Cloudflare Access (correo + código), gratis hasta 50 usuarios.
 - Sin conexión: de momento solo consultar; editar requiere conexión.

@@ -4,7 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Instrucciones para agentes (Claude y otros)
 
-En este repositorio trabajan **dos agentes de Claude**: el de Miguel (colección, grupo, intercambios, préstamos) y el de Marcos (mazos y partidas), además de las personas. Estas normas evitan pisarse el trabajo.
+En este repositorio trabajan **dos agentes de Claude**: el de Miguel [y izan] (colección, grupo, intercambios, préstamos) y el de Marcos (mazos y partidas), además de las personas. Estas normas evitan pisarse el trabajo.
+
+### instrucciones adicionales de izan/miguel
+
+Esta prohibido abrir cosas que es necesario tocar unicamente para localhost que se necesite navegador, minimo lan, porque izan usa arch headless asique no se puede renderizar un navegador en el servidor, pero si en otros dispositivos de la red lan.
+No digas que miguel tiene que hacer git pull ya que el trabaja contigo directamente, osea, la copia en linea en github, sin copia local.
 
 ## Antes de empezar
 
@@ -16,6 +21,7 @@ En este repositorio trabajan **dos agentes de Claude**: el de Miguel (colección
 
 - **Nunca se hace push directo a `main`.** Cada tarea va en su rama y entra por Pull Request.
 - **Ramas:** se llaman `<persona>/<tema>`, por ejemplo `miguel/coleccion-ubicaciones` o `marcos/mazos-en-uso`. A `main` entran por Pull Request.
+  - **No hay más tipos de rama:** las antiguas `pruebas/<persona>` ya no existen. No se crean ni se vuelven a subir; si queda una copia local, se borra con `git branch -D`. Lo que se quiera ver en el subdominio va en una rama `<persona>/<tema>`.
   - **Se prueban en el móvil antes de la PR:** cada persona tiene una app que publica una de sus ramas `<persona>/<tema>` en **su subdominio** (`miguel.soroban.sarl`, `izan.soroban.sarl`, `marcos.soroban.sarl`), con su propio PocketBase. Cuál publica cada una está en la tabla de `deploy/pruebas/README.md`. La app oficial (`main`) está en el dominio principal.
   - En la rama de otra persona no se toca nada sin avisarle.
   - **Se actualizan solas:** en el portátil de Izan, la app de cada persona está en `~/git/cartones/cartones-<persona>` y un temporizador de systemd (`cartones-pruebas@<persona>.timer`) ejecuta cada minuto `deploy/pruebas/actualizar.sh`. El script baja lo último de la rama que tenga puesta esa carpeta y, si cambia algo de `deploy/` (tablas de PocketBase, Docker o nginx), reconstruye los contenedores (con `sudo` si el usuario no puede usar Docker). Lo que se sube a esa rama se ve en el subdominio en un minuto, sin que nadie haga nada.
@@ -43,7 +49,7 @@ En este repositorio trabajan **dos agentes de Claude**: el de Miguel (colección
 
 ## Comandos
 
-Este archivo es el mismo en todas las ramas, pero no todo está ya en `main`. La estructura de la web (santuario, cuentas, `deploy/pruebas/` y `deploy/pocketbase/`) está en `izan/estructura-web`; *Mi colección* (`coleccion.*`, importaciones) sale de esa rama y está en `miguel/coleccion`; y el asistente (`agente/`, `asistente.*`), en `izan/agente`, que todavía tiene la estructura y la colección juntas en `coleccion.js`. Si una carpeta no existe en tu rama, lo que se dice de ella aquí no se aplica.
+Este archivo es el mismo en todas las ramas, pero no todo está ya en `main`. La estructura de la web (santuario, cuentas, `deploy/pruebas/` y `deploy/pocketbase/`) ya está en `main`; *Mi colección* (`coleccion.*`, importaciones) está en `miguel/coleccion`; y el asistente (`agente/`, `asistente.*`), en `izan/agente`, que todavía tiene la estructura antigua, con la estructura y la colección juntas en `coleccion.js`. Si una carpeta no existe en tu rama, lo que se dice de ella aquí no se aplica.
 
 No hay compilación, linter ni dependencias que instalar para la web: se edita `app/` y se recarga.
 
@@ -95,6 +101,7 @@ navegador ─► túnel de Cloudflare ─► nginx ─┬─ app/ (estático, mo
 - El panel `/_/` de PocketBase no se publica: solo se abre por su puerto (`PUERTO_PB`).
 - **Caché:** nginx sirve `.js` y `.css` con `private, no-cache`. No lo cambies por `no-cache` a secas: Cloudflare lo convierte en 4 horas y las versiones nuevas tardan en llegar.
 - **Cuentas:** el registro es abierto, pero nadie entra hasta que el administrador marca `verified` en el panel.
+- **Base de datos compartida:** la app oficial y las de Miguel e Izan usan la misma. Lo que se borra o se migra desde una app de pruebas cambia los datos de verdad: antes de subir una migración, avisar y hacer copia. Detalles en `deploy/README.md`.
 - **Tablas:** solo se cambian con una migración nueva en `pb_migrations/`. Las reglas de acceso (cada usuario ve lo suyo) están ahí, no en la app.
 - **Hooks** (`pb_hooks/`): PocketBase solo carga los `*.pb.js`, y cada función registrada corre aislada. Por eso la lógica está en el `.js` de al lado y se carga con `require()` dentro de cada función. Es JavaScript de PocketBase (`$http`, `$app`, `$os`), no Node: no hay `fetch` ni paquetes.
 - **Importaciones:** la app solo crea un registro en `imports`; un cron de cada minuto lo procesa en el servidor, todo o nada.
