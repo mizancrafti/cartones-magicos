@@ -21,6 +21,7 @@ No digas que miguel tiene que hacer git pull ya que el trabaja contigo directame
 
 - **Nunca se hace push directo a `main`.** Cada tarea va en su rama y entra por Pull Request.
 - **Ramas:** se llaman `<persona>/<tema>`, por ejemplo `miguel/coleccion-ubicaciones` o `marcos/mazos-en-uso`. A `main` entran por Pull Request.
+  - **No hay más tipos de rama:** las antiguas `pruebas/<persona>` ya no existen. No se crean ni se vuelven a subir; si queda una copia local, se borra con `git branch -D`. Lo que se quiera ver en el subdominio va en una rama `<persona>/<tema>`.
   - **Se prueban en el móvil antes de la PR:** cada persona tiene una app que publica una de sus ramas `<persona>/<tema>` en **su subdominio** (`miguel.soroban.sarl`, `izan.soroban.sarl`, `marcos.soroban.sarl`), con su propio PocketBase. Cuál publica cada una está en la tabla de `deploy/pruebas/README.md`. La app oficial (`main`) está en el dominio principal.
   - En la rama de otra persona no se toca nada sin avisarle.
   - **Se actualizan solas:** en el portátil de Izan, la app de cada persona está en `~/git/cartones/cartones-<persona>` y un temporizador de systemd (`cartones-pruebas@<persona>.timer`) ejecuta cada minuto `deploy/pruebas/actualizar.sh`. El script baja lo último de la rama que tenga puesta esa carpeta y, si cambia algo de `deploy/` (tablas de PocketBase, Docker o nginx), reconstruye los contenedores (con `sudo` si el usuario no puede usar Docker). Lo que se sube a esa rama se ve en el subdominio en un minuto, sin que nadie haga nada.
@@ -48,7 +49,7 @@ No digas que miguel tiene que hacer git pull ya que el trabaja contigo directame
 
 ## Comandos
 
-Este archivo es el mismo en todas las ramas, pero no todo está ya en `main`. La estructura de la web (santuario, cuentas, `deploy/pruebas/` y `deploy/pocketbase/`) está en `izan/estructura-web`; *Mi colección* (`coleccion.*`, importaciones) sale de esa rama y está en `miguel/coleccion`; y el asistente (`agente/`, `asistente.*`), en `izan/agente`, que todavía tiene la estructura y la colección juntas en `coleccion.js`. Si una carpeta no existe en tu rama, lo que se dice de ella aquí no se aplica.
+Este archivo es el mismo en todas las ramas, pero no todo está ya en `main`. La estructura de la web (santuario, cuentas, `deploy/pruebas/` y `deploy/pocketbase/`) ya está en `main`; *Mi colección* (`coleccion.*`, importaciones) está en `miguel/coleccion`; y el asistente (`agente/`, `asistente.*`), en `izan/agente`, que todavía tiene la estructura antigua, con la estructura y la colección juntas en `coleccion.js`. Si una carpeta no existe en tu rama, lo que se dice de ella aquí no se aplica.
 
 No hay compilación, linter ni dependencias que instalar para la web: se edita `app/` y se recarga.
 
