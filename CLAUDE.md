@@ -8,7 +8,8 @@ En este repositorio trabajan **dos agentes de Claude**: el de Miguel [y izan] (c
 
 ### instrucciones adicionales de izan/miguel
 
-esta prohibido abrir cosas que es necesario tocar unicamente para localhost que se necesite navegador, minimo lan, porque izan usa arch headless asique no se puede renderizar un navegador en el servidor, pero si en otros dispositivos de la red lan.
+Esta prohibido abrir cosas que es necesario tocar unicamente para localhost que se necesite navegador, minimo lan, porque izan usa arch headless asique no se puede renderizar un navegador en el servidor, pero si en otros dispositivos de la red lan.
+No digas que miguel tiene que hacer git pull ya que el trabaja contigo directamente, osea, la copia en linea en github, sin copia local.
 
 ## Antes de empezar
 
