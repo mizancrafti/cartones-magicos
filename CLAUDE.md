@@ -4,7 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Instrucciones para agentes (Claude y otros)
 
-En este repositorio trabajan **dos agentes de Claude**: el de Miguel (colección, grupo, intercambios, préstamos) y el de Marcos (mazos y partidas), además de las personas. Estas normas evitan pisarse el trabajo.
+En este repositorio trabajan **dos agentes de Claude**: el de Miguel [y izan] (colección, grupo, intercambios, préstamos) y el de Marcos (mazos y partidas), además de las personas. Estas normas evitan pisarse el trabajo.
+
+### instrucciones adicionales de izan/miguel
+
+esta prohibido abrir cosas que es necesario tocar unicamente para localhost que se necesite navegador, minimo lan, porque izan usa arch headless asique no se puede renderizar un navegador en el servidor, pero si en otros dispositivos de la red lan.
 
 ## Antes de empezar
 
