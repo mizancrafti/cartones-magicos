@@ -1,0 +1,55 @@
+/* Base de la web: formularios, botones, pestañas, menú del usuario, hojas y avisos. La usan todas las secciones. */
+[hidden]{display:none!important}
+:root{--rgb:236,229,214;--oro:#d6b46e;--tinta:#ece4d6;--suave:#a99a85;--panel:rgba(21,17,13,.9);--linea:#2c241c}
+*{box-sizing:border-box;min-width:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.hueco{width:44px;flex:none}
+h2{margin:0;font-family:Cinzel,serif;font-weight:500;font-size:20px;color:#f1e6cf}
+.sub{margin:0;font-size:13.5px;color:var(--suave)}
+.tarjeta{padding:18px;border-radius:14px;background:var(--panel);border:1px solid var(--linea)}
+.formu{display:flex;flex-direction:column;gap:14px}
+.formu label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--suave)}
+input,select{height:46px;padding:0 12px;border-radius:10px;background:rgba(10,8,6,.85);border:1px solid #3a2f24;font-size:16px;width:100%}
+input:focus,select:focus{outline:2px solid rgba(var(--rgb),.5);outline-offset:1px}
+.principal{width:100%;margin-top:6px;height:48px;border-radius:12px;border:1px solid rgba(var(--rgb),.6);background:rgba(var(--rgb),.14);color:#fff;font-weight:600;box-shadow:0 0 18px rgba(var(--rgb),.15)}
+.principal:disabled{opacity:.5}
+.secundario{height:46px;padding:0 14px;border-radius:10px;border:1px solid #3a2f24;background:rgba(23,19,15,.85);flex:none}
+.error{margin:0;color:#ff9b85;font-size:14px}
+.buscar{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border-radius:12px;background:rgba(20,16,13,.85);border:1px solid var(--linea);color:var(--suave);flex:none}
+.buscar input{flex:1;height:auto;padding:0;border:0;background:transparent;color:var(--tinta);outline:none}
+.vacio{margin:4px 0 0;text-align:center;color:var(--suave);line-height:1.6}
+.menu{position:absolute;left:20px;top:calc(env(safe-area-inset-top) + 78px);z-index:30;min-width:200px;padding:8px;border-radius:14px;background:#17130f;border:1px solid #3a2f24;box-shadow:0 10px 30px rgba(0,0,0,.7);display:flex;flex-direction:column}
+.menu p{margin:6px 10px 8px;font-family:Cinzel,serif;color:var(--oro)}
+.menu button{height:44px;text-align:left;padding:0 10px;border:0;border-radius:8px;background:none}
+.menu button:active{background:rgba(255,255,255,.06)}
+.velo{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.55)}
+.hoja{position:absolute;left:0;right:0;bottom:0;z-index:21;max-height:88%;overflow-y:auto;padding:10px 20px calc(env(safe-area-inset-bottom) + 24px);border-radius:20px 20px 0 0;background:#14110e;border-top:1px solid rgba(var(--rgb),.3);box-shadow:0 -10px 40px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:12px}
+.asa{width:42px;height:4px;border-radius:2px;background:#3a2f24;margin:4px auto 6px;flex:none}
+.etq{margin:6px 0 0;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--suave)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{height:38px;padding:0 14px;border-radius:19px;border:1px solid #3a2f24;background:rgba(23,19,15,.85)}
+.chip.sel{border-color:rgb(var(--rgb));background:rgba(var(--rgb),.16);color:#fff}
+.chip:disabled{opacity:.35}
+.fila{display:flex;gap:8px;align-items:center}
+.aviso-toast{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);z-index:40;transform:translateX(-50%);max-width:90%;padding:12px 18px;border-radius:12px;background:#f1e6cf;color:#17120d;font-weight:600;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+@media (prefers-reduced-motion:reduce){.perfil::after{animation:none;box-shadow:0 0 16px 2px rgba(214,180,110,.3)}}
+.pestanas{display:flex;gap:6px;padding:4px;border-radius:12px;background:rgba(20,16,13,.85);border:1px solid var(--linea);flex:none}
+.pestanas button{flex:1;height:38px;border:0;border-radius:9px;background:none;color:var(--suave)}
+.pestanas button.sel{background:rgba(var(--rgb),.14);color:#fff;box-shadow:inset 0 0 0 1px rgba(var(--rgb),.45)}
+.aviso-toast{display:flex;align-items:center;gap:14px}
+.aviso-toast button{height:34px;padding:0 12px;border-radius:8px;border:1px solid #17120d;background:none;color:#17120d;font-weight:700}
+img.ico{width:22px;height:22px;flex:none}   /* solo los iconos sueltos: .ico a secas es el hueco de 48 px del santuario */
+.pestanas button{display:flex;align-items:center;justify-content:center;gap:6px}
+.pestanas img{width:20px;height:20px;opacity:.75}.pestanas button.sel img{opacity:1}
+.menu button{display:flex;align-items:center;gap:10px}.menu img{width:22px;height:22px}
+.con-ico{display:flex;align-items:center;gap:6px}.con-ico img{width:18px;height:18px}
+.aviso-toast button{display:flex;align-items:center;gap:6px}.aviso-toast button img{width:18px;height:18px;filter:brightness(.35)}
+.tituloFila h1{display:flex;align-items:center;gap:8px}.ico-tit{width:42px;height:42px;flex:none;object-fit:contain}
+textarea{width:100%;padding:10px 12px;border-radius:10px;background:rgba(10,8,6,.85);border:1px solid #3a2f24;font:14px/1.45 Inter,system-ui,sans-serif;color:inherit;resize:vertical}
+.archivo{display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}.archivo img{width:20px;height:20px}
+.enlace{background:none;border:0;color:var(--oro);font-size:14px;padding:6px;text-decoration:underline;text-underline-offset:3px}
+.tarjeta.ok{margin:0;color:#cfe8c8;line-height:1.5}
+#p-entrar .centro{padding-bottom:0}
+.enlace-boton{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.aviso-fan{margin:8px 0 0;font-size:10px;line-height:1.4;color:#6d6253;text-align:center}

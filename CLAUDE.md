@@ -15,15 +15,13 @@ En este repositorio trabajan **dos agentes de Claude**: el de Miguel (colección
 ## Cómo trabajar
 
 - **Nunca se hace push directo a `main`.** Cada tarea va en su rama y entra por Pull Request.
-- **Nombre de rama:** `<persona>/<tema>`, por ejemplo `miguel/coleccion-ubicaciones` o `marcos/mazos-en-uso`.
-- **Ramas de pruebas:** cada persona tiene la rama `pruebas/<persona>` (`pruebas/miguel`, `pruebas/marcos`), que se publica sola en **su subdominio** (`miguel.soroban.sarl`, `marcos.soroban.sarl`) con su propio PocketBase de pruebas. Para probar algo en el móvil, se junta la rama del tema en la de pruebas de su persona. La app oficial (`main`) está en el dominio principal.
-  - De una rama de pruebas **nunca** sale un Pull Request a `main`: a `main` entra siempre la rama del tema.
-  - En la rama de pruebas de otra persona no se toca nada.
-  - Se llaman `pruebas/<persona>` y no `<persona>` porque Git no deja tener a la vez una rama `miguel` y ramas `miguel/<tema>`.
-  - **Se actualizan solas:** en el portátil de Izan, cada app de pruebas está en `~/git/cartones/cartones-<persona>` y un temporizador de systemd (`cartones-pruebas@<persona>.timer`) ejecuta cada minuto `deploy/pruebas/actualizar.sh`. El script baja lo último de la rama y, si cambia algo de `deploy/` (tablas de PocketBase, Docker o nginx), reconstruye los contenedores (con `sudo` si el usuario no puede usar Docker). Lo que se sube a `pruebas/<persona>` se ve en su subdominio en un minuto, sin que nadie haga nada.
+- **Ramas:** se llaman `<persona>/<tema>`, por ejemplo `miguel/coleccion-ubicaciones` o `marcos/mazos-en-uso`. A `main` entran por Pull Request.
+  - **Se prueban en el móvil antes de la PR:** cada persona tiene una app que publica una de sus ramas `<persona>/<tema>` en **su subdominio** (`miguel.soroban.sarl`, `izan.soroban.sarl`, `marcos.soroban.sarl`), con su propio PocketBase. Cuál publica cada una está en la tabla de `deploy/pruebas/README.md`. La app oficial (`main`) está en el dominio principal.
+  - En la rama de otra persona no se toca nada sin avisarle.
+  - **Se actualizan solas:** en el portátil de Izan, la app de cada persona está en `~/git/cartones/cartones-<persona>` y un temporizador de systemd (`cartones-pruebas@<persona>.timer`) ejecuta cada minuto `deploy/pruebas/actualizar.sh`. El script baja lo último de la rama que tenga puesta esa carpeta y, si cambia algo de `deploy/` (tablas de PocketBase, Docker o nginx), reconstruye los contenedores (con `sudo` si el usuario no puede usar Docker). Lo que se sube a esa rama se ve en el subdominio en un minuto, sin que nadie haga nada.
+  - **Publicar otra rama:** en esa carpeta, `git fetch && git switch <persona>/<tema>` y, si cambia `deploy/`, `docker compose up -d --build` y `docker compose restart` desde `deploy/pruebas` (el script solo reconstruye con cambios dentro de la misma rama). La rama nueva tiene que incluir `deploy/pruebas/`. Lo hace Izan.
   - **No se trabaja dentro de esas carpetas:** el script las deja igual que GitHub, y un commit sin subir o un cambio a medias se pierde. Se trabaja en otra copia del repositorio y se hace `git push`.
-  - **Izan** publica `izan/agente` (el asistente) en `izan.soroban.sarl`, con el mismo sistema.
-  - **Persona nueva:** se crea su rama `pruebas/<persona>` desde `main` (o desde la de otra persona, mientras `deploy/pruebas/` no esté en `main`), e Izan la monta siguiendo `deploy/pruebas/README.md`: clonar, `.env` con sus puertos, túnel y `systemctl --user enable --now cartones-pruebas@<persona>.timer`.
+  - **Persona nueva:** crea su rama `<persona>/<tema>`, e Izan monta su app siguiendo `deploy/pruebas/README.md`: clonar, `.env` con sus puertos, túnel y `systemctl --user enable --now cartones-pruebas@<persona>.timer`.
   - Cambios en `deploy/pruebas/` o en el script: avisando a Izan, como todo `deploy/`.
 - **Un PR = un tema pequeño.** Mejor varios PR cortos que uno enorme.
 - **Descripción del PR:** qué cambia, por qué, cómo probarlo y qué partes de otros toca.
@@ -36,7 +34,7 @@ En este repositorio trabajan **dos agentes de Claude**: el de Miguel (colección
 | Parte | Responsable | Notas |
 |---|---|---|
 | Colección, buscador, ficha de carta, importar ManaBox | Miguel | Fase 1 |
-| Mazos (lista, curva, avisos, autocompletado) | Marcos | Base: `app/index.html` actual. Fase 2, enlazando con la colección |
+| Mazos (lista, curva, avisos, autocompletado) | Marcos | Base: `mis-mazos/`. Fase 2, enlazando con la colección |
 | Grupo, intercambios, préstamos | Miguel | Fase 3 |
 | Partidas: revisión por mazo | Marcos | Fase 4 |
 | Partidas: registro del grupo, estadísticas | Miguel | Fase 4 |
@@ -45,13 +43,13 @@ En este repositorio trabajan **dos agentes de Claude**: el de Miguel (colección
 
 ## Comandos
 
-Este archivo es el mismo en todas las ramas, pero no todo está ya en `main`: *Mi colección*, `deploy/pruebas/` y `deploy/pocketbase/` están en `miguel/coleccion` y `pruebas/miguel`, y el asistente (`agente/`, `asistente.*`), en `izan/agente`. Si una carpeta no existe en tu rama, lo que se dice de ella aquí no se aplica.
+Este archivo es el mismo en todas las ramas, pero no todo está ya en `main`. La estructura de la web (santuario, cuentas, `deploy/pruebas/` y `deploy/pocketbase/`) está en `izan/estructura-web`; *Mi colección* (`coleccion.*`, importaciones) sale de esa rama y está en `miguel/coleccion`; y el asistente (`agente/`, `asistente.*`), en `izan/agente`, que todavía tiene la estructura y la colección juntas en `coleccion.js`. Si una carpeta no existe en tu rama, lo que se dice de ella aquí no se aplica.
 
 No hay compilación, linter ni dependencias que instalar para la web: se edita `app/` y se recarga.
 
 ```bash
-# Solo la web, sin servidor de datos (vale para Mis mazos; Mi colección necesita PocketBase)
-cd app && python3 -m http.server 8765
+# Mis mazos, la app antigua de Marcos (no necesita servidor de datos)
+cd mis-mazos && python3 -m http.server 8765
 
 # App completa (nginx + PocketBase), desde deploy/pruebas y con su .env (copiar de .env.ejemplo)
 docker compose up -d --build
@@ -66,9 +64,15 @@ docker compose logs -f pb
 
 ```bash
 # No necesitan servidor
+node deploy/pocketbase/pruebas/prueba_rutas.mjs [http://localhost:8089]   # qué se abre en cada dirección; con una dirección, también nginx
 python3 deploy/pocketbase/pruebas/prueba_actualizar.py       # actualizar.sh
 python3 deploy/pocketbase/pruebas/prueba_manual_agente.py    # instrucciones del asistente
 node deploy/pocketbase/pruebas/prueba_asistente_app.mjs      # el chat en la app
+
+# En un navegador de verdad (Chromium), con datos falsos: botones, iconos y desplazamiento
+node deploy/pocketbase/pruebas/prueba_pantalla_estructura.mjs [carpeta para capturas]
+node deploy/pocketbase/pruebas/prueba_pantalla_coleccion.mjs [carpeta para capturas]
+node deploy/pocketbase/pruebas/prueba_pantalla_asistente.mjs [carpeta para capturas]
 ```
 
 `prueba_importar.py`, `prueba_asistente.py`, `prueba_asistente_herramientas.py` y `prueba_asistente_directo.py` van contra un PocketBase **de usar y tirar** (crean usuarios; nunca contra uno con datos) y necesitan `PB`, `SU_CORREO` y `SU_CLAVE` de un superusuario. Las tres del asistente levantan servicios falsos en el puerto 18799, y PocketBase tiene que arrancar apuntando a ellos: las variables exactas están al principio de cada archivo.
@@ -77,10 +81,11 @@ El APK se compila según `android/README.md`.
 
 ## Arquitectura
 
-Son dos apps independientes bajo el mismo nginx, cada una con su manifest, su service worker y su caché:
+Se publica `app/`, y solo `app/`:
 
-- **Mis mazos** (`app/index.html`): todo en un archivo; guarda en `localStorage`, sin servidor.
-- **Mi colección** (`app/coleccion/`): la portada es el santuario; los datos están en PocketBase. Todo lo que carga `index.html` tiene que estar también en `SHELL` de su `sw.js`, con la misma dirección exacta (incluido `?v=`).
+- **La web** (`app/index.html`, en la raíz del dominio): la portada es el santuario y las secciones se abren dentro de ella (`/#col`…). Lo común está en `app/comun/` y cada sección en su carpeta (`app/coleccion/`), como dice `docs/NORMAS.md`; los iconos y sonidos, en `app/iconos/` y `app/sonidos/`; los datos están en PocketBase. Se cargan por orden `comun/santuario.*` (portada, luces, sonido y navegación), `comun/base.*` (sesión, cuentas, menú, hojas y avisos) y los archivos de cada sección (`coleccion/coleccion.*`). Una sección pone su pantalla `p-<clave>` y sus hojas en `index.html` y se engancha con `AL_ENTRAR`, `AL_MOSTRAR` y `AL_SALIR`; si no tiene pantalla, el santuario le pone la de «Próximamente». Todo lo que carga `index.html` tiene que estar también en `SHELL` de `app/sw.js`, con la misma dirección exacta (incluido `?v=`). Las direcciones de los iconos son relativas a la página, no al archivo que las usa.
+- **`/coleccion/`**, donde estaba antes la web, redirige a la raíz; `app/coleccion/sw.js` solo quita el service worker antiguo de los móviles.
+- **Mis mazos** (`mis-mazos/`), la app antigua de Marcos: se guarda en el repositorio, pero **no se publica** (está fuera de `app/`). Todo en un archivo; guarda en `localStorage`, sin servidor.
 
 ```
 navegador ─► túnel de Cloudflare ─► nginx ─┬─ app/ (estático, montado: los cambios se ven sin reiniciar)
@@ -90,6 +95,7 @@ navegador ─► túnel de Cloudflare ─► nginx ─┬─ app/ (estático, mo
 - El panel `/_/` de PocketBase no se publica: solo se abre por su puerto (`PUERTO_PB`).
 - **Caché:** nginx sirve `.js` y `.css` con `private, no-cache`. No lo cambies por `no-cache` a secas: Cloudflare lo convierte en 4 horas y las versiones nuevas tardan en llegar.
 - **Cuentas:** el registro es abierto, pero nadie entra hasta que el administrador marca `verified` en el panel.
+- **Base de datos compartida:** la app oficial y las de Miguel e Izan usan la misma. Lo que se borra o se migra desde una app de pruebas cambia los datos de verdad: antes de subir una migración, avisar y hacer copia. Detalles en `deploy/README.md`.
 - **Tablas:** solo se cambian con una migración nueva en `pb_migrations/`. Las reglas de acceso (cada usuario ve lo suyo) están ahí, no en la app.
 - **Hooks** (`pb_hooks/`): PocketBase solo carga los `*.pb.js`, y cada función registrada corre aislada. Por eso la lógica está en el `.js` de al lado y se carga con `require()` dentro de cada función. Es JavaScript de PocketBase (`$http`, `$app`, `$os`), no Node: no hay `fetch` ni paquetes.
 - **Importaciones:** la app solo crea un registro en `imports`; un cron de cada minuto lo procesa en el servidor, todo o nada.
@@ -99,7 +105,7 @@ navegador ─► túnel de Cloudflare ─► nginx ─┬─ app/ (estático, mo
 ## Normas técnicas
 
 - PWA en **HTML, CSS y JavaScript sin frameworks ni paso de compilación**, mientras no se acuerde otra cosa en un PR.
-- Al publicar una versión nueva, sube `VERSION` en el `sw.js` de la app que cambie (`app/sw.js` o `app/coleccion/sw.js`).
+- Al publicar una versión nueva, sube `VERSION` en `app/sw.js`.
 - Todo texto que venga de fuera (Scryfall, usuarios) pasa por `esc()` antes de pintarse.
 - Datos de cartas: Scryfall ([normas](https://scryfall.com/docs/api), [límites](https://scryfall.com/docs/api/rate-limits)).
   - **Límites:** `/cards/search`, `/cards/named`, `/cards/random` y `/cards/collection`, **2 por segundo**; el resto (por ejemplo `/cards/autocomplete`), 10 por segundo. Un `429` bloquea el acceso 30 segundos y no se puede ignorar. En la app los aplica `sf()`.
@@ -107,7 +113,7 @@ navegador ─► túnel de Cloudflare ─► nginx ─┬─ app/ (estático, mo
   - **Caché:** Scryfall pide guardar los datos al menos 24 horas, y los precios solo cambian una vez al día. Para muchas búsquedas, los datos masivos (*bulk data*).
   - **Uso:** nada de cobrar ni de exigir algo a cambio de los datos (cuentas gratuitas sí), y la app tiene que aportar algo más que repetir los datos de Scryfall.
 - **Imágenes de cartas:** se pueden mostrar las de Scryfall, pero **sin recortar ni tapar el nombre del artista ni el copyright**, sin deformarlas, sin cambiarles el color y sin marcas de agua ni logos encima. Si se usa solo el recorte del arte (`art_crop`), hay que mostrar el artista y el copyright en la misma pantalla.
-- App de fans gratuita: sin logos ni marcas de Wizards of the Coast (el logo de Magic, el símbolo del planeswalker…), y con el aviso oficial de la [Fan Content Policy](https://company.wizards.com/en/legal/fancontentpolicy), en inglés y tal cual: *"[Nombre] is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC."* Hoy está en el pie de la Biblioteca.
+- App de fans gratuita: sin logos ni marcas de Wizards of the Coast (el logo de Magic, el símbolo del planeswalker…), y con el aviso oficial de la [Fan Content Policy](https://company.wizards.com/en/legal/fancontentpolicy), en inglés y tal cual: *"[Nombre] is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC."* Está en el pie del santuario.
 
 ## Repositorio público: nunca subir
 

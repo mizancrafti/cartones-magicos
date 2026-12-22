@@ -1,29 +1,23 @@
-// Service worker de Mis mazos: guarda la app para que funcione sin conexión.
-// Cambia VERSION cada vez que publiques una versión nueva de la app.
-const VERSION = 'mis-mazos-v3';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
+// Service worker de la web (santuario y sus secciones): la app se abre aunque no haya conexión (los datos se consultan; cambiar requiere conexión).
+// Cambia VERSION cada vez que publiques una versión nueva.
+const VERSION = 'cartones-v26';
+const SHELL = ['./', './index.html', './comun/santuario.css', './comun/santuario.js', './comun/base.css', './comun/base.js', './manifest.webmanifest'];
+// los sonidos y los iconos se guardan la primera vez que se usan
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
+// Borra también lo guardado por las apps de antes (Mis mazos en la raíz y esta en /coleccion/); los datos de Mis mazos no están aquí y no se tocan
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => /^(cartones|coleccion|mis-mazos)-/.test(k) && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
-  const req = e.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  // La página: primero red (para recibir actualizaciones), si no hay conexión, la copia guardada.
-  if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(r => { const cp = r.clone(); caches.open(VERSION).then(c => c.put('./index.html', cp)); return r; })
-      .catch(() => caches.match('./index.html')));
-    return;
-  }
-  // Fuentes de Google y archivos propios: copia guardada y se refresca en segundo plano.
-  if (url.origin === location.origin || /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) {
-    e.respondWith(caches.open(VERSION).then(c => c.match(req).then(hit => {
-      const net = fetch(req).then(r => { if (r.ok || r.type === 'opaque') c.put(req, r.clone()); return r; }).catch(() => hit);
-      return hit || net;
-    })));
-  }
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== 'GET' || url.pathname.startsWith('/api/')) return;      // los datos siempre del servidor
+  if (url.origin !== location.origin && !/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) return;
+  // Primero la red, para recibir las actualizaciones; sin conexión, la copia guardada
+  e.respondWith(fetch(req).then(r => {
+    if (r.ok) { const cp = r.clone(); caches.open(VERSION).then(c => c.put(req.mode === 'navigate' ? './index.html' : req, cp)); }
+    return r;
+  }).catch(() => caches.match(req.mode === 'navigate' ? './index.html' : req)));
 });

@@ -5,7 +5,7 @@ Thumbs.db
 # Node
 node_modules/
 
-# Capacitor: copia de app/ que se genera antes de "npx cap sync"
+# Capacitor: copia de mis-mazos/ que se genera antes de "npx cap sync"
 android/www/
 
 # Android
@@ -22,3 +22,7 @@ android/android/app/build/
 .env
 deploy/.env
 *.log
+
+# Datos de PocketBase (nunca al repositorio)
+pb_data
+.actualizando.lock

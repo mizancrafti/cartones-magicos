@@ -1,0 +1,26 @@
+# App de PRUEBAS de una persona: una de sus ramas <persona>/<tema>, con su web y su propio PocketBase.
+# No toca la app oficial (deploy/docker-compose.yml, rama main).
+#
+#   cp .env.ejemplo .env      # y ajusta PERSONA y los puertos
+#   docker compose up -d --build
+#
+# Cada persona en su carpeta (cartones-miguel, cartones-marcos…): Docker separa los contenedores por carpeta.
+services:
+  pb:
+    build: ../pocketbase
+    restart: unless-stopped
+    ports:
+      - "${PB_ESCUCHA:-127.0.0.1}:${PUERTO_PB:-8091}:8090"   # panel de PocketBase: solo el portátil o, con PB_ESCUCHA=0.0.0.0, la red de casa (nunca por el túnel)
+    volumes:
+      - ./pb_data:/pb/pb_data                    # datos (en Miguel e Izan, los mismos que la oficial); no se suben a GitHub
+      - ../pocketbase/pb_migrations:/pb/pb_migrations:ro
+      - ../pocketbase/pb_hooks:/pb/pb_hooks:ro      # tareas del servidor (importaciones)
+  web:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on: [pb]
+    ports:
+      - "127.0.0.1:${PUERTO_WEB:-8089}:80"      # a esto apunta el túnel: <persona>.soroban.sarl
+    volumes:
+      - ../../app:/usr/share/nginx/html:ro
+      - ./nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
