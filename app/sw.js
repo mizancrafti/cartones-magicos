@@ -1,7 +1,7 @@
 // Service worker de la web (santuario y sus secciones): se abre al momento y sin conexión (los datos se consultan; cambiar requiere conexión).
 // Cambia VERSION cada vez que publiques una versión nueva: así se bajan de nuevo la página, los estilos, el código y los iconos.
 // Al abrir la app con una versión nueva, base.js recarga la página sola en unos segundos.
-const VERSION = 'cartones-v26';
+const VERSION = 'cartones-v27';
 // Los sonidos (4 MB) van aparte y no se borran al cambiar de versión. Si cambias un sonido, sube este número.
 const SONIDOS = 'cm-sonidos-v2';
 // Todo lo que carga index.html, con la misma dirección exacta

@@ -12,3 +12,11 @@ El **santuario** (`app/comun/santuario.*`, pasado del prototipo de `prototipos/`
 - Datos: tablas `copies` y `locations` de PocketBase (`deploy/pocketbase/pb_migrations/`), con los nombres de `docs/NORMAS.md`.
 - Scryfall: `sf()` respeta los límites de `CLAUDE.md`; los datos de cada impresión se guardan 24 h en el móvil.
 - Estilo: el del prototipo «Santuario» (sección blanca).
+
+## Meter muchas cartas y ordenarlas (23/12)
+
+- **Pegar una lista o importar ManaBox ya no pregunta lo de una carta suelta.** Cada carta de la lista entra en el idioma en que se escribe su nombre (`lang: 'auto'` en `importar.js`), sin calidad y en **Por ordenar** (sin sitio). ManaBox respeta el idioma y la calidad de su archivo. En «Más opciones»: todas en un idioma, colección privada y el sitio.
+- **Ordenar colección** (en Mis sitios, y «Ordenar ahora» al acabar una importación): al carpesano elegido, las que valen al menos el límite (1 € de entrada; la foil, por el precio de la foil) y, si se marca, las baratas muy jugadas (entre las 1.500 primeras de EDHREC, `edhrec_rank` de Scryfall); el resto, al bulk elegido. No toca la colección privada, las de un mazo ni las que no tienen precio. Antes de mover nada dice cuántas van a cada sitio. Prueba: `deploy/pocketbase/pruebas/prueba_pantalla_ordenar.mjs`.
+- **Colección privada:** una sola, con las copias en estado `private`, estén donde estén.
+- **Elegir varias cartas:** mantener pulsada una carta; luego tocar otras. Barra con Mover a…, Privada, Para cambio y Quitar.
+

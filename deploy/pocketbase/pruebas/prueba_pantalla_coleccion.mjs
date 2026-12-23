@@ -7,7 +7,7 @@ const copies = [], cartas = {};
 for (let i = 0; i < 60; i++) {
   const id = `00000000-0000-0000-0000-${String(i).padStart(12, '0')}`, col = i < 30 ? ['W'] : ['U'];
   copies.push({id: 'c' + i, scryfall_id: id, oracle_id: id, lang: 'es', finish: i % 7 ? 'nonfoil' : 'foil', status: 'undecided', location_id: '', deck_id: '', name_en: 'Card ' + i, name_es: 'Carta ' + i});
-  cartas[id] = {v: 3, t: Date.now(), n: 'Card ' + i, pn: 'Carta ' + i, o: id, s: 'tst', sn: 'Prueba', cn: String(i), l: 'es', tl: 'Criatura', te: i % 30 < 15 ? 'Creature' : 'Instant', col, ci: col, cmc: 1, pm: [], tx: '', img: '', mini: '', fin: ['nonfoil'], eur: 1};
+  cartas[id] = {v: 4, t: Date.now(), n: 'Card ' + i, pn: 'Carta ' + i, o: id, s: 'tst', sn: 'Prueba', cn: String(i), l: 'es', tl: 'Criatura', te: i % 30 < 15 ? 'Creature' : 'Instant', col, ci: col, cmc: 1, pm: [], tx: '', img: '', mini: '', fin: ['nonfoil'], eur: 1};
 }
 const fotos = process.argv[2], app = await abrir({datos: {copies}, guardado: {cm_cartas: JSON.stringify(cartas)}});
 await app.seccion('col');

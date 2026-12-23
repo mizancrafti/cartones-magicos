@@ -66,6 +66,7 @@
     <div id="col-sitios">
       <div class="sitios" id="lista-sitios"></div>
       <button class="secundario con-ico ancho" id="b-nuevo-sitio" type="button"><img src="iconos/anadir.webp" alt="">Nueva carpeta, caja o bulk</button>
+      <button class="secundario con-ico ancho" id="b-ordenar" type="button"><img src="iconos/ordenar.webp" alt="">Ordenar colección</button>
     </div>
     <div id="col-dentro" hidden>
       <div class="dentro-cab"><button class="atras" id="b-sitios" type="button"><img src="iconos/volver.webp" alt="">Mis sitios</button><b id="dentro-tit"></b><button class="editar-sitio" id="b-editar-sitio" type="button" aria-label="Cambiar nombre o borrar"><img src="iconos/editar.webp" alt=""></button></div>
@@ -91,6 +92,15 @@
     </div>
   </section>
   <!-- Fuera de la pantalla, que es lo que se desplaza: así se queda quieto -->
+  <div class="barra-sel" id="barra-sel" hidden>
+    <div class="sel-cab"><b id="sel-num"></b><button id="sel-salir" type="button" aria-label="Dejar de elegir">✕</button></div>
+    <div class="sel-botones">
+      <button id="sel-mover" type="button">Mover a…</button>
+      <button id="sel-personal" type="button">Privada</button>
+      <button id="sel-cambio" type="button">Para cambio</button>
+      <button id="sel-quitar" type="button" class="peligro">Quitar</button>
+    </div>
+  </div>
   <button class="fab" id="b-anadir"><img src="iconos/anadir.webp" alt="">Añadir cartas</button>
   <div id="pantallas-secciones"></div>
   <canvas class="capa" id="delante"></canvas>
@@ -143,30 +153,54 @@
       <div id="m-paso2" hidden>
         <p class="etq" id="m-resumen"></p>
         <p class="sub" id="m-aviso"></p>
-        <p class="etq">Estado</p>
-        <div class="chips" id="m-est"></div>
-        <p class="etq">Dónde las guardas</p>
-        <div class="chips" id="m-modo"></div>
-        <div id="m-uno"><select id="m-ubi" aria-label="Ubicación"></select></div>
-        <div id="m-reparto" hidden>
-          <p class="sub" id="m-caras"></p><select id="m-ubi-caras" aria-label="Ubicación de las de 1 € o más"></select>
-          <p class="sub" id="m-baratas"></p><select id="m-ubi-baratas" aria-label="Ubicación de las de menos de 1 €"></select>
-        </div>
+        <p class="sub">Entran a <b>Por ordenar</b>; luego las colocas con <b>Ordenar colección</b>.</p>
+        <details class="mas" id="m-mas">
+          <summary>Más opciones</summary>
+          <label class="casilla"><input type="checkbox" id="m-personal"> Son de mi colección privada (no se cambian)</label>
+          <p class="etq">Dónde van</p>
+          <select id="m-ubi" aria-label="Dónde van"></select>
+        </details>
         <button class="principal" id="m-importar">Importar</button>
       </div>
     </div>
     <div id="a-lista" hidden>
       <p class="sub">Pega la lista tal cual la exporta Moxfield o ManaBox, o escríbela tú: una carta por línea, por ejemplo <b>1 Sol Ring (CMM) 410 *F*</b> o <b>4 Bosque</b>.</p>
       <textarea id="l-texto" rows="7" placeholder="1 Sol Ring (CMM) 410&#10;1 Arcane Signet (M3C) 283 *F*&#10;1 Anillo solar" aria-label="Lista de cartas"></textarea>
-      <p class="etq">Idioma de estas cartas</p>
-      <div class="chips" id="l-lang"></div>
-      <p class="etq">Estado</p>
-      <div class="chips" id="l-est"></div>
-      <p class="etq">Dónde las guardas</p>
-      <select id="l-ubi" aria-label="Ubicación"></select>
+      <p class="sub">Cada carta entra en el idioma en que escribes su nombre (Anillo solar, en español; Sol Ring, en inglés), sin calidad, y a <b>Por ordenar</b>. Luego las colocas con <b>Ordenar colección</b>.</p>
+      <details class="mas" id="l-mas">
+        <summary>Más opciones</summary>
+        <p class="etq">Idioma</p>
+        <div class="chips" id="l-lang"></div>
+        <label class="casilla"><input type="checkbox" id="l-personal"> Son de mi colección privada (no se cambian)</label>
+        <p class="etq">Dónde van</p>
+        <select id="l-ubi" aria-label="Dónde van"></select>
+      </details>
       <button class="principal" id="l-guardar" disabled>Añadir</button>
       <p class="sub">Las busca el servidor: puedes cerrar la app y ver el resultado al volver. Las que no encuentre te las enseña para corregirlas.</p>
     </div>
+  </div>
+
+  <!-- ORDENAR COLECCIÓN: cada carta a su sitio por precio y por lo jugada que está -->
+  <div class="hoja" id="h-ordenar" hidden>
+    <div class="asa"></div>
+    <h2>Ordenar colección</h2>
+    <p class="etq">Qué cartas</p>
+    <div class="chips" id="o-ambito"></div>
+    <p class="etq">Al carpesano</p>
+    <select id="o-carpeta" aria-label="Carpesano"></select>
+    <label class="fila-limite">Las que valgan <input type="number" id="o-limite" min="0" step="0.5" value="1" inputmode="decimal" aria-label="Precio mínimo en euros"> € o más</label>
+    <label class="casilla"><input type="checkbox" id="o-jugadas" checked> Y las baratas muy jugadas en Commander (entre las 1.500 más usadas de EDHREC), como Counterspell o Llanowar Elves</label>
+    <p class="etq">El resto, a</p>
+    <select id="o-bulk" aria-label="Bulk"></select>
+    <div class="o-resumen" id="o-resumen"></div>
+    <button class="principal" id="o-hacer" type="button">Ordenar</button>
+  </div>
+
+  <!-- MOVER LAS CARTAS ELEGIDAS -->
+  <div class="hoja" id="h-mover" hidden>
+    <div class="asa"></div>
+    <h2 id="mover-tit">Mover a…</h2>
+    <div class="sitios" id="mover-lista"></div>
   </div>
 
   <!-- CREAR O CAMBIAR UNA CARPETA, CAJA O BULK -->

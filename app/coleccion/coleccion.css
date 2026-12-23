@@ -128,3 +128,29 @@
 .editar-sitio{width:40px;padding:0;justify-content:center}.editar-sitio img{width:20px;height:20px}
 .editar-sitio[hidden]{display:none}
 #h-sitio input{width:100%;box-sizing:border-box}
+
+/* Más opciones plegadas al meter muchas cartas */
+details.mas{border:1px solid rgba(var(--rgb),.22);border-radius:12px;padding:10px 12px;background:rgba(14,12,10,.6)}
+details.mas summary{cursor:pointer;font-size:14px;color:var(--suave);list-style:none}
+details.mas summary::before{content:'▸ ';color:rgba(var(--rgb),.8)}
+details.mas[open] summary::before{content:'▾ '}
+details.mas[open]{display:flex;flex-direction:column;gap:8px}
+.casilla{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.35}
+.casilla input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--oro)}
+/* Ordenar colección */
+.fila-limite{display:flex;align-items:center;gap:8px;font-size:15px}
+.fila-limite input{width:80px;text-align:center}
+.o-resumen{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:12px;background:rgba(var(--rgb),.08);border:1px solid rgba(var(--rgb),.25)}
+.o-resumen p{margin:0}.o-resumen b{color:var(--oro);font-size:17px}
+/* Elegir varias cartas */
+.carta.elegida{outline:3px solid var(--oro);outline-offset:-3px;filter:brightness(.8)}
+.carta.elegida::before{content:'✓';position:absolute;top:6px;left:6px;z-index:3;width:24px;height:24px;border-radius:50%;background:var(--oro);color:#1a140e;font-weight:700;display:grid;place-items:center;font-size:15px}
+body.eligiendo #b-anadir{display:none}
+.barra-sel{position:fixed;left:12px;right:12px;bottom:16px;z-index:40;max-width:456px;margin:0 auto;display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:16px;border:1px solid rgba(var(--rgb),.45);background:rgba(18,14,11,.97);box-shadow:0 8px 30px rgba(0,0,0,.6)}
+.barra-sel[hidden]{display:none}
+.sel-cab{display:flex;align-items:center;justify-content:space-between}
+.sel-cab button{width:36px;height:36px;border-radius:50%;border:1px solid #3a2f24;background:none;color:inherit;font-size:16px}
+.sel-botones{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.sel-botones button{height:42px;border-radius:10px;border:1px solid #3a2f24;background:rgba(23,19,15,.9);color:inherit;font:inherit;font-size:13px;padding:0 4px}
+.sel-botones .peligro{color:#ffb4a3;border-color:rgba(255,120,90,.45)}
+body.eligiendo .aviso-toast{bottom:calc(env(safe-area-inset-bottom) + 150px)}   /* que el aviso no tape la barra de elegir */
