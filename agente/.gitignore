@@ -1,5 +1,6 @@
 # Lo que OpenClaw escriba en el workspace no se sube nunca
 memory/
+DREAMS.md
 MEMORY.md
 .openclaw/
 *.sqlite
