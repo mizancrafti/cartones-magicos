@@ -25,18 +25,20 @@ async function sf(ruta, opciones = {}) {
 // Datos de cada impresión, guardados 24 h en el móvil (Scryfall pide guardar al menos 24 h)
 const DIA = 864e5;
 let cacheCartas = {};
-const CACHE_V = 4;   // súbelo si cambia lo que se guarda de cada carta
+const CACHE_V = 5;   // súbelo si cambia lo que se guarda de cada carta
 try { cacheCartas = JSON.parse(localStorage.getItem('cm_cartas') || '{}'); } catch (e) {}
 for (const k in cacheCartas) if (cacheCartas[k].v !== CACHE_V) delete cacheCartas[k];
+// Lo impreso solo se guarda si está en español: en los demás idiomas (japonés, alemán…) la carta se lee en inglés,
+// como en Cardmarket, aunque la imagen sí es la de esa edición.
 function resumirCarta(c) {
-  const cara = (c.card_faces || [])[0] || {};
+  const cara = (c.card_faces || [])[0] || {}, es = c.lang === 'es';
   const img = c.image_uris || cara.image_uris || {};
-  return {v: CACHE_V, t: Date.now(), n: c.name, pn: c.printed_name || cara.printed_name || '', o: c.oracle_id || cara.oracle_id,
+  return {v: CACHE_V, t: Date.now(), n: c.name, pn: es && (c.printed_name || cara.printed_name) || '', o: c.oracle_id || cara.oracle_id,
     s: c.set, sn: c.set_name, cn: c.collector_number, l: c.lang,
-    tl: c.printed_type_line || cara.printed_type_line || c.type_line || cara.type_line || '',
+    tl: es && (c.printed_type_line || cara.printed_type_line) || c.type_line || cara.type_line || '',
     te: cara.type_line || c.type_line || '',                       // tipo en inglés, para ordenar
     col: c.colors || cara.colors || [], ci: c.color_identity || [], cmc: c.cmc || 0, pm: c.produced_mana || [],
-    tx: c.printed_text || cara.printed_text || c.oracle_text || cara.oracle_text || '',
+    tx: es && (c.printed_text || cara.printed_text) || c.oracle_text || cara.oracle_text || '',
     img: img.normal || '', mini: img.small || img.normal || '', fin: c.finishes || ['nonfoil'],
     eur: c.prices && c.prices.eur != null ? +c.prices.eur : (c.prices && c.prices.eur_foil != null ? +c.prices.eur_foil : null),
     ef: c.prices && c.prices.eur_foil != null ? +c.prices.eur_foil : null,   // precio de la foil
@@ -417,15 +419,16 @@ const borrando = new Map();
 function abrirFicha(oracle) {
   fichaOracle = oracle;
   const cs = copias.filter(c => c.oracle_id === oracle && !borrando.has(c.id)); if (!cs.length) return cerrarHojas();
-  const d = cacheCartas[cs[0].scryfall_id] || {};
-  $('f-img').src = d.img || ''; $('f-img').alt = nombreDe(d, cs[0]);
+  const ver = cs.find(c => c.id === abierta) || cs[0], d = cacheCartas[ver.scryfall_id] || {};   // la copia que tienes abierta
+  $('f-img').src = d.img || ''; $('f-img').alt = nombreDe(d, ver);
   const fo = cs.some(x => x.finish !== 'nonfoil'); $('f-marco').className = 'marco-img' + (fo ? ' foil' + (sensor ? '' : ' sola') : ''); if (fo) pedirSensor();
-  $('f-nombre').textContent = nombreDe(d, cs[0]); $('f-tipo').textContent = d.tl || ''; $('f-texto').textContent = d.tx || '';
+  $('f-nombre').textContent = nombreDe(d, ver); $('f-tipo').textContent = d.tl || ''; $('f-texto').textContent = d.tx || '';
   const ubi = id => { const u = ubicaciones.find(x => x.id === id); return u ? u.name : 'Sin sitio'; };
   $('f-copias').innerHTML = cs.map(c => {
     const dc = cacheCartas[c.scryfall_id] || {};
     const editar = abierta === c.id ? `<div class="editar">
         <div class="chips">${Object.entries(ESTADO).map(([k, t]) => `<button type="button" class="chip${k === c.status ? ' sel' : ''}" data-est="${k}" data-id="${esc(c.id)}">${esc(t)}</button>`).join('')}</div>
+        <label class="fila-idioma">Idioma <select data-lang="${esc(c.id)}">${Object.entries(IDIOMA).map(([k, t]) => `<option value="${k}"${k === c.lang ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
         <select data-ubi="${esc(c.id)}" aria-label="Dónde la guardas"><option value="">Sin sitio</option>${ubicaciones.map(u => `<option value="${esc(u.id)}"${u.id === c.location_id ? ' selected' : ''}>${esc(TIPO_UBI[u.kind])} · ${esc(u.name)}</option>`).join('')}</select>
         <button class="borrar" data-id="${esc(c.id)}"><img class="mini-ico" src="iconos/quitar.webp" alt="">Quitar de mi colección</button></div>` : '';
     return `<li data-copia="${esc(c.id)}"><span class="idioma">${esc((c.lang || '').toUpperCase())}</span><span class="datos"><span>${esc(dc.sn || '')} ${dc.cn ? '#' + esc(dc.cn) : ''} · ${c.finish !== 'nonfoil' ? '<img class="mini-ico" src="iconos/foil.webp" alt="">' : ''}${esc(ACABADO[c.finish] || '')}</span><small>${c.status === 'private' ? '<img class="mini-ico" src="iconos/privada.webp" alt="">' : ''}${esc(ESTADO[c.status] || '')} · ${esc(ubi(c.location_id))}${c.deck_id ? ' · <span class="en-mazo"><img class="mini-ico" src="iconos/mazos.webp" alt="">en un mazo</span>' : ''}</small></span>${editar}</li>`;
@@ -453,7 +456,26 @@ $('f-copias').addEventListener('click', e => {
   const li = e.target.closest('li[data-copia]'); if (!li) return;
   abierta = abierta === li.dataset.copia ? null : li.dataset.copia; abrirFicha(fichaOracle);
 });
-$('f-copias').addEventListener('change', e => { const s = e.target.closest('[data-ubi]'); if (s) cambiarCopia(s.dataset.ubi, {location_id: s.value}); });
+$('f-copias').addEventListener('change', e => {
+  const s = e.target.closest('[data-ubi]'); if (s) return cambiarCopia(s.dataset.ubi, {location_id: s.value});
+  const l = e.target.closest('[data-lang]'); if (l) { l.disabled = true; cambiarIdioma(l.dataset.lang, l.value); }
+});
+// Cambia el idioma de una copia y, si esa edición existe en ese idioma, también su impresión (de ella sale la imagen).
+// Si no existe, la inglesa; y si tampoco (hay ediciones solo en japonés), se queda la que tenía.
+async function cambiarIdioma(id, lang) {
+  const c = copias.find(x => x.id === id); if (!c) return;
+  try {
+    await datosDe([c.scryfall_id]);
+    const d = cacheCartas[c.scryfall_id], datos = {lang, name_es: ''};
+    if (d && d.l !== lang) {
+      const ruta = `/cards/${encodeURIComponent(d.s)}/${encodeURIComponent(d.cn)}/`;
+      let j = await sf(ruta + lang); if (!j && lang !== 'en' && d.l !== 'en') j = await sf(ruta + 'en');
+      if (j && j.id) { cacheCartas[j.id] = resumirCarta(j); guardarCache(); datos.scryfall_id = j.id; }
+    }
+    if (lang === 'es') datos.name_es = (cacheCartas[datos.scryfall_id || c.scryfall_id] || {}).pn || c.name_es || '';
+    await cambiarCopia(id, datos);
+  } catch (err) { aviso('No se ha podido cambiar el idioma: ' + err.message); if (!$('h-ficha').hidden) abrirFicha(fichaOracle); }
+}
 
 // ── Añadir carta a mano ──
 const nueva = {};

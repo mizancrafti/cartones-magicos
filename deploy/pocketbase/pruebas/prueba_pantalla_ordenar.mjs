@@ -11,7 +11,7 @@ const locations = [
 const cartas = {}, copies = [];
 const carta = (i, {eur = null, ef = null, er = null, col = ['G'], te = 'Creature'} = {}) => {
   const id = `00000000-0000-0000-0000-${String(i).padStart(12, '0')}`;
-  cartas[id] = {v: 4, t: Date.now(), n: 'Card ' + i, pn: 'Carta ' + i, o: 'o' + i, s: 'tst', sn: 'Prueba', cn: String(i), l: 'en', tl: 'Criatura', te, col, ci: col, cmc: 2, pm: [], tx: '', img: '', mini: '', fin: ['nonfoil', 'foil'], eur, ef, er};
+  cartas[id] = {v: 5, t: Date.now(), n: 'Card ' + i, pn: 'Carta ' + i, o: 'o' + i, s: 'tst', sn: 'Prueba', cn: String(i), l: 'en', tl: 'Criatura', te, col, ci: col, cmc: 2, pm: [], tx: '', img: '', mini: '', fin: ['nonfoil', 'foil'], eur, ef, er};
   return id;
 };
 const copia = (id, i, extra = {}) => copies.push({id: 'c' + i, owner: 'u1', scryfall_id: id, oracle_id: 'o' + i, lang: 'en', finish: 'nonfoil', condition: '', status: 'undecided', location_id: '', deck_id: '', name_en: 'Card ' + i, name_es: '', ...extra});

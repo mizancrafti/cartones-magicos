@@ -53,6 +53,7 @@
 .texto-carta{margin:8px 0 0;font-size:13px;line-height:1.45;color:#cfc6b6;white-space:pre-line}
 .copias li{flex-wrap:wrap}
 .editar{flex-basis:100%;display:flex;flex-direction:column;gap:8px;padding-top:8px;border-top:1px solid #2a221a}
+.fila-idioma{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--suave)}.fila-idioma select{flex:1;min-width:0;color:var(--tinta)}
 .en-mazo{color:#9cc4f0}
 @media (max-width:370px){.tipo span{font-size:9px}}
 
