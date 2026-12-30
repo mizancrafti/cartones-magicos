@@ -6,15 +6,30 @@ App web instalable (PWA) para el grupo de juego: gestionar la colección de cart
 
 ## Estado actual
 
-**Fase 0 (prueba).** El repositorio contiene, tal cual, la app de mazos de Marcos (*Mis mazos*). Sirve para comprobar que el servidor, el túnel de Cloudflare, Cloudflare Access y la instalación en iPhone y Android funcionan antes de empezar a programar Cartones Mágicos sobre esta base.
+**Fase 1 (colección), en marcha.** El repositorio tiene dos apps:
+
+- **La web** (`app/`): lo que se abre en el dominio. Es la estructura sobre la que se montan las demás secciones. Tiene la portada (*Mi santuario*), las cuentas con aprobación del administrador, el menú del usuario, los paneles y el sonido. Los datos están en PocketBase; la app oficial y las de Miguel e Izan usan la misma base.
+- **Mis mazos** (`mis-mazos/`): la app de mazos de Marcos, que guarda los datos en el dispositivo. Se conserva en el repositorio, pero ya no se publica.
+
+Lo que se está haciendo en otras ramas, encima de esa estructura:
+
+| Parte | Rama |
+|---|---|
+| Mi colección: cartas, ubicaciones, filtros, importar y exportar | `miguel/coleccion` |
+| Asistente con dudas de cartas, reglas y de la app | `izan/agente` |
 
 ## Estructura
 
 | Carpeta | Qué hay |
 |---|---|
-| `app/` | La PWA: `index.html` (toda la app, HTML + CSS + JS sin frameworks), `manifest.webmanifest`, `sw.js` (service worker) e iconos. Es lo que se publica |
-| `android/` | Proyecto Capacitor de Marcos que empaqueta `app/` como APK. No hace falta para la PWA |
+| `app/` | Lo único que se publica, en HTML, CSS y JavaScript sin frameworks. En la raíz, la portada (`index.html`), `manifest.webmanifest`, `sw.js` (service worker), `iconos/` y `sonidos/` de la web, e `icons/`, los iconos para instalarla |
+| `app/comun/` | Lo que usan todas las secciones: `santuario.*` (portada, luces, sonido y navegación) y `base.*` (sesión, cuentas, menú, paneles y avisos) |
+| `app/coleccion/` | *Mi colección* |
+| `mis-mazos/` | La app antigua de mazos de Marcos. No se publica |
+| `android/` | Proyecto Capacitor de Marcos que empaqueta `mis-mazos/` como APK |
 | `deploy/` | Lo necesario para servir `app/` en el servidor con Docker y publicarlo con el túnel |
+| `deploy/pocketbase/` | El servidor de datos: tablas (`pb_migrations/`), tareas (`pb_hooks/`) y pruebas automáticas |
+| `deploy/pruebas/` | La app de cada persona en su subdominio, que publica sola una de sus ramas |
 | `docs/` | Contexto del proyecto y la explicación técnica de *Mis mazos* escrita por Marcos |
 
 ## Fases
@@ -30,14 +45,35 @@ Cada fase se cierra y se usa antes de empezar la siguiente.
 
 ## Probar en local
 
+*Mis mazos* (no necesita servidor de datos):
+
 ```bash
-cd app && python3 -m http.server 8765
+cd mis-mazos && python3 -m http.server 8765
 # abrir http://localhost:8765
+```
+
+La web, con su PocketBase (hace falta Docker):
+
+```bash
+cd deploy/pruebas
+cp .env.ejemplo .env
+docker compose up -d --build
+# abrir http://localhost:8089
+```
+
+Las cuentas nuevas no pueden entrar hasta que el administrador las aprueba en el panel de PocketBase; está explicado en [`deploy/pruebas/README.md`](deploy/pruebas/README.md).
+
+Pruebas de la web: qué se abre en cada dirección y, en un navegador y con datos falsos, la pantalla (Node 22 o más y Chromium):
+
+```bash
+node deploy/pocketbase/pruebas/prueba_rutas.mjs
+node deploy/pocketbase/pruebas/prueba_pantalla_estructura.mjs
 ```
 
 ## Publicar
 
-Ver [`deploy/README.md`](deploy/README.md).
+- **App oficial** (`main`): [`deploy/README.md`](deploy/README.md).
+- **App de cada persona**, para probar una rama en el móvil: [`deploy/pruebas/README.md`](deploy/pruebas/README.md).
 
 ## Equipo
 
@@ -53,4 +89,4 @@ Los datos e imágenes de las cartas pertenecen a sus dueños (Wizards of the Coa
 
 ## Cómo se trabaja en el repositorio
 
-Ver [`CLAUDE.md`](CLAUDE.md): ramas por persona, Pull Requests, partes de cada uno y qué no se sube nunca (el repositorio es público).
+Ver [`CLAUDE.md`](CLAUDE.md): ramas `<persona>/<tema>`, Pull Requests, partes de cada uno y qué no se sube nunca (el repositorio es público).

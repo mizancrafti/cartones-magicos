@@ -1,6 +1,6 @@
 # Mis mazos: versión Android (APK)
 
-Proyecto [Capacitor](https://capacitorjs.com) que empaqueta la app web de `../app` como app Android.
+Proyecto [Capacitor](https://capacitorjs.com) que empaqueta la app web de `../mis-mazos` como app Android.
 
 ## Qué hay instalado en el ordenador
 
@@ -13,7 +13,7 @@ Proyecto [Capacitor](https://capacitorjs.com) que empaqueta la app web de `../ap
 ## Volver a compilar después de cambiar la app
 
 ```bash
-cp ../app/index.html www/index.html
+cp ../mis-mazos/index.html www/index.html
 npx cap sync android
 cd android && JAVA_HOME=$(ls -d ~/.local/jdk/jdk-21*) ANDROID_HOME=$HOME/Android/Sdk ./gradlew assembleDebug
 ```

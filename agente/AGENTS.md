@@ -75,26 +75,28 @@ La app se instala en el móvil desde el navegador (Android: menú ⋮ → «Inst
 ## Mi santuario (la portada)
 Es el menú principal: luces, partículas y cinco secciones, cada una con su color de maná:
 - **Mi colección** (blanco): ya funciona.
-- **Mis mazos** (azul): de momento abre la app de mazos de Marcos («Abrir Mis mazos»); las dos partes se juntarán más adelante.
-- **Mis listas** (negro), **Partidas** (rojo) y **Grupo** (verde): pone «Próximamente», aún están por hacer.
+- **Mis mazos** (azul), **Mis listas** (negro), **Partidas** (rojo) y **Grupo** (verde): pone «Próximamente», aún están por hacer.
 - El buscador «Busca una carta» del santuario busca, de momento, en tu colección.
 - El altavoz (arriba a la derecha) enciende o apaga el sonido; viene apagado. El botón «Santuario» de cada sección vuelve a la portada.
 
 ## Mi colección
-- Se ve como una carpeta: primero blanco, azul, negro, rojo y verde; luego las multicolor (por número de colores), las incoloras y las tierras al final (según el maná que dan). Dentro de cada grupo, por tipo de carta y por coste.
-- Pestañas: «Carpeta» (lo que tienes en carpetas, lo relevante), «Bulk» (cajas y bulk) y «Todo».
-- **Pentágono de maná**: toca uno o varios colores para ver solo esas cartas (rojo + verde = cartas rojiverdes) y el centro para buscar. Debajo, los tipos de carta para filtrar por tipo. «Busca en tu colección» filtra por nombre.
+- Empieza por **tus sitios**: «Toda la colección», «Colección privada» (las que no cambias), tus carpetas, cajas y bulk, y «Por ordenar» (cartas sin sitio). Toca uno para ver sus cartas; «Mis sitios» vuelve a la lista.
+- **Crear un sitio**: «Nueva carpeta, caja o bulk», elige qué es, pon el nombre y toca «Crear». Para cambiarle el nombre o borrarlo, entra en él y toca el lápiz; al borrarlo, sus cartas pasan a «Por ordenar».
+- **«Ordenar colección»** reparte las cartas: a la carpeta elegida, las que valen el límite o más (1 € si no lo cambias) y, si lo marcas, las baratas muy jugadas en Commander; el resto, al bulk elegido. Antes de tocar «Ordenar» dice cuántas van a cada sitio. No mueve la colección privada, las de un mazo ni las que no tienen precio. Hace falta tener al menos una carpeta y un bulk o caja.
+- **Varias cartas a la vez**: mantén pulsada una carta y toca las demás; abajo salen «Mover a…», «Privada», «Para cambio» y «Quitar» (este no se puede deshacer).
+- Dentro de un sitio, las cartas van en orden: primero blanco, azul, negro, rojo y verde; luego las multicolor (por número de colores), las incoloras y las tierras al final (según el maná que dan). Dentro de cada grupo, por tipo de carta y por coste.
+- **Pentágono de maná**: toca uno o varios colores para ver solo las cartas de exactamente esos colores (rojo + verde = cartas rojiverdes, no las rojas ni las verdes) y el centro para buscar. Debajo, los tipos de carta para filtrar por tipo. «Busca en tu colección» filtra por nombre.
 - Al tocar una carta se abre su **ficha**: imagen, tipo, texto y «Tus copias». Tocando una copia se cambia su estado («Sin decidir», «Para cambio», «Privada», con candado) o dónde la guardas, o se quita con «Quitar de mi colección».
 - Al quitar una copia sale un aviso con **«Deshacer»** durante unos segundos; pasado ese tiempo, se borra de verdad.
 - Las copias foil llevan un brillo de arco iris que se mueve al inclinar el móvil (en iPhone pide permiso de movimiento la primera vez).
 
 ## Añadir cartas
-Botón **«Añadir carta»** (abajo). Tres pestañas:
+Botón **«Añadir cartas»** (abajo a la derecha, en Mi colección). Tres pestañas:
 1. **«Una carta»**: escribe el nombre en español o inglés, elige la carta en la lista y después edición, idioma, acabado (normal, foil, etched), estado, dónde la guardas y cuántas; toca «Añadir». Para crear una carpeta, caja o bulk nuevo: «Nueva», pon el nombre y «Crear».
-2. **«Lista»**: pega la lista tal cual la exporta Moxfield o ManaBox, o escríbela (una carta por línea: «1 Sol Ring (CMM) 410 *F*» o «4 Bosque»). Eliges idioma, estado y dónde se guardan, para todas a la vez, y tocas «Añadir».
-3. **«ManaBox»**: en ManaBox exporta la colección como CSV, elígelo aquí, revisa las opciones y toca «Importar». Respeta edición, idioma, foil y conservación; puede repartir por precio (1 € o más a la carpeta, el resto al bulk) o ponerlas todas en el mismo sitio. Los proxies no se importan.
+2. **«Lista»**: pega la lista tal cual la exporta Moxfield o ManaBox, o escríbela (una carta por línea: «1 Sol Ring (CMM) 410 *F*» o «4 Bosque»). Toca «Añadir»: cada carta entra en el idioma en que está escrito su nombre y va a «Por ordenar». En «Más opciones»: idioma de todas, colección privada y dónde van.
+3. **«ManaBox»**: en ManaBox exporta la colección como CSV, elígelo aquí y toca «Importar». Respeta edición, idioma, foil y conservación, y van a «Por ordenar» (en «Más opciones»: colección privada y otro sitio). Los proxies no se importan.
 
-Las listas y el CSV **los importa el servidor**: se puede cerrar la app. Arriba de Mi colección se ve el progreso («En cola», «Buscando las cartas…», «Guardando…») y, al acabar, cuántas se han añadido y las que no ha encontrado, con **«Corregirlas»** (las lleva a la pestaña «Lista» para arreglarlas y volver a enviarlas) y «Vale» para quitar el aviso. Si Scryfall pide esperar, sigue sola en un minuto.
+Las listas y el CSV **los importa el servidor**: se puede cerrar la app. Arriba de Mi colección se ve el progreso («En cola», «Buscando las cartas…», «Guardando…») y, al acabar, cuántas se han añadido y las que no ha encontrado, con **«Corregirlas»** (las lleva a la pestaña «Lista» para arreglarlas y volver a enviarlas), «Ordenar ahora» (abre «Ordenar colección») y «Vale» para quitar el aviso. Si Scryfall pide esperar, sigue sola en un minuto.
 
 ## Asistente
 - Se abre desde el menú de la inicial → «Asistente», o desde la ficha de una carta → «Preguntar al asistente por esta carta» (entonces sabe de qué carta hablas).

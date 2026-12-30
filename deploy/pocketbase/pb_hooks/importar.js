@@ -104,15 +104,17 @@ function importarLista(ctx, texto, op, avanza) {
   const copias = []
   for (const x of ls.filter(x => x.carta)) {
     let c = x.carta
-    if (c.lang !== op.lang) {
-      const k = c.set + "/" + c.collector_number
-      if (!(k in enIdioma)) enIdioma[k] = sf(ctx, "/cards/" + encodeURIComponent(c.set) + "/" + encodeURIComponent(c.collector_number) + "/" + op.lang)
+    // «auto» (meter muchas cartas sin preguntar): cada carta en el idioma en que se escribió su nombre
+    const lang = op.lang === "auto" ? (x.nombreEs ? "es" : "en") : op.lang
+    if (c.lang !== lang) {
+      const k = c.set + "/" + c.collector_number + "/" + lang
+      if (!(k in enIdioma)) enIdioma[k] = sf(ctx, "/cards/" + encodeURIComponent(c.set) + "/" + encodeURIComponent(c.collector_number) + "/" + lang)
       if (enIdioma[k] && enIdioma[k].id) c = enIdioma[k]
     }
     const acabados = c.finishes || ["nonfoil"]
-    const datos = { scryfall_id: c.id, oracle_id: oracleDe(c), lang: op.lang, finish: acabados.indexOf(x.fin) >= 0 ? x.fin : acabados[0],
+    const datos = { scryfall_id: c.id, oracle_id: oracleDe(c), lang, finish: acabados.indexOf(x.fin) >= 0 ? x.fin : acabados[0],
       condition: "", status: op.status, location_id: op.location_id, name_en: x.carta.name,
-      name_es: op.lang === "es" ? (nombreImpreso(c) || x.nombreEs || "") : "" }
+      name_es: lang === "es" ? (nombreImpreso(c) || x.nombreEs || "") : "" }
     for (let i = 0; i < x.cant; i++) copias.push(datos)
   }
   return { copias, resultado: {
@@ -180,7 +182,7 @@ function limpiarOpciones(app, rec) {
     ajena = true; return ""
   }
   const op = {
-    lang: IDIOMAS.indexOf(o.lang) >= 0 ? o.lang : "en",
+    lang: o.lang === "auto" || IDIOMAS.indexOf(o.lang) >= 0 ? o.lang : "auto",
     status: ESTADOS.indexOf(o.status) >= 0 ? o.status : "undecided",
     mode: o.mode === "uno" ? "uno" : "reparto",
     location_id: ubi(o.location_id), location_expensive: ubi(o.location_expensive), location_cheap: ubi(o.location_cheap),

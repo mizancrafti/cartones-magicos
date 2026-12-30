@@ -85,13 +85,17 @@ class Botones(HTMLParser):
 
 
 b = Botones()
-b.feed(open(os.path.join(RAIZ, "app", "coleccion", "index.html"), encoding="utf-8").read())
+b.feed(open(os.path.join(RAIZ, "app", "index.html"), encoding="utf-8").read())
 botones = sorted(set(t for t in b.textos if t.lower() != "asistente"))
 comprueba(len(botones) >= 8, f"encuentra los botones de la app ({len(botones)})")
 for t in botones:
     comprueba(t in agents, f"el manual nombra «{t}»")
-for t in ["Mi santuario", "Mi colección", "Añadir carta", "Deshacer", "Corregirlas", "verificada", "Próximamente"]:
+for t in ["Mi santuario", "Mi colección", "Añadir cartas", "Deshacer", "Corregirlas", "verificada", "Próximamente",
+          "Toda la colección", "Por ordenar", "Colección privada", "Nueva carpeta, caja o bulk", "Ordenar colección", "Ordenar ahora", "Más opciones", "Mover a…"]:
     comprueba(t in agents, f"el manual explica «{t}»")
+
+for t in ["Abrir Mis mazos", "Pestañas: «Carpeta»", "repartir por precio"]:
+    comprueba(t not in agents, f"el manual ya no habla de «{t}», que no existe")
 
 print("Configuración de ejemplo de OpenClaw")
 try:

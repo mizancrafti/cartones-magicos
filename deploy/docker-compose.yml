@@ -1,14 +1,27 @@
-# Sirve la PWA de ../app con nginx en el puerto 8088 del servidor.
+# App OFICIAL (rama main): sirve ../app con nginx en el puerto 8088 del servidor y los datos con PocketBase.
 # El túnel de Cloudflare (cloudflared) apunta a http://localhost:8088.
 #
-#   cd deploy && docker compose up -d
+#   cd deploy && cp .env.ejemplo .env      # y ajusta PB_DATOS: la carpeta con la base de datos
+#   docker compose up -d --build
 #
 # Para cambiar el puerto, edita "8088:80".
 services:
+  pb:
+    build: ./pocketbase
+    container_name: cartones-magicos-pb
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PUERTO_PB:-8097}:8090"      # panel de PocketBase: solo desde el propio servidor
+    volumes:
+      # Sin PB_DATOS no arranca: así no se crea por error una base vacía
+      - ${PB_DATOS:?Falta PB_DATOS en deploy/.env (ver .env.ejemplo)}:/pb/pb_data
+      - ./pocketbase/pb_migrations:/pb/pb_migrations:ro
+      - ./pocketbase/pb_hooks:/pb/pb_hooks:ro
   web:
     image: nginx:1.27-alpine
     container_name: cartones-magicos-web
     restart: unless-stopped
+    depends_on: [pb]
     ports:
       - "127.0.0.1:8088:80"
     volumes:

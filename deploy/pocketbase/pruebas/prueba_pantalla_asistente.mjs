@@ -28,6 +28,13 @@ const y = await app.evalua("(r => r.top + r.height / 2)($('h-anadir').querySelec
 await app.arrastra(195, y, y + 300, 250);
 comprueba(await app.evalua("$('h-anadir').hidden && $('velo-hoja').hidden"), 'los demás paneles también se cierran arrastrando');
 
+// Las dos entradas: el menú de la inicial y la ficha de una carta
+await app.evalua("cerrarHojas(); $('m-asistente').click()"); await espera(200);
+comprueba(await app.evalua("!$('h-asistente').hidden && $('as-carta').hidden"), 'el menú de la inicial abre el asistente');
+await app.evalua(`cerrarHojas(); copias = [{id: 'c1', scryfall_id: 's1', oracle_id: 'o1', lang: 'en', finish: 'nonfoil', status: 'undecided', name_en: 'Sol Ring'}]; abrirFicha('o1'); $('f-preguntar').click()`); await espera(200);
+comprueba(await app.evalua("!$('h-asistente').hidden && $('h-ficha').hidden && AS.carta.oracle_id === 'o1' && $('as-carta-nombre').textContent === 'Sol Ring'"), 'desde la ficha, el asistente sabe de qué carta hablas');
+await app.evalua('cerrarHojas()');
+
 // Teclado: con resizes-content Android encoge la página; aquí se encoge la ventana, que es lo mismo
 comprueba(/interactive-widget=resizes-content/.test(await app.evalua("document.querySelector('meta[name=viewport]').content")), 'la página pide encogerse con el teclado');
 const cabe = `(() => { const r = id => $(id).getBoundingClientRect(), h = r('h-asistente'), f = r('as-form'), l = r('as-log');

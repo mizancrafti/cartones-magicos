@@ -2,7 +2,7 @@
 // Dudas de cartas, reglas y novedades de Magic, de las colecciones del grupo y de la app; también con una foto.
 // Cada pregunta es un «run» en el servidor (assistant_runs): la app ve en vivo lo que va haciendo el agente
 // con el realtime de PocketBase (y, si falla, preguntando cada 2 s). La conversación vive en el servidor.
-// Usa api(), esc(), aviso(), abrirHoja(), sesion, copias, cacheCartas, nombreDe y fichaOracle de coleccion.js.
+// Usa api(), esc(), aviso(), abrirHoja() y sesion de comun/base.js, y copias, cacheCartas, nombreDe y fichaOracle de coleccion.js.
 'use strict';
 const AS = {runs: [], conv: '', carta: null, foto: null, esperando: false, cargada: false};
 const AS_ABC = 'abcdefghijklmnopqrstuvwxyz0123456789';

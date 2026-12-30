@@ -59,7 +59,7 @@ comprueba(hecha.indexOf('Lo que he hecho') < hecha.indexOf('La respuesta') && he
 comprueba(!hecha.includes('as-nueva'), 'una conversación ya guardada se abre sin animación');
 
 // Sin conexión solo funciona lo que está en SHELL, con la misma dirección exacta (incluido ?v=)
-const lee = f => fs.readFileSync(new URL('../../../app/coleccion/' + f, import.meta.url), 'utf8');
+const lee = f => fs.readFileSync(new URL('../../../app/' + f, import.meta.url), 'utf8');
 const usados = [...lee('index.html').matchAll(/<(?:script src|link rel="stylesheet" href)="(?!https:)([^"]+)"/g)].map(m => './' + m[1]);
 const shell = lee('sw.js').match(/const SHELL = \[(.*?)\]/s)[1];
 comprueba(usados.length >= 6 && usados.every(u => shell.includes(`'${u}'`)), 'todo lo que carga la página está en SHELL de sw.js');

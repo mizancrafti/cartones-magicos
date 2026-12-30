@@ -1,9 +1,9 @@
-// Prueba de «Cambiar nombre de usuario» en la app (app/coleccion/coleccion.js), con el servidor simulado.
+// Prueba de «Cambiar nombre de usuario» en la app (app/comun/base.js), con el servidor simulado.
 // No necesita servidor ni dependencias:   node deploy/pocketbase/pruebas/prueba_nombre_app.mjs
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const codigo = fs.readFileSync(new URL('../../../app/coleccion/coleccion.js', import.meta.url), 'utf8');
+const codigo = ['comun/base.js', 'coleccion/coleccion.js'].map(f => fs.readFileSync(new URL('../../../app/' + f, import.meta.url), 'utf8').replace("'use strict';", '')).join('\n');
 const nodos = {}, guardado = {cm_sesion: JSON.stringify({token: 't', user: {id: 'u1', email: 'correo.privado@prueba.local', display_name: 'Ana'}})};
 const nodo = () => ({oyentes: {}, hidden: true, value: '', textContent: '', style: {}, dataset: {}, classList: {add() {}, remove() {}, toggle() {}}, addEventListener(n, f) { this.oyentes[n] = f; },
   focus() {}, select() {}, querySelector: () => nodo(), querySelectorAll: () => [], appendChild() {}, setAttribute() {}, closest: () => null});

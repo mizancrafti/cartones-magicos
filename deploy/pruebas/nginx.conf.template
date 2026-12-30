@@ -4,7 +4,7 @@ server {
   index index.html;
 
   # El panel de administración de PocketBase no se publica por el túnel
-  location /_/ { return 404; }
+  location ~ ^/_(/|$) { return 404; }
 
   # Datos: misma dirección que la app, así no hace falta configurar CORS
   location /api/ {
@@ -39,8 +39,9 @@ server {
     proxy_read_timeout 1h;
   }
 
-  # Qué se abre al entrar (INICIO, en el .env): la colección para Miguel, Mis mazos para Marcos
-  location = / { return 302 ${INICIO}; }
+  # La web estaba en /coleccion/: las direcciones de antes llevan a la raíz (lo que va detrás de # se conserva)
+  absolute_redirect off;
+  location ~ ^/coleccion(/(index\.html)?)?$ { return 302 /; }
 
   # Código de la app: que Cloudflare no lo guarde y el navegador pregunte siempre si ha cambiado.
   # (Con «no-cache» a secas, Cloudflare lo cambia por 4 horas y las versiones nuevas tardan en llegar.)

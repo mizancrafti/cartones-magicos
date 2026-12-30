@@ -1,39 +1,11 @@
 // Mi colección (fase 1). Sin frameworks: PocketBase por su API REST y Scryfall con sus límites.
+// Usa $, esc, norm, sesion, api, todos, aviso y las hojas de base.js.
 'use strict';
-const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-
 // ── Textos de la app (glosario de docs/NORMAS.md) ──
 const IDIOMA = {es:'Español', en:'Inglés', fr:'Francés', de:'Alemán', it:'Italiano', pt:'Portugués', ja:'Japonés', ko:'Coreano', ru:'Ruso', zhs:'Chino simp.', zht:'Chino trad.', ph:'Phyrexiano'};
 const ACABADO = {nonfoil:'Normal', foil:'Foil', etched:'Etched'};
 const ESTADO = {undecided:'Sin decidir', trade:'Para cambio', private:'Privada'};
 const TIPO_UBI = {binder:'Carpeta', box:'Caja', bulk:'Bulk'};
-
-// ── Servidor (PocketBase, misma dirección que la app) ──
-let sesion = null;
-try { sesion = JSON.parse(localStorage.getItem('cm_sesion') || 'null'); } catch (e) {}
-function guardarSesion(s) { sesion = s; try { s ? localStorage.setItem('cm_sesion', JSON.stringify(s)) : localStorage.removeItem('cm_sesion'); } catch (e) {} }
-async function api(metodo, ruta, cuerpo) {
-  const r = await fetch('/api/' + ruta, {
-    method: metodo,
-    headers: {'Content-Type': 'application/json', ...(sesion ? {Authorization: sesion.token} : {})},
-    body: cuerpo ? JSON.stringify(cuerpo) : undefined,
-  });
-  const j = r.status === 204 ? {} : await r.json().catch(() => ({}));
-  if (r.status === 401) { guardarSesion(null); ir('entrar'); }
-  if (!r.ok) { const e = new Error(j.message || ('Error ' + r.status)); e.status = r.status; e.campos = j.data || {}; throw e; }
-  return j;
-}
-async function todos(coleccion, extra = '') {
-  let pag = 1, out = [];
-  for (;;) {
-    const j = await api('GET', `collections/${coleccion}/records?perPage=500&page=${pag}${extra}`);
-    out = out.concat(j.items);
-    if (pag >= j.totalPages) return out;
-    pag++;
-  }
-}
 
 // ── Scryfall: límites de CLAUDE.md (search, named, random y collection: 2/s; el resto: 10/s; un 429 bloquea 30 s) ──
 const SF = 'https://api.scryfall.com', sfMem = new Map(), sfNext = {rapido: 0, lento: 0};
@@ -53,7 +25,7 @@ async function sf(ruta, opciones = {}) {
 // Datos de cada impresión, guardados 24 h en el móvil (Scryfall pide guardar al menos 24 h)
 const DIA = 864e5;
 let cacheCartas = {};
-const CACHE_V = 3;   // súbelo si cambia lo que se guarda de cada carta
+const CACHE_V = 4;   // súbelo si cambia lo que se guarda de cada carta
 try { cacheCartas = JSON.parse(localStorage.getItem('cm_cartas') || '{}'); } catch (e) {}
 for (const k in cacheCartas) if (cacheCartas[k].v !== CACHE_V) delete cacheCartas[k];
 function resumirCarta(c) {
@@ -66,7 +38,9 @@ function resumirCarta(c) {
     col: c.colors || cara.colors || [], ci: c.color_identity || [], cmc: c.cmc || 0, pm: c.produced_mana || [],
     tx: c.printed_text || cara.printed_text || c.oracle_text || cara.oracle_text || '',
     img: img.normal || '', mini: img.small || img.normal || '', fin: c.finishes || ['nonfoil'],
-    eur: c.prices && c.prices.eur != null ? +c.prices.eur : (c.prices && c.prices.eur_foil != null ? +c.prices.eur_foil : null)};
+    eur: c.prices && c.prices.eur != null ? +c.prices.eur : (c.prices && c.prices.eur_foil != null ? +c.prices.eur_foil : null),
+    ef: c.prices && c.prices.eur_foil != null ? +c.prices.eur_foil : null,   // precio de la foil
+    er: c.edhrec_rank || null};                                             // puesto en EDHREC: cuanto más bajo, más se juega
 }
 function guardarCache() { try { localStorage.setItem('cm_cartas', JSON.stringify(cacheCartas)); } catch (e) {} }
 async function datosDe(ids) {
@@ -79,90 +53,18 @@ async function datosDe(ids) {
 }
 const nombreDe = (d, copia) => (d && d.pn) || (copia && copia.lang === 'es' && copia.name_es) || (d && d.n) || (copia && copia.name_en) || 'Carta';
 
-// ── Pantallas ──
-// La navegación es la del santuario (santuario.js: mostrar, ir, ruta). Aquí solo: sin sesión no se pasa de «entrar»,
-// y al cambiar de pantalla se cierran los paneles y el menú del usuario.
-window.puedeEntrar = () => !!sesion;
-window.alMostrar = m => { cerrarHojas(); $('menu').hidden = true; if (m === 'col') pintar(); };
-function aviso(t, deshacer) {
-  $('toast-texto').textContent = t; $('toast-deshacer').hidden = !deshacer; aviso.deshacer = deshacer || null;
-  $('toast').hidden = false; clearTimeout(aviso.t); aviso.t = setTimeout(() => $('toast').hidden = true, deshacer ? 6000 : 2600);
-}
-$('toast-deshacer').addEventListener('click', () => { if (aviso.deshacer) aviso.deshacer(); aviso.deshacer = null; $('toast').hidden = true; });
-
-$('f-entrar').addEventListener('submit', async e => {
-  e.preventDefault(); $('e-error').hidden = true;
-  try {
-    const j = await api('POST', 'collections/users/auth-with-password', {identity: $('e-correo').value.trim(), password: $('e-clave').value});
-    guardarSesion({token: j.token, user: j.record}); $('e-clave').value = ''; entrar();
-  } catch (err) {
-    $('e-error').textContent = err.status === 400 ? 'Correo o contraseña incorrectos.'
-      : err.status === 403 ? 'Tu cuenta aún no está aprobada. Avisa al administrador del grupo.' : 'No se puede conectar con el servidor.';
-    $('e-error').hidden = false;
-  }
-});
-
-// Qué tiene de malo el nombre de usuario, según el servidor ('' si el error es de otra cosa)
-function errorDeNombre(e) {
-  const n = (e.campos || {}).display_name;
-  return !n ? '' : n.code === 'validation_not_unique' ? 'Ese nombre de usuario ya está cogido. Prueba con otro.' : 'El nombre de usuario tiene que tener de 2 a 40 caracteres, sin @.';
-}
-// Crear cuenta: se registra con verified = false y no puede entrar hasta que el administrador la apruebe
-$('e-a-registro').addEventListener('click', () => { $('f-entrar').hidden = true; $('f-registro').hidden = false; $('r-ok').hidden = true; $('r-nombre').focus(); });
-$('r-a-entrar').addEventListener('click', () => { $('f-registro').hidden = true; $('f-entrar').hidden = false; });
-$('f-registro').addEventListener('submit', async e => {
-  e.preventDefault(); const err = $('r-error'); err.hidden = true;
-  if ($('r-clave').value !== $('r-clave2').value) { err.textContent = 'Las dos contraseñas no coinciden.'; err.hidden = false; return; }
-  try {
-    await api('POST', 'collections/users/records', {display_name: $('r-nombre').value.trim(), email: $('r-correo').value.trim(), password: $('r-clave').value, passwordConfirm: $('r-clave2').value});
-    $('f-registro').hidden = true; $('f-entrar').hidden = false; $('r-ok').hidden = false;
-    $('e-correo').value = $('r-correo').value.trim(); ['r-clave', 'r-clave2'].forEach(id => $(id).value = '');
-  } catch (e2) {
-    err.textContent = errorDeNombre(e2) || (e2.status === 400 ? 'No se ha podido crear: puede que ese correo ya tenga cuenta o que la contraseña sea muy corta.' : 'No se puede conectar con el servidor.');
-    err.hidden = false;
-  }
-});
-
-// Menú del usuario: la inicial abre "Actualizar" y "Cerrar sesión"
-// la inicial está en la cabecera de todas las pantallas
-document.addEventListener('click', e => { if (!e.target.closest('.perfil')) return; e.stopPropagation(); $('menu').hidden = !$('menu').hidden; }, true);
-document.addEventListener('click', e => { if (!e.target.closest('#menu')) $('menu').hidden = true; });
-$('m-salir').addEventListener('click', () => { guardarSesion(null); copias = []; history.replaceState(null, '', location.pathname); ir('entrar'); });
-$('m-actualizar').addEventListener('click', () => { $('menu').hidden = true; location.reload(); });
-
-// Nombre de usuario: el del menú y la inicial, y la hoja para cambiarlo
-function pintarNombre() {
-  const u = sesion.user || {}, nombre = u.display_name || u.name || (u.email || '').split('@')[0];
-  document.querySelectorAll('.perfil').forEach(b => b.textContent = (nombre[0] || '·').toUpperCase()); $('m-nombre').textContent = nombre;
-}
-$('m-cambiar-nombre').addEventListener('click', () => {
-  $('menu').hidden = true; $('n-error').hidden = true; $('n-nombre').value = (sesion.user || {}).display_name || '';
-  abrirHoja('h-nombre'); $('n-nombre').focus();
-});
-$('f-nombre').addEventListener('submit', async e => {
-  e.preventDefault(); $('n-error').hidden = true;
-  try {
-    const u = await api('PATCH', 'collections/users/records/' + sesion.user.id, {display_name: $('n-nombre').value.trim()});
-    guardarSesion({...sesion, user: {...sesion.user, ...u}}); pintarNombre(); cerrarHojas(); aviso('Nombre de usuario cambiado');
-  } catch (err) {
-    $('n-error').textContent = errorDeNombre(err) || (err.status ? 'No se ha podido cambiar.' : 'No se puede conectar con el servidor.'); $('n-error').hidden = false;
-  }
-});
-
 // ── Mi colección ──
 let copias = [], ubicaciones = [];
-async function entrar() {
-  if (!sesion) return ir('entrar');
-  try { const j = await api('POST', 'collections/users/auth-refresh'); guardarSesion({token: j.token, user: j.record}); }
-  catch (e) { if (!sesion) return; }
-  pintarNombre();
-  ruta(); $('resumen').textContent = 'Cargando tu colección…';   // el santuario, o la sección de la dirección (#col…)
+AL_MOSTRAR.push(m => { if (m === 'col') pintar(); });
+AL_SALIR.push(() => { copias = []; ubicaciones = []; sitio = null; });
+AL_ENTRAR.push(async () => {
+  cargando = true; pintarSitios();
   cargarImportaciones();
-  try { await cargar(); } catch (e) { $('resumen').textContent = 'No se ha podido cargar: ' + e.message; }
-}
+  try { await cargar(); } catch (e) { cargando = false; $('lista-sitios').innerHTML = `<p class="vacio">No se ha podido cargar: ${esc(e.message)}</p>`; }
+});
 async function cargar() {
   [copias, ubicaciones] = await Promise.all([todos('copies', '&sort=-added_at'), todos('locations', '&sort=name')]);
-  pintar();
+  cargando = false; pintar();
   await datosDe(copias.map(c => c.scryfall_id));
   pintar();
 }
@@ -188,15 +90,22 @@ function grupoDe(d) {
   const orden = [...c].map(x => WUBRG.indexOf(x)).join('');
   return {k: 'm' + c.length + orden, t: 'Multicolor', sim: c};
 }
+// Colores de una carta para buscar: los de su coste; las tierras (que no tienen color), los del maná que dan
+function coloresDe(d) {
+  if (!d) return [];
+  const te = d.te || '';
+  return te.includes('Land') && !te.includes('Creature') ? (d.pm || []).filter(c => WUBRG.includes(c)) : (d.col || []);
+}
+// Exactamente esos colores (idea de Miguel): blanco + azul + verde son solo las cartas blanca, azul y verde a la vez.
+// (Para montar un mazo con un comandante hará falta el otro filtro, el de «cabe en estos colores».)
+function mismosColores(d, sel) { const cs = new Set(coloresDe(d)); return cs.size === sel.size && [...sel].every(x => cs.has(x)); }
 function filtrar() {
   const f = norm($('filtro').value);
   return copias.filter(c => {
     if (borrando.has(c.id)) return false;
-    const u = ubicaciones.find(x => x.id === c.location_id), enBulk = u && (u.kind === 'bulk' || u.kind === 'box');
-    if (vista === 'carpeta' && enBulk) return false;
-    if (vista === 'bulk' && !enBulk) return false;
+    if (!enSitioActual(c)) return false;
     const d = cacheCartas[c.scryfall_id];
-    if (colores.size) { const ci = (d && d.ci) || []; if (!ci.length || !ci.every(x => colores.has(x))) return false; }
+    if (colores.size && !mismosColores(d, colores)) return false;
     if (tipoSel !== null && tipoDe(d) !== tipoSel) return false;
     return !f || norm(nombreDe(d, c)).includes(f) || norm(c.name_en).includes(f);
   });
@@ -205,8 +114,11 @@ function pintar() {
   const vis = filtrar(), porCarta = new Map();
   for (const c of vis) { if (!porCarta.has(c.oracle_id)) porCarta.set(c.oracle_id, []); porCarta.get(c.oracle_id).push(c); }
   const total = copias.filter(c => !borrando.has(c.id)).length;
-  $('resumen').textContent = total ? `${vis.length} de ${total} ${total === 1 ? 'carta' : 'cartas'} · ${porCarta.size} ${porCarta.size === 1 ? 'distinta' : 'distintas'}` : '';
-  $('vacio').hidden = total > 0;
+  pintarSitios();
+  if (sitio === null) return;
+  const enSitio = copias.filter(c => !borrando.has(c.id) && enSitioActual(c)).length;
+  $('resumen').textContent = enSitio ? `${vis.length} de ${enSitio} ${enSitio === 1 ? 'carta' : 'cartas'} · ${porCarta.size} ${porCarta.size === 1 ? 'distinta' : 'distintas'}` : '';
+  $('vacio').hidden = enSitio > 0;
   const items = [...porCarta.values()].map(cs => { const d = cacheCartas[cs[0].scryfall_id]; return {cs, d, g: grupoDe(d), ti: tipoDe(d)}; });
   items.sort((a, b) => a.g.k.localeCompare(b.g.k) || (a.g.sub || '').localeCompare(b.g.sub || '') || a.ti - b.ti || ((a.d && a.d.cmc) || 0) - ((b.d && b.d.cmc) || 0) || nombreDe(a.d, a.cs[0]).localeCompare(nombreDe(b.d, b.cs[0])));
   let html = '', clave = null;
@@ -226,17 +138,15 @@ function pintar() {
     html += `<button class="carta${esFoil ? ' foil' + (sensor ? '' : ' sola') : ''}" data-o="${esc(c.oracle_id)}">${img}${it.cs.length > 1 ? `<span class="num">×${it.cs.length}</span>` : ''}${enMazo ? `<span class="mazo-ico" title="En un mazo">${ICONO.mazo}</span>` : ''}${privada ? `<span class="candado" title="Colección privada">${ICONO.candado}</span>` : ''}</button>`;
   }
   if (clave !== null) html += '</div></section>';
-  $('secciones').innerHTML = html || (total ? '<p class="vacio">No hay cartas con este filtro.</p>' : '');
+  $('secciones').innerHTML = html || (enSitio ? '<p class="vacio">No hay cartas con este filtro.</p>' : '');
+  if (elegidas.size) pintarSeleccion();   // las elegidas siguen marcadas al repintar
 }
 const ICONO = {
   mazo: '<img src="iconos/mazos.webp" alt="">',
   candado: '<img src="iconos/privada.webp" alt="">',
 };
-// Pestañas: Carpeta (lo que no está en el bulk), Bulk y Todo
-let vista = 'carpeta';
-$('vista').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; vista = b.dataset.v; [...$('vista').children].forEach(x => x.classList.toggle('sel', x === b)); pintar(); });
 // Pentágono: se tocan los colores (una vez se añade, otra se quita) y el centro busca.
-// Busca cartas jugables en esos colores (su identidad de color está dentro de los elegidos), como al montar un mazo.
+// Busca las cartas de exactamente esos colores (ver mismosColores).
 const RGB = {W: '248,231,185', U: '110,170,235', B: '175,135,235', R: '245,95,60', G: '95,200,110'};
 const POS = {W: '50% 0%', U: '100% 38%', B: '80% 100%', R: '20% 100%', G: '0% 38%'};
 let colores = new Set(), elegidos = new Set();
@@ -254,7 +164,8 @@ $('p-buscar').addEventListener('click', () => {
   colores = new Set(elegidos);
   if (!elegidos.size) document.querySelectorAll('.mana').forEach(b => b.setAttribute('aria-pressed', 'false'));
   pintarCentro(); pintar();
-  if (colores.size) aviso('Cartas en ' + [...colores].map(c => COLOR[c].toLowerCase()).join(', '));
+  const PL = {W: 'blancas', U: 'azules', B: 'negras', R: 'rojas', G: 'verdes'}, cs = [...colores].sort((a, b) => WUBRG.indexOf(a) - WUBRG.indexOf(b)).map(c => PL[c]);
+  if (cs.length) aviso('Cartas ' + (cs.length > 1 ? cs.slice(0, -1).join(', ') + ' y ' + cs.at(-1) + ' a la vez' : cs[0]));
 });
 // Tipos de carta, con iconos (sin texto); tocar otra vez lo quita
 const ICONOS_TIPO = ['criatura', 'planeswalker', 'batalla', 'instantaneo', 'conjuro', 'artefacto', 'encantamiento', 'tierra'];
@@ -267,10 +178,238 @@ $('tipos').addEventListener('click', e => {
   [...$('tipos').children].forEach(x => x.classList.toggle('sel', +x.dataset.i === tipoSel));
     pintar();
 });
-$('filtro').addEventListener('input', pintar);
+$('filtro').addEventListener('input', () => { if (sitio === null && $('filtro').value.trim()) abrirSitio('todo'); else pintar(); });
 // buscador del santuario: de momento busca en tu colección (buscar en todas las cartas de Magic, más adelante)
-$('buscar-menu').addEventListener('keydown', e => { if (e.key !== 'Enter') return; $('filtro').value = e.target.value; e.target.value = ''; e.target.blur(); location.hash = '#col'; pintar(); });
-$('secciones').addEventListener('click', e => { const b = e.target.closest('.carta'); if (b) { abierta = null; abrirFicha(b.dataset.o); } });
+$('buscar-menu').addEventListener('keydown', e => { if (e.key !== 'Enter') return; $('filtro').value = e.target.value; e.target.value = ''; e.target.blur(); location.hash = '#col'; abrirSitio('todo'); });
+$('secciones').addEventListener('click', e => {
+  const b = e.target.closest('.carta'); if (!b) return;
+  if (pulsoLargo) { pulsoLargo = false; return; }   // ese toque ya empezó la selección
+  if (elegidas.size) return alternar(b.dataset.o);
+  abierta = null; abrirFicha(b.dataset.o);
+});
+// Mantener pulsada una carta: modo selección, como en la galería del móvil
+let tPulso = 0, pulsoLargo = false, inicioPulso = null;
+$('secciones').addEventListener('pointerdown', e => {
+  const b = e.target.closest('.carta'); if (!b) return;
+  pulsoLargo = false; inicioPulso = [e.clientX, e.clientY]; clearTimeout(tPulso);
+  tPulso = setTimeout(() => { pulsoLargo = true; if (!elegidas.has(b.dataset.o)) alternar(b.dataset.o); if (navigator.vibrate) navigator.vibrate(30); }, 500);
+});
+$('secciones').addEventListener('pointermove', e => { if (inicioPulso && Math.hypot(e.clientX - inicioPulso[0], e.clientY - inicioPulso[1]) > 10) clearTimeout(tPulso); });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('secciones').addEventListener(ev, () => { clearTimeout(tPulso); inicioPulso = null; }));
+$('secciones').addEventListener('contextmenu', e => { if (e.target.closest('.carta')) e.preventDefault(); });
+
+// ── Mis sitios: carpetas, cajas y bulk ──
+// Mi colección empieza por la lista de sitios; al tocar uno se entra y se ven sus cartas, con el pentágono y los tipos.
+// sitio: null (la lista), 'todo' (toda la colección), 'sin' (cartas sin sitio) o el id de una ubicación.
+let sitio = null, cargando = false;
+const ICONO_UBI = {binder: 'carpeta', box: 'caja', bulk: 'bulk'};
+const AYUDA_UBI = {binder: 'Una carpeta o archivador de fundas: las cartas que quieres ver y enseñar.',
+  box: 'Una caja de mazos o de cartas sueltas.', bulk: 'Donde van las cartas a granel: comunes, repetidas, las de poco valor.'};
+const ORDEN_UBI = {binder: 0, box: 1, bulk: 2};
+const sitioDe = c => (c.location_id && ubicaciones.some(u => u.id === c.location_id)) ? c.location_id : 'sin';
+const nombreSitio = s => s === 'todo' ? 'Toda la colección' : s === 'sin' ? 'Por ordenar' : s === 'personal' ? 'Colección privada' : ((ubicaciones.find(u => u.id === s) || {}).name || '');
+// La colección privada (como la llaman las normas; Miguel dice «personal») es una sola: las cartas que no se cambian (estado «privada»), estén donde estén
+const enSitioActual = c => sitio === 'todo' || (sitio === 'personal' ? c.status === 'private' : sitioDe(c) === sitio);
+function cuenta(lista) { const n = lista.length, d = new Set(lista.map(c => c.oracle_id)).size; return n ? `${n.toLocaleString('es')} ${n === 1 ? 'carta' : 'cartas'} · ${d.toLocaleString('es')} ${d === 1 ? 'distinta' : 'distintas'}` : 'Sin cartas'; }
+function pintarSitios() {
+  $('col-sitios').hidden = sitio !== null; $('col-dentro').hidden = sitio === null;
+  if (sitio !== null) {
+    const u = ubicaciones.find(x => x.id === sitio);
+    $('dentro-tit').textContent = nombreSitio(sitio) + (u ? ` · ${TIPO_UBI[u.kind]}` : '');
+    $('b-editar-sitio').hidden = !u;
+    return;
+  }
+  if (cargando && !copias.length && !ubicaciones.length) { $('lista-sitios').innerHTML = '<p class="vacio">Cargando tu colección…</p>'; return; }
+  const vivas = copias.filter(c => !borrando.has(c.id)), por = {};
+  for (const c of vivas) (por[sitioDe(c)] = por[sitioDe(c)] || []).push(c);
+  const fila = (s, ico, tit, sub) => `<button class="sitio" data-s="${esc(s)}" type="button"><img src="iconos/${ico}.webp" alt=""><span class="s-txt"><b>${esc(tit)}</b><small>${esc(sub)}</small></span><span class="s-flecha" aria-hidden="true">›</span></button>`;
+  let html = fila('todo', 'coleccion', 'Toda la colección', cuenta(vivas));
+  const personales = vivas.filter(c => c.status === 'private');
+  if (personales.length) html += fila('personal', 'privada', 'Colección privada', 'Las que no cambias · ' + cuenta(personales));
+  [...ubicaciones].sort((a, b) => ORDEN_UBI[a.kind] - ORDEN_UBI[b.kind] || a.name.localeCompare(b.name, 'es'))
+    .forEach(u => { html += fila(u.id, ICONO_UBI[u.kind], u.name, `${TIPO_UBI[u.kind]} · ${cuenta(por[u.id] || [])}`); });
+  if ((por.sin || []).length) html += fila('sin', 'cambio', 'Por ordenar', 'Aún sin carpesano ni bulk · ' + cuenta(por.sin));
+  if (!ubicaciones.length) html += '<p class="vacio">Aún no tienes carpetas, cajas ni bulk. Crea los sitios donde guardas tus cartas y así sabrás siempre dónde está cada una.</p>';
+  $('lista-sitios').innerHTML = html;
+}
+function abrirSitio(s, conHistorial = true) {
+  if (sitio === null && s !== null && conHistorial) history.pushState({sitio: s}, '', location.href);   // el botón «atrás» del móvil vuelve a Mis sitios
+  sitio = s;
+  if (s === null) { $('filtro').value = ''; }
+  pintar(); document.querySelector('#p-col').scrollTop = 0;
+}
+$('lista-sitios').addEventListener('click', e => { const b = e.target.closest('.sitio'); if (b) abrirSitio(b.dataset.s); });
+$('b-sitios').addEventListener('click', () => { if (history.state && history.state.sitio) history.back(); else abrirSitio(null); });
+addEventListener('popstate', () => { if (sitio !== null) abrirSitio(null, false); });
+// crear, cambiar de nombre o borrar un sitio
+let sitioEditando = null, tipoNuevo = 'binder';
+function abrirHojaSitio(u) {
+  sitioEditando = u || null; tipoNuevo = u ? u.kind : (ubicaciones.some(x => x.kind === 'binder') && !ubicaciones.some(x => x.kind === 'bulk') ? 'bulk' : 'binder');
+  $('s-titulo').textContent = u ? 'Cambiar ' + u.name : 'Nueva carpeta, caja o bulk';
+  $('s-nombre').value = u ? u.name : ''; $('s-guardar').textContent = u ? 'Guardar' : 'Crear'; $('s-borrar').hidden = !u;
+  pintarTipoSitio(); abrirHoja('h-sitio'); if (!u) setTimeout(() => $('s-nombre').focus(), 50);
+}
+function pintarTipoSitio() { chips('s-tipo', TIPO_UBI, tipoNuevo); $('s-ayuda').textContent = AYUDA_UBI[tipoNuevo]; }
+$('s-tipo').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { tipoNuevo = b.dataset.v; pintarTipoSitio(); } });
+$('b-nuevo-sitio').addEventListener('click', () => abrirHojaSitio(null));
+$('b-editar-sitio').addEventListener('click', () => { const u = ubicaciones.find(x => x.id === sitio); if (u) abrirHojaSitio(u); });
+$('s-nombre').addEventListener('keydown', e => { if (e.key === 'Enter') $('s-guardar').click(); });
+$('s-guardar').addEventListener('click', async () => {
+  const nombre = $('s-nombre').value.trim(); if (!nombre) return $('s-nombre').focus();
+  $('s-guardar').disabled = true;
+  try {
+    if (sitioEditando) {
+      const u = await api('PATCH', `collections/locations/records/${encodeURIComponent(sitioEditando.id)}`, {name: nombre, kind: tipoNuevo});
+      Object.assign(sitioEditando, u); aviso('Guardado');
+    } else {
+      const u = await api('POST', 'collections/locations/records', {owner: sesion.user.id, kind: tipoNuevo, name: nombre});
+      ubicaciones.push(u); aviso(`Listo: «${u.name}» ya está en tus sitios`);
+    }
+    cerrarHojas(); pintar();
+  } catch (err) { aviso('No se ha podido guardar: ' + err.message); }
+  $('s-guardar').disabled = false;
+});
+$('s-borrar').addEventListener('click', async () => {
+  const u = sitioEditando; if (!u) return;
+  const dentro = copias.filter(c => c.location_id === u.id);
+  if (!confirm(dentro.length ? `¿Borrar «${u.name}»? Sus ${dentro.length} cartas no se borran: quedan en «Por ordenar».` : `¿Borrar «${u.name}»?`)) return;
+  $('s-borrar').disabled = true;
+  try {
+    for (let i = 0; i < dentro.length; i += 100) {   // las cartas, a «Por ordenar», de 100 en 100
+      await api('POST', 'batch', {requests: dentro.slice(i, i + 100).map(c => ({method: 'PATCH', url: `/api/collections/copies/records/${c.id}`, body: {location_id: ''}}))});
+      dentro.slice(i, i + 100).forEach(c => { c.location_id = ''; });
+    }
+    await api('DELETE', `collections/locations/records/${encodeURIComponent(u.id)}`);
+    ubicaciones = ubicaciones.filter(x => x !== u); cerrarHojas();
+    if (sitio === u.id) abrirSitio(null, false); else pintar();
+    aviso(`«${u.name}» borrado`);
+  } catch (err) { aviso('No se ha podido borrar: ' + err.message); }
+  $('s-borrar').disabled = false;
+});
+const sitioPorDefecto = () => (sitio && sitio !== 'todo' && sitio !== 'sin') ? sitio : '';
+
+// ── Ordenar colección: cada carta a su sitio ──
+// Al carpesano, las que valen al menos el límite (la foil, por el precio de la foil) y, si se marca, las baratas muy jugadas;
+// el resto, al bulk. No se tocan la colección privada, las de un mazo ni las que no tienen precio.
+const MUY_JUGADA = 1500;   // puesto en EDHREC
+function precioDe(c) {
+  const d = cacheCartas[c.scryfall_id]; if (!d) return null;
+  const foil = c.finish === 'foil' || c.finish === 'etched';
+  return foil ? (d.ef ?? d.eur ?? null) : (d.eur ?? d.ef ?? null);
+}
+function planOrdenar({ambito, limite, jugadas, carpeta, bulk}) {
+  const p = {carpeta: [], bulk: [], personal: 0, mazo: 0, sinPrecio: 0};
+  for (const c of copias) {
+    if (borrando.has(c.id) || (ambito !== 'todo' && sitioDe(c) !== 'sin')) continue;
+    if (c.status === 'private') { p.personal++; continue; }
+    if (c.deck_id) { p.mazo++; continue; }
+    const precio = precioDe(c), d = cacheCartas[c.scryfall_id] || {};
+    const jugada = jugadas && d.er && d.er <= MUY_JUGADA;
+    if (precio == null && !jugada) { p.sinPrecio++; continue; }
+    const destino = (precio != null && precio >= limite) || jugada ? 'carpeta' : 'bulk';
+    const id = destino === 'carpeta' ? carpeta : bulk;
+    if (id && c.location_id !== id) p[destino].push(c);   // las que ya están en su sitio no cuentan
+  }
+  return p;
+}
+const ordenar = {ambito: 'sin'};
+function opcionesOrdenar() {
+  return {ambito: ordenar.ambito === 'todo' ? 'todo' : 'por-ordenar', limite: Math.max(0, parseFloat(String($('o-limite').value).replace(',', '.')) || 0),
+    jugadas: $('o-jugadas').checked, carpeta: $('o-carpeta').value, bulk: $('o-bulk').value};
+}
+async function abrirOrdenar() {
+  const carpetas = ubicaciones.filter(u => u.kind === 'binder'), bulks = ubicaciones.filter(u => u.kind !== 'binder');
+  const ops = (lista, sel) => lista.map(u => `<option value="${esc(u.id)}"${u.id === sel ? ' selected' : ''}>${esc(u.name)}</option>`).join('');
+  $('o-carpeta').innerHTML = ops(carpetas, $('o-carpeta').value || (carpetas[0] || {}).id);
+  $('o-bulk').innerHTML = ops(bulks, $('o-bulk').value || ((bulks.find(u => u.kind === 'bulk') || bulks[0]) || {}).id);
+  chips('o-ambito', {sin: 'Las de Por ordenar', todo: 'Toda la colección'}, ordenar.ambito);
+  abrirHoja('h-ordenar');
+  if (!carpetas.length || !bulks.length) {
+    $('o-resumen').innerHTML = `<p>Para ordenar hace falta al menos ${!carpetas.length ? 'un carpesano' : ''}${!carpetas.length && !bulks.length ? ' y ' : ''}${!bulks.length ? 'un bulk o una caja' : ''}. Créalo con <b>Nueva carpeta, caja o bulk</b>.</p>`;
+    $('o-hacer').disabled = true; return;
+  }
+  // hacen falta los precios de todas: los que no están guardados se piden ahora
+  const faltan = copias.filter(c => !cacheCartas[c.scryfall_id]);
+  if (faltan.length) { $('o-resumen').textContent = 'Mirando los precios…'; $('o-hacer').disabled = true; try { await datosDe(faltan.map(c => c.scryfall_id)); } catch (e) {} }
+  resumenOrdenar();
+}
+function resumenOrdenar() {
+  const o = opcionesOrdenar(), p = planOrdenar(o), n = x => x.toLocaleString('es');
+  const nom = id => esc((ubicaciones.find(u => u.id === id) || {}).name || '');
+  const quedan = [p.personal ? `${n(p.personal)} de tu colección privada` : '', p.mazo ? `${n(p.mazo)} en mazos` : '', p.sinPrecio ? `${n(p.sinPrecio)} sin precio` : ''].filter(Boolean);
+  $('o-resumen').innerHTML = `<p><b>${n(p.carpeta.length)}</b> al carpesano «${nom(o.carpeta)}»</p><p><b>${n(p.bulk.length)}</b> a «${nom(o.bulk)}»</p>`
+    + (quedan.length ? `<p class="sub">Se quedan donde están: ${quedan.join(', ')}.</p>` : '');
+  const total = p.carpeta.length + p.bulk.length;
+  $('o-hacer').textContent = total ? `Ordenar ${n(total)} ${total === 1 ? 'carta' : 'cartas'}` : 'Ya está todo en su sitio';
+  $('o-hacer').disabled = !total;
+}
+$('b-ordenar').addEventListener('click', abrirOrdenar);
+$('o-ambito').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { ordenar.ambito = b.dataset.v; chips('o-ambito', {sin: 'Las de Por ordenar', todo: 'Toda la colección'}, ordenar.ambito); resumenOrdenar(); } });
+['o-limite', 'o-jugadas', 'o-carpeta', 'o-bulk'].forEach(id => $(id).addEventListener(id === 'o-limite' ? 'input' : 'change', resumenOrdenar));
+// Cambia muchas copias de golpe, de 100 en 100, y avisa de cómo va
+async function cambiarCopias(lista, datos, boton) {
+  const textoAntes = boton && boton.textContent;
+  for (let i = 0; i < lista.length; i += 100) {
+    if (boton) boton.textContent = `Guardando… ${Math.min(i + 100, lista.length).toLocaleString('es')} de ${lista.length.toLocaleString('es')}`;
+    const tanda = lista.slice(i, i + 100);
+    await api('POST', 'batch', {requests: tanda.map(c => ({method: 'PATCH', url: `/api/collections/copies/records/${c.id}`, body: typeof datos === 'function' ? datos(c) : datos}))});
+    tanda.forEach(c => Object.assign(c, typeof datos === 'function' ? datos(c) : datos));
+  }
+  if (boton) boton.textContent = textoAntes;
+}
+$('o-hacer').addEventListener('click', async () => {
+  const o = opcionesOrdenar(), p = planOrdenar(o), total = p.carpeta.length + p.bulk.length; if (!total) return;
+  $('o-hacer').disabled = true;
+  try {
+    const lista = [...p.carpeta.map(c => [c, o.carpeta]), ...p.bulk.map(c => [c, o.bulk])], destino = new Map(lista.map(([c, id]) => [c, id]));
+    await cambiarCopias(lista.map(([c]) => c), c => ({location_id: destino.get(c)}), $('o-hacer'));
+    cerrarHojas(); pintar(); aviso(`Ordenadas: ${p.carpeta.length.toLocaleString('es')} al carpesano y ${p.bulk.length.toLocaleString('es')} al bulk`);
+  } catch (err) { aviso('No se ha podido terminar: ' + err.message + '. Lo hecho hasta ahí se queda guardado.'); pintar(); }
+  $('o-hacer').disabled = false;
+});
+
+// ── Elegir varias cartas: mover, colección personal, para cambio o quitar ──
+// Se eligen cartas (todas sus copias de lo que se está viendo), como fotos en la galería.
+const elegidas = new Set();
+function copiasElegidas() { const vis = filtrar(); return vis.filter(c => elegidas.has(c.oracle_id)); }
+function alternar(o) { elegidas.has(o) ? elegidas.delete(o) : elegidas.add(o); pintarSeleccion(); }
+function pintarSeleccion() {
+  document.querySelectorAll('#secciones .carta').forEach(b => b.classList.toggle('elegida', elegidas.has(b.dataset.o)));
+  const n = copiasElegidas().length;
+  $('barra-sel').hidden = !elegidas.size; document.body.classList.toggle('eligiendo', elegidas.size > 0);
+  $('sel-num').textContent = `${elegidas.size} ${elegidas.size === 1 ? 'carta elegida' : 'cartas elegidas'}` + (n !== elegidas.size ? ` (${n} copias)` : '');
+}
+function dejarDeElegir() { elegidas.clear(); pintarSeleccion(); }
+$('sel-salir').addEventListener('click', dejarDeElegir);
+AL_MOSTRAR.push(dejarDeElegir);
+async function aplicarSeleccion(datos, texto) {
+  const cs = copiasElegidas(); if (!cs.length) return;
+  try { await cambiarCopias(cs, datos); dejarDeElegir(); cerrarHojas(); pintar(); aviso(texto(cs.length)); }
+  catch (err) { aviso('No se ha podido guardar: ' + err.message); pintar(); }
+}
+$('sel-personal').addEventListener('click', () => aplicarSeleccion({status: 'private'}, n => `${n} ${n === 1 ? 'copia' : 'copias'} a tu colección privada`));
+$('sel-cambio').addEventListener('click', () => aplicarSeleccion({status: 'trade'}, n => `${n} ${n === 1 ? 'copia' : 'copias'} para cambio`));
+$('sel-mover').addEventListener('click', () => {
+  const n = copiasElegidas().length;
+  $('mover-tit').textContent = `Mover ${n} ${n === 1 ? 'copia' : 'copias'} a…`;
+  const fila = (s, ico, tit, sub) => `<button class="sitio" data-s="${esc(s)}" type="button"><img src="iconos/${ico}.webp" alt=""><span class="s-txt"><b>${esc(tit)}</b><small>${esc(sub)}</small></span></button>`;
+  $('mover-lista').innerHTML = [...ubicaciones].sort((a, b) => ORDEN_UBI[a.kind] - ORDEN_UBI[b.kind] || a.name.localeCompare(b.name, 'es'))
+    .map(u => fila(u.id, ICONO_UBI[u.kind], u.name, TIPO_UBI[u.kind])).join('') + fila('', 'cambio', 'Por ordenar', 'Sin sitio de momento');
+  abrirHoja('h-mover');
+});
+$('mover-lista').addEventListener('click', e => {
+  const b = e.target.closest('.sitio'); if (!b) return;
+  aplicarSeleccion({location_id: b.dataset.s}, n => `${n} ${n === 1 ? 'copia movida' : 'copias movidas'} a «${nombreSitio(b.dataset.s || 'sin')}»`);
+});
+$('sel-quitar').addEventListener('click', async () => {
+  const cs = copiasElegidas(); if (!cs.length) return;
+  if (!confirm(`¿Quitar ${cs.length} ${cs.length === 1 ? 'copia' : 'copias'} de tu colección? Esto no se puede deshacer.`)) return;
+  try {
+    for (let i = 0; i < cs.length; i += 100) await api('POST', 'batch', {requests: cs.slice(i, i + 100).map(c => ({method: 'DELETE', url: `/api/collections/copies/records/${c.id}`}))});
+    const fuera = new Set(cs.map(c => c.id)); copias = copias.filter(c => !fuera.has(c.id));
+    dejarDeElegir(); pintar(); aviso(`${cs.length} ${cs.length === 1 ? 'copia quitada' : 'copias quitadas'}`);
+  } catch (err) { aviso('No se ha podido quitar: ' + err.message); }
+});
 
 // ── Ficha de una carta: sus copias, que se pueden cambiar o quitar ──
 let fichaOracle = null, abierta = null;
@@ -282,12 +421,12 @@ function abrirFicha(oracle) {
   $('f-img').src = d.img || ''; $('f-img').alt = nombreDe(d, cs[0]);
   const fo = cs.some(x => x.finish !== 'nonfoil'); $('f-marco').className = 'marco-img' + (fo ? ' foil' + (sensor ? '' : ' sola') : ''); if (fo) pedirSensor();
   $('f-nombre').textContent = nombreDe(d, cs[0]); $('f-tipo').textContent = d.tl || ''; $('f-texto').textContent = d.tx || '';
-  const ubi = id => { const u = ubicaciones.find(x => x.id === id); return u ? u.name : 'Sin ubicación'; };
+  const ubi = id => { const u = ubicaciones.find(x => x.id === id); return u ? u.name : 'Sin sitio'; };
   $('f-copias').innerHTML = cs.map(c => {
     const dc = cacheCartas[c.scryfall_id] || {};
     const editar = abierta === c.id ? `<div class="editar">
         <div class="chips">${Object.entries(ESTADO).map(([k, t]) => `<button type="button" class="chip${k === c.status ? ' sel' : ''}" data-est="${k}" data-id="${esc(c.id)}">${esc(t)}</button>`).join('')}</div>
-        <select data-ubi="${esc(c.id)}" aria-label="Dónde la guardas"><option value="">Sin ubicación</option>${ubicaciones.map(u => `<option value="${esc(u.id)}"${u.id === c.location_id ? ' selected' : ''}>${esc(TIPO_UBI[u.kind])} · ${esc(u.name)}</option>`).join('')}</select>
+        <select data-ubi="${esc(c.id)}" aria-label="Dónde la guardas"><option value="">Sin sitio</option>${ubicaciones.map(u => `<option value="${esc(u.id)}"${u.id === c.location_id ? ' selected' : ''}>${esc(TIPO_UBI[u.kind])} · ${esc(u.name)}</option>`).join('')}</select>
         <button class="borrar" data-id="${esc(c.id)}"><img class="mini-ico" src="iconos/quitar.webp" alt="">Quitar de mi colección</button></div>` : '';
     return `<li data-copia="${esc(c.id)}"><span class="idioma">${esc((c.lang || '').toUpperCase())}</span><span class="datos"><span>${esc(dc.sn || '')} ${dc.cn ? '#' + esc(dc.cn) : ''} · ${c.finish !== 'nonfoil' ? '<img class="mini-ico" src="iconos/foil.webp" alt="">' : ''}${esc(ACABADO[c.finish] || '')}</span><small>${c.status === 'private' ? '<img class="mini-ico" src="iconos/privada.webp" alt="">' : ''}${esc(ESTADO[c.status] || '')} · ${esc(ubi(c.location_id))}${c.deck_id ? ' · <span class="en-mazo"><img class="mini-ico" src="iconos/mazos.webp" alt="">en un mazo</span>' : ''}</small></span>${editar}</li>`;
   }).join('');
@@ -316,16 +455,12 @@ $('f-copias').addEventListener('click', e => {
 });
 $('f-copias').addEventListener('change', e => { const s = e.target.closest('[data-ubi]'); if (s) cambiarCopia(s.dataset.ubi, {location_id: s.value}); });
 
-// ── Hojas (paneles que suben desde abajo) ──
-function abrirHoja(id) { document.querySelectorAll('.hoja').forEach(h => h.hidden = h.id !== id); $('velo-hoja').hidden = false; }
-function cerrarHojas() { document.querySelectorAll('.hoja').forEach(h => h.hidden = true); $('velo-hoja').hidden = true; }
-$('velo-hoja').addEventListener('click', cerrarHojas);
-
 // ── Añadir carta a mano ──
 const nueva = {};
 function reiniciarNueva() { Object.assign(nueva, {nombre: null, nombreEs: '', prints: [], print: null, lang: 'es', fin: 'nonfoil', est: 'undecided', cant: 1}); }
 $('b-anadir').addEventListener('click', () => {
   reiniciarNueva(); $('a-nombre').value = ''; $('a-sug').innerHTML = ''; $('a-paso2').hidden = true; $('a-ubi-form').hidden = true;
+  ['a-ubi', 'l-ubi', 'm-ubi'].forEach(id => { $(id).innerHTML = ''; });   // así cogen el sitio en el que estás
   $('a-modo').firstElementChild.click();
   abrirHoja('h-anadir'); setTimeout(() => $('a-nombre').focus(), 50);
 });
@@ -375,7 +510,8 @@ function pintarPaso2() {
   if (p && !p.fin.includes(nueva.fin)) nueva.fin = p.fin[0];
   chips('a-fin', ACABADO, nueva.fin, p ? Object.keys(ACABADO).filter(k => !p.fin.includes(k)) : []);
   chips('a-est', ESTADO, nueva.est);
-  $('a-ubi').innerHTML = '<option value="">Sin ubicación</option>' + ubicaciones.map(u => `<option value="${esc(u.id)}">${esc(TIPO_UBI[u.kind])} · ${esc(u.name)}</option>`).join('');
+  const antesUbi = $('a-ubi').value || sitioPorDefecto();
+  $('a-ubi').innerHTML = '<option value="">Por ordenar</option>' + ubicaciones.map(u => `<option value="${esc(u.id)}"${u.id === antesUbi ? ' selected' : ''}>${esc(TIPO_UBI[u.kind])} · ${esc(u.name)}</option>`).join('');
   $('a-cant').textContent = nueva.cant;
 }
 $('a-ed').addEventListener('click', e => { const b = e.target.closest('.ed'); if (!b) return; nueva.print = nueva.prints.find(x => x.id === b.dataset.id); pintarPaso2(); });
@@ -423,7 +559,7 @@ $('a-modo').addEventListener('click', e => {
   $('a-una').hidden = b.dataset.v !== 'una'; $('a-lista').hidden = b.dataset.v !== 'lista'; $('a-manabox').hidden = b.dataset.v !== 'manabox';
   if (b.dataset.v === 'lista') pintarOpcionesLista();
 });
-const lista = {lang: 'es', est: 'undecided'};
+const lista = {lang: 'auto'};
 // "1 Sol Ring (CMM) 410 *F*", "4x Forest", "Anillo solar"... Se saltan las líneas de título ("Commander", "Sideboard:", etc.)
 const RE_LINEA = /^(?:(\d+)\s*x?\s+)?(.+?)(?:\s+\(([A-Za-z0-9]{2,6})\)(?:\s+([^\s*]+))?)?((?:\s+\*[A-Za-z]+\*)*)\s*$/;
 const TITULOS = /^(commander|comandante|deck|mazo|sideboard|banquillo|maybeboard|companion|compañero|about|name .*|creatures?|criaturas?|lands?|tierras?)\s*:?\s*$/i;
@@ -442,22 +578,21 @@ function leerLineas(texto) {
 // Contar en el móvil solo sirve para el botón; las cartas las busca el servidor (pb_hooks/importar.js)
 const cartasEnLista = () => leerLineas($('l-texto').value).reduce((n, x) => n + x.cant, 0);
 function pintarOpcionesLista() {
-  chips('l-lang', {es: 'Español', en: 'Inglés'}, lista.lang); chips('l-est', ESTADO, lista.est);
-  const antes = $('l-ubi').value;
-  $('l-ubi').innerHTML = '<option value="">Sin ubicación</option>' + ubicaciones.map(u => `<option value="${esc(u.id)}"${u.id === antes ? ' selected' : ''}>${esc(TIPO_UBI[u.kind])} · ${esc(u.name)}</option>`).join('');
+  chips('l-lang', {auto: 'Según el nombre', es: 'Todas en español', en: 'Todas en inglés'}, lista.lang);
+  const antes = $('l-ubi').value || sitioPorDefecto();
+  $('l-ubi').innerHTML = '<option value="">Por ordenar</option>' + ubicaciones.map(u => `<option value="${esc(u.id)}"${u.id === antes ? ' selected' : ''}>${esc(TIPO_UBI[u.kind])} · ${esc(u.name)}</option>`).join('');
   const n = cartasEnLista();
   $('l-guardar').textContent = n ? `Añadir ${n.toLocaleString('es')} ${n === 1 ? 'carta' : 'cartas'}` : 'Añadir'; $('l-guardar').disabled = !n;
 }
 $('l-texto').addEventListener('input', () => { clearTimeout(pintarOpcionesLista.t); pintarOpcionesLista.t = setTimeout(pintarOpcionesLista, 250); });
 $('l-lang').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { lista.lang = b.dataset.v; pintarOpcionesLista(); } });
-$('l-est').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { lista.est = b.dataset.v; pintarOpcionesLista(); } });
 $('l-guardar').addEventListener('click', async () => {
   const texto = $('l-texto').value.trim(), n = cartasEnLista();
   if (!n) return aviso('No encuentro ninguna carta en la lista');
   $('l-guardar').disabled = true;
   try {
-    await crearImportacion('list', texto, {lang: lista.lang, status: lista.est, location_id: $('l-ubi').value});
-    $('l-texto').value = ''; cerrarHojas(); aviso(`Lista enviada. La termina el servidor aunque cierres la app.`);
+    await crearImportacion('list', texto, {lang: lista.lang, status: $('l-personal').checked ? 'private' : 'undecided', location_id: $('l-ubi').value});
+    $('l-texto').value = ''; $('l-personal').checked = false; lista.lang = 'auto'; $('l-mas').open = false; cerrarHojas(); aviso(`Lista enviada. La termina el servidor aunque cierres la app.`);
   } catch (err) { aviso('No se ha podido enviar: ' + err.message); }
   pintarOpcionesLista();
 });
@@ -478,7 +613,7 @@ function leerCSV(texto) {   // CSV sencillo con comillas
   return filas.filter(f => f.length > 1).map(f => Object.fromEntries(cab.map((k, j) => [k, (f[j] || '').trim()])));
 }
 const IDIOMA_MB = {zh_CN: 'zhs', zh_TW: 'zht'};
-const mb = {texto: '', est: 'undecided', modo: 'reparto'};
+const mb = {texto: ''};
 $('m-archivo').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
   const texto = await f.text(), filas = leerCSV(texto).filter(x => x['Scryfall ID']);
@@ -493,22 +628,15 @@ $('m-archivo').addEventListener('change', async e => {
   $('m-paso2').hidden = false; pintarMB();
 });
 function pintarMB() {
-  chips('m-est', ESTADO, mb.est); chips('m-modo', {reparto: 'Repartir por precio', uno: 'Todas al mismo sitio'}, mb.modo);
-  $('m-uno').hidden = mb.modo !== 'uno'; $('m-reparto').hidden = mb.modo !== 'reparto';
-  $('m-caras').textContent = 'Las de 1 € o más (precio de Cardmarket):'; $('m-baratas').textContent = 'Las de menos de 1 €:';
-  const ops = sel => '<option value="">Sin ubicación</option>' + ubicaciones.map(u => `<option value="${esc(u.id)}"${u.id === sel ? ' selected' : ''}>${esc(TIPO_UBI[u.kind])} · ${esc(u.name)}</option>`).join('');
-  const carpeta = (ubicaciones.find(u => u.kind === 'binder') || {}).id, bulk = (ubicaciones.find(u => u.kind === 'bulk' || u.kind === 'box') || {}).id;
-  $('m-ubi').innerHTML = ops($('m-ubi').value); $('m-ubi-caras').innerHTML = ops($('m-ubi-caras').value || carpeta); $('m-ubi-baratas').innerHTML = ops($('m-ubi-baratas').value || bulk);
+  const sel = $('m-ubi').value || sitioPorDefecto();
+  $('m-ubi').innerHTML = '<option value="">Por ordenar</option>' + ubicaciones.map(u => `<option value="${esc(u.id)}"${u.id === sel ? ' selected' : ''}>${esc(TIPO_UBI[u.kind])} · ${esc(u.name)}</option>`).join('');
   $('m-importar').textContent = `Importar ${(mb.total || 0).toLocaleString('es')} cartas`; $('m-importar').disabled = !mb.total;
 }
-$('m-est').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { mb.est = b.dataset.v; pintarMB(); } });
-$('m-modo').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { mb.modo = b.dataset.v; pintarMB(); } });
 $('m-importar').addEventListener('click', async () => {
   $('m-importar').disabled = true;
   try {
-    await crearImportacion('manabox', mb.texto, {status: mb.est, mode: mb.modo, location_id: $('m-ubi').value,
-      location_expensive: $('m-ubi-caras').value, location_cheap: $('m-ubi-baratas').value});
-    $('m-paso2').hidden = true; $('m-archivo').value = ''; mb.texto = ''; mb.total = 0; cerrarHojas();
+    await crearImportacion('manabox', mb.texto, {status: $('m-personal').checked ? 'private' : 'undecided', mode: 'uno', location_id: $('m-ubi').value});
+    $('m-paso2').hidden = true; $('m-personal').checked = false; $('m-mas').open = false; $('m-archivo').value = ''; mb.texto = ''; mb.total = 0; cerrarHojas();
     aviso('Archivo enviado. Lo termina el servidor aunque cierres la app.');
   } catch (err) { aviso('No se ha podido enviar: ' + err.message); }
   $('m-importar').disabled = false;
@@ -561,17 +689,18 @@ function pintarImportaciones() {
     let fallos = '';
     if (nf.length) fallos += `<span>No he encontrado ${n(nf.length)}:</span><ul>${nf.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`;
     if (r.unknown) fallos += `<span>${n(r.unknown)} que Scryfall no reconoce:</span><ul>${unk.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`;
-    return `<div class="importacion">${tit}<span>${partes.join(' ')}</span>${fallos}<div class="botones">${nf.length ? `<button data-corregir="${esc(imp.id)}">Corregirlas</button>` : ''}<button data-quitar="${esc(imp.id)}">Vale</button></div></div>`;
+    return `<div class="importacion">${tit}<span>${partes.join(' ')}</span>${fallos}<div class="botones">${nf.length ? `<button data-corregir="${esc(imp.id)}">Corregirlas</button>` : ''}${r.added && !(imp.options || {}).location_id ? `<button data-ordenar="${esc(imp.id)}">Ordenar ahora</button>` : ''}<button data-quitar="${esc(imp.id)}">Vale</button></div></div>`;
   }).join('');
 }
 $('importaciones').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
-  const id = b.dataset.quitar || b.dataset.corregir, imp = importaciones.find(i => i.id === id); if (!imp) return;
+  const id = b.dataset.quitar || b.dataset.corregir || b.dataset.ordenar, imp = importaciones.find(i => i.id === id); if (!imp) return;
+  if (b.dataset.ordenar) abrirOrdenar();
   if (b.dataset.corregir) {   // las que no encontró, a la pestaña Lista para arreglarlas y volver a enviarlas
     const op = imp.options || {};
     $('b-anadir').click(); $('a-modo').querySelector('[data-v="lista"]').click();
     $('l-texto').value = ((imp.result || {}).not_found || []).join('\n');
-    lista.lang = op.lang || lista.lang; lista.est = op.status || lista.est; pintarOpcionesLista(); $('l-ubi').value = op.location_id || '';
+    lista.lang = op.lang || lista.lang; $('l-personal').checked = op.status === 'private'; pintarOpcionesLista(); $('l-ubi').value = op.location_id || '';
   }
   importaciones = importaciones.filter(i => i !== imp); pintarImportaciones();
   api('DELETE', `collections/imports/records/${encodeURIComponent(id)}`).catch(() => {});
@@ -623,8 +752,4 @@ $('m-exportar-csv').addEventListener('click', () => {
 });
 
 
-
-// ── Arranque y funcionamiento sin conexión ──
 reiniciarNueva(); pintarCentro();
-entrar();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

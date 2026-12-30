@@ -174,5 +174,17 @@ imp = importacion(imp["id"])
 isla = [c for c in copias() if c["name_en"] == "Island"]
 comprueba(imp.get("state") == "done" and len(isla) == 1 and not isla[0]["location_id"], "la carta entra, pero sin la ubicación ajena")
 
+print("\n5. Lista sin preguntas: idioma según el nombre, sin sitio y colección personal")
+s, imp = pide("POST", "/api/collections/imports/records", {"owner": yo, "kind": "list", "source": "1 Anillo solar\n1 Counterspell",
+              "options": {"lang": "auto", "status": "private", "location_id": ""}}, token=tok)
+procesa()
+imp = importacion(imp["id"])
+nuevas = [c for c in copias() if c["status"] == "private" and c["name_en"] in ("Sol Ring", "Counterspell")]
+anillo = [c for c in nuevas if c["name_en"] == "Sol Ring"]; contra = [c for c in nuevas if c["name_en"] == "Counterspell"]
+comprueba(imp.get("state") == "done" and len(anillo) == 1 and len(contra) == 1, f"entran las dos ({imp.get('state')}, {len(nuevas)})")
+comprueba(anillo and anillo[0]["lang"] == "es" and anillo[0]["name_es"] == "Anillo solar", "«Anillo solar», escrita en español: copia en español")
+comprueba(contra and contra[0]["lang"] == "en", "«Counterspell», escrita en inglés: copia en inglés")
+comprueba(all(not c["location_id"] for c in nuevas), "sin sitio: quedan en «Por ordenar»")
+
 print("\n" + ("TODO BIEN" if not fallos else f"{len(fallos)} FALLOS"))
 sys.exit(1 if fallos else 0)
