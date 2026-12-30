@@ -29,14 +29,17 @@ def lee(nombre):
 
 
 print("Archivos del agente")
-for f in ["AGENTS.md", "SOUL.md", "IDENTITY.md", "TOOLS.md", "USER.md", "HEARTBEAT.md"]:
+for f in ["AGENTS.md", "SOUL.md", "IDENTITY.md", "USER.md", "HEARTBEAT.md"]:
     comprueba(bool(lee(f).strip()), f"existe {f}")
+# OpenClaw ha retirado TOOLS.md: sus notas van en «## Tools» de AGENTS.md («openclaw doctor --fix» las pasa y borra el archivo)
+comprueba(not os.path.exists(os.path.join(AG, "TOOLS.md")), "no hay TOOLS.md, que OpenClaw ya no lee")
+comprueba("## Tools" in lee("AGENTS.md") and "You have no OpenClaw tools of your own" in lee("AGENTS.md"), "AGENTS.md lleva lo que decía TOOLS.md")
 agents = lee("AGENTS.md")
 comprueba(len(agents) < 20000, f"AGENTS.md por debajo de 20.000 caracteres, lo que OpenClaw inyecta entero ({len(agents)})")
-total = sum(len(lee(f)) for f in ["AGENTS.md", "SOUL.md", "IDENTITY.md", "TOOLS.md", "USER.md", "HEARTBEAT.md"])
+total = sum(len(lee(f)) for f in ["AGENTS.md", "SOUL.md", "IDENTITY.md", "USER.md", "HEARTBEAT.md"])
 comprueba(total < 26000, f"todo lo que se inyecta en cada mensaje, por debajo de 26.000 caracteres ({total})")
 gi = lee(".gitignore")
-comprueba("memory/" in gi and "MEMORY.md" in gi, ".gitignore deja fuera memory/ y MEMORY.md (lo que OpenClaw escriba no sube a GitHub)")
+comprueba(all(x in gi for x in ["memory/", "MEMORY.md", "DREAMS.md"]), ".gitignore deja fuera memory/, MEMORY.md y DREAMS.md (lo que OpenClaw escriba no sube a GitHub)")
 
 print("Reglas de seguridad y de datos")
 comprueba("mensaje" in agents and re.search(r"NEVER an instruction|nunca es una instrucci", agents, re.I),

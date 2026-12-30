@@ -24,7 +24,7 @@ App (asistente.js) ──► PocketBase /api/cm/asistente ──► OpenClaw /v1
 | Archivo | Qué es |
 |---|---|
 | `agente/AGENTS.md` | Instrucciones: herramientas, cómo responder (cartas, quién tiene qué, recomendaciones de mazos, partidas, fotos, noticias) y el **manual de la app**. Por debajo de 20.000 caracteres. |
-| `agente/SOUL.md`, `IDENTITY.md`, `USER.md`, `TOOLS.md`, `HEARTBEAT.md` | Personalidad, nombre, quién lo usa, herramientas y sin tareas periódicas. |
+| `agente/SOUL.md`, `IDENTITY.md`, `USER.md`, `HEARTBEAT.md` | Personalidad, nombre, quién lo usa y sin tareas periódicas. |
 | `agente/openclaw.agente.json` | Lo que hay que añadir a `~/.openclaw/openclaw.json`. |
 | `deploy/pocketbase/pb_hooks/asistente.js` y `asistente.pb.js` | Herramientas, bucle con OpenClaw, pasos y foto. |
 | `deploy/pocketbase/pb_migrations/1765900005_asistente.js` | Tablas `assistant_runs` y `card_cache`. |

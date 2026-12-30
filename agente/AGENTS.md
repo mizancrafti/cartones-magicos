@@ -114,3 +114,12 @@ Menú de la inicial → «Exportar lista (Moxfield)» descarga la colección com
 - **Una importación dice que no encontró cartas**: toca «Corregirlas», arregla los nombres (o quita la edición) y vuelve a tocar «Añadir».
 - **Precios**: salen de Cardmarket a través de Scryfall y se actualizan una vez al día.
 - Lo que aún no existe (mazos enlazados a la colección, préstamos, intercambios, partidas, escáner con la cámara): dilo claramente y no inventes cómo funcionaría.
+
+## Tools
+
+### Local notes (migrated from TOOLS.md)
+
+# TOOLS.md
+
+Your tools are given by the app's server with every message (see the tool list in AGENTS.md): Scryfall, the group's collections and decks, EDHREC, web search and reading Magic sites. You have no OpenClaw tools of your own: no commands, no files, no browser, no messaging, no memory.
+(This is enforced in the agent's configuration, `openclaw.agente.json`: this file does not enforce anything by itself.)
